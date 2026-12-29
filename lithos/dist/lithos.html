@@ -17,6 +17,12 @@
       root.style.colorScheme = scheme
       window.dispatchEvent(new Event('themechange'))
     }
+    // File URLs and privacy settings can give each document separate storage.
+    for (const link of document.querySelectorAll('a[data-study]')) {
+      const target = new URL(link.href)
+      target.searchParams.set('theme', preference)
+      link.href = target.href
+    }
     for (const button of document.querySelectorAll('#theme button'))
       button.setAttribute('aria-pressed', String(button.value === preference))
   }
@@ -31,7 +37,21 @@
     apply()
   }
 
-  restore()
+  const url = new URL(location.href)
+  const incoming = url.searchParams.get('theme')
+  if (['system', 'light', 'dark'].includes(incoming)) {
+    preference = incoming
+    apply()
+    // Consume the handoff once so a reload respects later changes.
+    url.searchParams.delete('theme')
+    try {
+      history.replaceState(history.state, '', url)
+    } catch {
+      // Some browsers disallow rewriting local file URLs.
+    }
+  } else {
+    restore()
+  }
   system.addEventListener('change', apply)
   window.addEventListener('storage', (event) => {
     if (event.key === key || event.key === null) restore()
