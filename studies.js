@@ -1,0 +1,77 @@
+// One catalogue for the landing page and the navigation in each standalone build.
+;(() => {
+  const studies = [
+    {
+      id: 'plantae', title: 'Plantae', field: 'Vegetation',
+      description: 'Grow a specimen or a stand. Vary light, moisture and seasonal stress.',
+      paper: 'light-dark(#dce6d3, #2c483c)', ink: 'light-dark(#305840, #c2e5c3)',
+    },
+    {
+      id: 'lithos', title: 'Lithos', field: 'Geology',
+      description: 'Compare rock and ice through formation, fracture and weathering.',
+      paper: 'light-dark(#ecdfcc, #513e31)', ink: 'light-dark(#8d4c29, #ffd0a6)',
+    },
+    {
+      id: 'atmos', title: 'Atmos', field: 'Atmospheres',
+      description: 'Mix gases, build cloud systems and test how light travels through them.',
+      paper: 'light-dark(#97b7d2, #23425f)', ink: 'light-dark(#123b5e, #c0e3ff)',
+    },
+    {
+      id: 'hydros', title: 'Hydros', field: 'Liquids',
+      description: 'Set waves in motion across seawater, methane lakes and molten basalt.',
+      paper: 'light-dark(#c4e2df, #1e4445)', ink: 'light-dark(#095a5d, #9fe3df)',
+    },
+  ]
+  const path = id => id + '/dist/' + id + '.html'
+  const href = id => path(id) + '?v=3'
+  const number = n => String(n).padStart(2, '0')
+  const catalog = document.getElementById('catalog')
+  if (catalog) {
+    document.getElementById('total').textContent = number(studies.length)
+    for (const [i, study] of studies.entries()) {
+      const link = document.createElement('a')
+      link.href = href(study.id)
+      link.dataset.study = study.id
+      link.style.setProperty('--paper', study.paper)
+      link.style.setProperty('--ink', study.ink)
+      link.innerHTML = `
+        <div class="art">
+          <small>${number(i + 1)} <span>${study.field}</span></small>
+          <img src="previews/${study.id}.png" alt="">
+        </div>
+        <div class="title"><h2>${study.title}</h2><span class="arrow" aria-hidden="true">↗</span></div>
+        <p>${study.description}</p>`
+      catalog.append(link)
+    }
+    return
+  }
+
+  const nav = document.getElementById('study-nav')
+  nav.innerHTML = `
+    <a data-study>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg>
+      Studies
+    </a>
+    <div></div>`
+  const current = nav.dataset.current
+  // Relative links work in a downloaded collection. A single exported file
+  // or an individual study's development server links back to the public site.
+  let base = 'https://splativerse.github.io/studies/'
+  if (location.pathname.endsWith('/' + path(current))) base = '../../'
+  else if (location.pathname.endsWith('/' + current + '/index.html')) base = '../'
+  nav.querySelector('a').href = base + 'index.html'
+  const list = nav.querySelector('div')
+  for (const { id, title } of studies) {
+    const item = document.createElement(id === current ? 'span' : 'a')
+    item.textContent = title
+    if (id === current) {
+      item.setAttribute('aria-current', 'page')
+    } else {
+      item.href = base + href(id)
+      item.dataset.study = id
+    }
+    list.append(item)
+  }
+  const active = list.querySelector('[aria-current]')
+  if (active) list.scrollLeft = active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2
+})()

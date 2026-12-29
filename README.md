@@ -15,7 +15,7 @@ The studies run locally in your browser. Plantae, Lithos and Hydros use WebGL 2.
 
 ## Appearance
 
-The monitor button follows your system theme. Choose the sun for light mode or the moon for dark mode. The website remembers the setting across all four studies when browser storage is available.
+Use the top row to switch studies or select **Studies** to return to the launcher. The monitor button follows your system theme. Choose the sun for light mode or the moon for dark mode. The website remembers the setting across all four studies when browser storage is available.
 
 ## Run offline
 
@@ -23,7 +23,7 @@ The monitor button follows your system theme. Choose the sun for light mode or t
 
 ## Develop a study
 
-Each folder has its own source, dependencies, examples and tests. Keep the repository layout intact when building. Each build embeds the shared `theme.js` and `theme.css` files from the root into its standalone HTML. With Node.js and npm installed (tested with Node.js 26), run these commands inside the study you want to change.
+Each folder has its own source, dependencies, examples and tests. Keep the repository layout intact when building. Each build embeds the shared theme and navigation in its standalone HTML. With Node.js and npm installed (tested with Node.js 26), run these commands inside the study you want to change.
 
 ```sh
 cd hydros
@@ -33,3 +33,7 @@ npm run build
 ```
 
 Open `dist/hydros.html` to check the result. Substitute the corresponding folder and filename for another study. GitHub Pages serves the root of `main`, so commit the rebuilt HTML alongside source changes.
+
+## Add a study
+
+Add one entry to [studies.js](studies.js) and a matching `previews/<id>.png`. The launcher and navigation use the same list. Follow an existing study’s layout, set `data-current` on the navigation to its ID, and build `<id>/dist/<id>.html` with [embedShell](embed.mjs). Rebuild every study after changing the shared files so the offline pages include the new links.

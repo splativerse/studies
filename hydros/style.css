@@ -3,7 +3,8 @@
     14px system-ui,
     sans-serif;
   --muted: light-dark(#617779, #aac5c6);
-  color: light-dark(#173238, #e0eff0);
+  --ink: light-dark(#173238, #e0eff0);
+  color: var(--ink);
   background: light-dark(#f5f8f7, #101e24);
   --teal: light-dark(#006966, #76dfd4);
   --line: light-dark(#ccdbda, #344e55);
@@ -92,7 +93,7 @@ main {
 }
 aside {
   background: light-dark(white, #192c32);
-  height: calc(100dvh - 72px);
+  height: calc(100dvh - 72px - var(--study-nav-height));
   overflow: auto;
   border-right: 1px solid var(--line);
   padding: 15px 20px;
@@ -150,7 +151,7 @@ output {
 section {
   padding: 18px 26px 32px;
   overflow: auto;
-  height: calc(100dvh - 72px);
+  height: calc(100dvh - 72px - var(--study-nav-height));
 }
 .bar {
   justify-content: space-between;

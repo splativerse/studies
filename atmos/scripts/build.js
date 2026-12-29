@@ -1,3 +1,4 @@
+import { embedShell } from '../../embed.mjs'
 import { build } from 'esbuild'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 const read = (f) => readFile(f, 'utf8')
@@ -9,11 +10,7 @@ const js = await build({
   legalComments: 'none',
 })
 const css = await read('style.css')
-const theme = await read('../theme.js')
-const themeCSS = await read('../theme.css')
-const page = (await read('index.html'))
-  .replace('<script src="../theme.js"></script>', () => '<script>' + theme + '</script>')
-  .replace('<link rel="stylesheet" href="../theme.css">', () => '<style>' + themeCSS + '</style>')
+const page = (await embedShell(await read('index.html')))
   .replace(/<script type="importmap">.*?<\/script>/, '')
   .replace('<link rel="stylesheet" href="style.css">', () => '<style>' + css + '</style>')
   .replace(

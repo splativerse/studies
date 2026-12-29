@@ -38,17 +38,13 @@ footer{border-top:1px solid var(--line);padding:22px 0;gap:16px;flex-wrap:wrap;f
 @media(max-width:560px){nav{grid-template-columns:1fr;margin-top:26px}header>small{display:none}header #theme{margin-left:auto}header span{gap:6px;font-size:10px;letter-spacing:1px}.art{aspect-ratio:1.42}img[src*="hydros"]{width:115%}h1{font-size:48px}main>p{font-size:15px}}
 @media(prefers-reduced-motion:reduce){img,.arrow{transition:none}}
 </style>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=3">
 </head>
 <body>
-<header><span><svg width="42" height="36" viewBox="0 0 42 36" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><circle cx="21" cy="18" r="15"/><ellipse cx="21" cy="18" rx="21" ry="6" transform="rotate(-28 21 18)"/><circle cx="35" cy="5" r="2" fill="currentColor"/></svg>Simulation studies</span><small>Field index &nbsp; / &nbsp; 01 – 04</small><div id="theme" role="group" aria-label="Color theme"></div></header>
+<header><span><svg width="42" height="36" viewBox="0 0 42 36" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><circle cx="21" cy="18" r="15"/><ellipse cx="21" cy="18" rx="21" ry="6" transform="rotate(-28 21 18)"/><circle cx="35" cy="5" r="2" fill="currentColor"/></svg>Simulation studies</span><small>Field index &nbsp; / &nbsp; 01 – <b id="total"></b></small><div id="theme" role="group" aria-label="Color theme"></div></header>
 <main><h1>Planetary studies</h1>
 <p>Explore how the same physical processes take different shapes across worlds.</p>
-<nav aria-label="Open a study">
-<a data-study href="plantae/dist/plantae.html" style="--paper:light-dark(#dce6d3, #2c483c);--ink:light-dark(#305840, #c2e5c3)"><div class="art"><small>01 <span>Vegetation</span></small><img src="previews/plantae.png" alt=""></div><div class="title"><h2>Plantae</h2><span class="arrow">↗</span></div><p>Grow a specimen or a stand. Vary light, moisture and seasonal stress.</p></a>
-<a data-study href="lithos/dist/lithos.html" style="--paper:light-dark(#ecdfcc, #513e31);--ink:light-dark(#8d4c29, #ffd0a6)"><div class="art"><small>02 <span>Geology</span></small><img src="previews/lithos.png" alt=""></div><div class="title"><h2>Lithos</h2><span class="arrow">↗</span></div><p>Compare rock and ice through formation, fracture and weathering.</p></a>
-<a data-study href="atmos/dist/atmos.html" style="--paper:light-dark(#97b7d2, #23425f);--ink:light-dark(#123b5e, #c0e3ff)"><div class="art"><small>03 <span>Atmospheres</span></small><img src="previews/atmos.png" alt=""></div><div class="title"><h2>Atmos</h2><span class="arrow">↗</span></div><p>Mix gases, build cloud systems and test how light travels through them.</p></a>
-<a data-study href="hydros/dist/hydros.html" style="--paper:light-dark(#c4e2df, #1e4445);--ink:light-dark(#095a5d, #9fe3df)"><div class="art"><small>04 <span>Liquids</span></small><img src="previews/hydros.png" alt=""></div><div class="title"><h2>Hydros</h2><span class="arrow">↗</span></div><p>Set waves in motion across seawater, methane lakes and molten basalt.</p></a>
-</nav></main>
+<nav id="catalog" aria-label="Open a study"></nav>
+<script src="studies.js"></script></main>
 <footer><span><a href="https://github.com/splativerse/studies">Source and field notes ↗</a></span><span>Seeded generation &nbsp; / &nbsp; Reproducible studies</span></footer>
 </body></html>

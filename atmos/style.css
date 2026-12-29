@@ -119,7 +119,7 @@ select {
 }
 aside,
 main {
-  height: calc(100dvh - 70px);
+  height: calc(100dvh - 70px - var(--study-nav-height));
 }
 aside,
 #scroll,

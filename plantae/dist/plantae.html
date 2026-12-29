@@ -210,7 +210,7 @@ nav,
 aside {
   background: light-dark(#f0f2eb, #17231f);
   border-right: 1px solid var(--line);
-  height: calc(100dvh - 70px);
+  height: calc(100dvh - 70px - var(--study-nav-height));
   overflow: auto;
   scrollbar-width: thin;
 }
@@ -318,7 +318,7 @@ main {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 70px);
+  height: calc(100dvh - 70px - var(--study-nav-height));
 }
 h1,
 h2 {
@@ -794,9 +794,161 @@ a {
     flex-wrap: wrap;
   }
 }
+
+:root {
+  --study-nav-height: 36px;
+}
+#study-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: var(--study-nav-height);
+  padding-inline: 22px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 500 12px system-ui, sans-serif;
+}
+#study-nav > div {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#study-nav a,
+#study-nav span {
+  display: flex;
+  align-items: center;
+  flex: none;
+  color: inherit;
+  text-decoration: none;
+}
+#study-nav > a {
+  gap: 7px;
+  margin-right: 20px;
+}
+#study-nav > a::after {
+  content: '';
+  width: 1px;
+  height: 14px;
+  background: var(--line);
+  margin-left: 13px;
+}
+#study-nav svg {
+  width: 14px;
+  height: 14px;
+}
+#study-nav [aria-current],
+#study-nav a:hover,
+#study-nav a:focus-visible {
+  color: var(--ink);
+}
+#study-nav [aria-current] {
+  font-weight: 650;
+  border-bottom: 2px solid currentColor;
+  padding-top: 2px;
+}
+#study-nav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (max-width: 560px) {
+  #study-nav {
+    padding-inline: 10px;
+  }
+  #study-nav > a {
+    margin-right: 10px;
+    gap: 4px;
+  }
+  #study-nav > a::after {
+    margin-left: 6px;
+  }
+  #study-nav > div {
+    gap: 14px;
+  }
+}
 </style>
 </head>
 <body>
+<nav id="study-nav" aria-label="Planetary studies" data-current="plantae"></nav>
+<script>// One catalogue for the landing page and the navigation in each standalone build.
+;(() => {
+  const studies = [
+    {
+      id: 'plantae', title: 'Plantae', field: 'Vegetation',
+      description: 'Grow a specimen or a stand. Vary light, moisture and seasonal stress.',
+      paper: 'light-dark(#dce6d3, #2c483c)', ink: 'light-dark(#305840, #c2e5c3)',
+    },
+    {
+      id: 'lithos', title: 'Lithos', field: 'Geology',
+      description: 'Compare rock and ice through formation, fracture and weathering.',
+      paper: 'light-dark(#ecdfcc, #513e31)', ink: 'light-dark(#8d4c29, #ffd0a6)',
+    },
+    {
+      id: 'atmos', title: 'Atmos', field: 'Atmospheres',
+      description: 'Mix gases, build cloud systems and test how light travels through them.',
+      paper: 'light-dark(#97b7d2, #23425f)', ink: 'light-dark(#123b5e, #c0e3ff)',
+    },
+    {
+      id: 'hydros', title: 'Hydros', field: 'Liquids',
+      description: 'Set waves in motion across seawater, methane lakes and molten basalt.',
+      paper: 'light-dark(#c4e2df, #1e4445)', ink: 'light-dark(#095a5d, #9fe3df)',
+    },
+  ]
+  const path = id => id + '/dist/' + id + '.html'
+  const href = id => path(id) + '?v=3'
+  const number = n => String(n).padStart(2, '0')
+  const catalog = document.getElementById('catalog')
+  if (catalog) {
+    document.getElementById('total').textContent = number(studies.length)
+    for (const [i, study] of studies.entries()) {
+      const link = document.createElement('a')
+      link.href = href(study.id)
+      link.dataset.study = study.id
+      link.style.setProperty('--paper', study.paper)
+      link.style.setProperty('--ink', study.ink)
+      link.innerHTML = `
+        <div class="art">
+          <small>${number(i + 1)} <span>${study.field}</span></small>
+          <img src="previews/${study.id}.png" alt="">
+        </div>
+        <div class="title"><h2>${study.title}</h2><span class="arrow" aria-hidden="true">↗</span></div>
+        <p>${study.description}</p>`
+      catalog.append(link)
+    }
+    return
+  }
+
+  const nav = document.getElementById('study-nav')
+  nav.innerHTML = `
+    <a data-study>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg>
+      Studies
+    </a>
+    <div></div>`
+  const current = nav.dataset.current
+  // Relative links work in a downloaded collection. A single exported file
+  // or an individual study's development server links back to the public site.
+  let base = 'https://splativerse.github.io/studies/'
+  if (location.pathname.endsWith('/' + path(current))) base = '../../'
+  else if (location.pathname.endsWith('/' + current + '/index.html')) base = '../'
+  nav.querySelector('a').href = base + 'index.html'
+  const list = nav.querySelector('div')
+  for (const { id, title } of studies) {
+    const item = document.createElement(id === current ? 'span' : 'a')
+    item.textContent = title
+    if (id === current) {
+      item.setAttribute('aria-current', 'page')
+    } else {
+      item.href = base + href(id)
+      item.dataset.study = id
+    }
+    list.append(item)
+  }
+  const active = list.querySelector('[aria-current]')
+  if (active) list.scrollLeft = active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2
+})()
+</script>
 <header>
   <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
     <path d="M19 37Q22 24 19 13M20 30L7 19M20 24L33 12M20 20L9 9"/>
