@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hydros · Liquid surfaces</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<svg viewBox="0 0 42 42" fill="none" aria-hidden="true"><circle cx="21" cy="21" r="20" fill="#047376"/><path d="M6 18q6 4 15-3t15-3M6 24q6 4 15-3t15-3M7 30q6 4 14-3t14-3" stroke="#fff" stroke-width="1.7"/></svg>
+<strong>Hydros</strong><span class="byline">Liquid surfaces</span>
+<nav><button id="notes">Field notes</button><button id="open">Open</button><input id="file" hidden type="file" accept=".json"><button id="save">Save JSON</button><button class="primary" id="glb">Export GLB ↓</button></nav>
+</header>
+<main>
+<aside>
+<label for="preset">Study</label><select id="preset"></select>
+<div class="seed"><label for="seed">Seed</label><input id="seed" type="number" min="0" max="4294967295" required value="1729"><button id="roll" title="Random seed">Shuffle</button></div>
+<hr>
+<label for="process">Surface process</label><select id="process"></select>
+<label for="fluid">Liquid</label><select id="fluid"></select>
+<label id="packetLabel"><span>Single wave group</span><input type="checkbox" id="packet"></label>
+<label id="mixLabel">Dry gas<select id="gas"></select></label>
+<div id="controls"></div>
+</aside>
+<section>
+<div class="bar"><div class="switch"><button id="lab">Swell lab</button><button id="single" aria-pressed="true">Surface</button><button id="many" aria-pressed="false">Liquid atlas</button></div><span id="reference"></span></div>
+<div id="singlePanel">
+<div id="view"><canvas id="ocean" aria-label="Orbit the liquid surface by dragging. Scroll to zoom."></canvas>
+<div class="caption"><div class="eyebrow" id="material"></div><h1 id="title"></h1></div>
+<button id="reset">Reset view</button><small>Drag to orbit · Scroll to zoom</small></div>
+<div id="methods">
+<select id="rep" aria-label="Rendering method"><option value="source">Source surface</option><option value="hybrid">Hybrid · distance</option><option value="gaussian">Gaussian fit</option></select>
+<select id="budget" aria-label="Surface Gaussian budget"><option>384</option><option selected>1024</option><option>2304</option></select>
+<label><input id="detail" type="checkbox" checked>Near optics</label>
+<button id="near">Close up</button><button id="kernels">Export fit ↓</button>
+<output id="fitStats"></output></div>
+<div id="timeBar"><button id="play">▶ Play</button><input type="range" min="0" max="120" step=".001" value="1" id="time" aria-label="Snapshot time"><output id="now"></output><select id="rate" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="3">3×</option></select></div>
+<div id="analysis" hidden>
+<div class="bar" id="deposit" hidden><span id="depositRead"></span><button id="removeEvent">Remove event</button></div>
+<div id="flag" role="status"></div>
+<div class="studyBlock"><div class="values"><div class="eyebrow">Along the fetch</div><output id="probeRead"></output></div>
+<div class="legend"><b>Power</b><b>Significant height</b><b>Breaking loss</b><span>Each line scaled to its peak</span></div>
+<canvas id="fetchPlot"></canvas><input id="probe" type="range" aria-label="Probe along fetch" min="0" max="95" value="48">
+<div id="rateRead"></div></div>
+<div class="studyBlock phaseCut"><div class="values"><div class="eyebrow">Gas · liquid · solid</div><output id="sliceRead"></output></div>
+<canvas id="cut"></canvas><div class="legend">Center section along swell · Pale blue shows ice · Vertical scale exaggerated</div></div>
+<div class="ledgers"><div class="studyBlock"><h3>Wave power</h3><div id="power"></div></div>
+<div class="studyBlock"><h3 id="phaseTitle"></h3><div id="phases"></div><div id="phaseBar"></div></div>
+<div class="studyBlock"><h3>Heat exchange</h3><div id="thermal"></div><p>Air and bed supply heat. A positive latent change stores energy in melting or vaporization.</p><button id="report">Save study ↓</button></div></div></div>
+<div id="numbers"></div>
+<div id="trace"><div class="eyebrow">Surface profile · centerline</div><output id="relief"></output><canvas id="cross"></canvas></div>
+</div>
+<div id="atlasPanel" hidden>
+<h1>Compare surfaces</h1>
+<p>Every tile uses the same seed and time. Select one to inspect it.</p>
+<div class="bar" id="axes"><select id="x" aria-label="Columns"></select><select id="y" aria-label="Rows"></select><select id="z" aria-label="Panels"></select><select id="n" aria-label="Samples per axis"><option>2</option><option>3</option><option>4</option><option>6</option></select></div>
+<div id="array"></div>
+</div>
+</section></main>
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="guideHead"><h1 id="guideTitle">Field notes</h1><button id="close">Close</button></div>
+<div class="guideContent">
+<h2>Engineering recommendations</h2>
+<p>Start with <b>Hybrid · distance</b> and 1,024 kernels. Pause on a crest and switch to <b>Source surface</b> to check what the fit loses. Keep the seed, time and camera fixed.</p>
+<dl>
+<dt>Far field</dt><dd>Use the Gaussian fit for broad swell. Try 384 kernels first on quiet water. Increase the budget if crest outlines or ice edges drift.</dd>
+<dt>Transition</dt><dd>Zoom slowly through the blend. Follow one crest and its reflection. A jump in the highlight can reveal a slope error even when the height looks right.</dd>
+<dt>Close up</dt><dd>Keep geometry for crests and floe edges. Toggle <b>Near optics</b> for fine ripples, highlights and refracted bed color. Use the source for contact heights.</dd>
+</dl>
+<details><summary>Choosing a Gaussian budget</summary>
+<p>In <b>Swell over a shelf</b> at seed 1729 and 1 second, height RMS error fell from 17.2 cm at 384 kernels to 7.1 cm at 1,024 and 5.9 cm at 2,304. Try the higher budget on <b>Passing wave group</b>, where it makes a larger difference.</p>
+<p>Hybrid uses source geometry within 0.82 window widths of the patch center and the decoded fit beyond 1.68. In between, the errors shown describe the full fit. Check the moving blend by eye.</p>
+</details>
+<details><summary>Keeping physics independent of rendering</summary>
+<p>Save the seed, time and inputs with <b>Save JSON</b>. Use <b>Save study</b> for the phase history and wave budget. Derive geometry and splats from this state. Changing the camera or fit should leave mass, heat and wave power unchanged.</p>
+<p>For training, pair each fit with its source at the same time. Keep complete seeds and wave sequences together when splitting training and evaluation data.</p>
+</details>
+<details><summary>Coupling experiments to prioritize</summary>
+<p>First, vary wind and pressure in <b>Wind fetch</b>. Check the input and outgoing power. Then vary trapped gas in <b>Titan freeze</b> and track ice position, damping and heat exchange.</p>
+<p>Next, test repeated feedback between breaking, heating and ice cover. Hydros currently feeds heat back once. For precipitation, compare a saved event with <b>Remove event</b> and verify that its mass enters once.</p>
+</details>
+<details><summary>Performance tests for Splativerse</summary>
+<p>Hydros reconstructs a mesh from Gaussian tangent planes. It still computes the source before fitting. Benchmark the full frame, including fitting, upload and drawing, against the source mesh.</p>
+<p>For a Ray prototype, test cached distant patches and local updates around moving crests. Compare a direct splat renderer with the Hydros decoder at grazing angles. Watch for gaps, flicker and loss of reflected detail.</p>
+</details>
+<h2>Using Hydros</h2>
+<details><summary>Controls and surface processes</summary>
+<p>Use the same seed to compare a disturbance under different gravities or with a new liquid. Liquid selection loads density, viscosity and surface tension together. Changing the material alone holds the environment fixed. Presets also change the environment.</p>
+<p>The dispersion calculation uses gravity, capillarity and finite depth. Viscosity damps the spectrum. Direction runs from +X toward +Z. Current advects the waves. Wind and gas density drive the shorter modes. The shelf reduces depth along the heading.</p>
+<p>Impacts add traveling rings. Current drives a rotating depression or a folding stream. These are prescribed shapes. The colors, foam and molten glow are illustrative. The Europa case assumes an open interface under a hypothetical cavity. The Swell lab estimates freezing and vapor exchange for water and methane.</p>
+</details>
+<details><summary>Swell, freezing and precipitation</summary>
+<p>Swell lab tracks 12 wave bands from the upstream edge. Pressure, gas temperature and the dry mixture set wind stress. The heat and phase controls set a separate exposure in hours before the wave clock starts. Drag the probe across the plot to read local wave power and speed.</p>
+<p>Compare Freezing lake and Titan freeze. Increase trapped gas past the neutral porosity. Pale patches show buoyant solids. Sinking solids reduce available depth. The inventory covers the mixed layer and a 10 m gas column. Temperatures of the gas and bed are imposed. Oil and basalt have no volatile or ice law.</p>
+<p>Use Open to load a precipitation JSON from Atmos. Delivery is added once to a compatible mixed layer. If the material differs, Hydros loads a matching water or methane scenario. Remove event returns to the same conditions without the deposit.</p>
+</details>
+<details><summary>Profiles and exports</summary>
+<p><b>Export fit</b> writes the kernel rows, error measurements and recipe. A GLB always samples the source field.</p>
+<p>The profile cuts through Z = 0 and scales vertically to show relief. Values use the chosen central wavelength and upstream depth. Re and Fr use current speed and depth. A surface GLB contains a 256 × 256 cell snapshot in metres, Y up, with normals, vertex colors and its recipe. The live reflections stay in the viewer. JSON saves the base, seed, time and axes, plus the sampled rows in atlas mode.</p>
+</details>
+</div>
+</dialog>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module" src="src/app.js"></script>
+</body></html>

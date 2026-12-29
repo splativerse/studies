@@ -1,0 +1,66 @@
+# Atmos · Systems, atmospheric layers and condensate
+
+See [Density fields and lighting](BODIES.md) for the revised isolated and frontal models, freely positioned Gaussian kernels, measured banding, the custom gas editor and cell exports. The block comparisons below remain available as baselines.
+
+## Reproducible experiments
+
+**One tower to synoptic organization.** The domain widths are choices for the experiment. A site is an opportunity for a rising column. Only columns reaching saturation produce a cloud. Changing the environment leaves candidate locations fixed within a layout. The initial positions and the individual strengths have separate deterministic random streams.
+
+| Pattern | Window width | Potential sites | Spatial prescription |
+| --- | ---: | ---: | --- |
+| Isolated cell | 24 km | 1 | A rising core and upper outflow |
+| Multicell cluster | 84 km | 26 | Nearby cores of different strength |
+| Squall line | 360 km | 180 | Curved line with a trailing elevated shield |
+| Convective complex | 600 km | 570 | Groups of cells sharing broad outflow |
+| Tropical cyclone | 1,200 km | 1,450 | Eyewall and four spiral bands around a low |
+| Frontal cyclone | 3,200 km | 2,950 | Comma head and two elongated frontal bands |
+
+The scales and patterns draw on [NSSL storm types](https://www.nssl.noaa.gov/education/svrwx101/thunderstorms/types/), [NOAA tropical cyclone structure](https://noaa.gov/jetstream/tropical/tropical-cyclone-introduction/tropical-cyclone-structure) and [NOAA synoptic scales](https://noaa.gov/jetstream-synoptic-large-scale-meteorology). These layouts are hypotheses imposed on a local plane. A frontal layout does not solve frontogenesis. Rotation, planetary curvature, spherical circulation, moving fronts and storm trajectories are outside the model. The largest window is particularly sensitive to those omissions.
+
+**Wind reversal.** Open the two ridge recipes. Both use seed 1729, 19 m/s wind and the same synthetic ridge. The eastward case has 16 cloudy sites with mean X of −2.70 km. Reversing the wind gives 15 with mean X of −0.49 km. The field includes random variation in lifting strength. A reversal need not mirror the entire group.
+
+## Geography, pressure and atmospheric layers
+
+X points east, Y up and Z south. Angles increase clockwise from east. A ridge of variable height supplies ground elevation. The signed change in terrain elevation from the point 600 seconds upwind contributes to forced lift. The launch pressure and temperature follow the elevation of the local terrain. Wind shear tilts cores with height. Mean wind shifts upper outflow. Vertical wind independently adds its speed times 600 seconds, with total imposed lift bounded below by zero. This simplified [windward lift](https://cloudatlas.wmo.int/en/orographic-influences-on-the-windward-side.html) treatment omits flow blocking, lee waves and moisture depletion across a mountain.
+
+Background datum pressure is p₀ + Gx/100 − D exp(−r²/(2R²)) in hPa, with x in km, gradient G in hPa per 100 km and a central deficit D. The central width depends on the layout. Hydrostatic integration uses dp/dz = −ρg, local vapor mixing ratio and 100 m steps. Isobars interpolate hydrostatic profiles spaced 10 hPa apart in datum pressure. Probe gradients use centered differences across 1 km horizontally and −ρg vertically. The horizontal magnitude is shown in hPa per 100 km. These fields supply the local launch state. Wind is independently prescribed. The low does not dynamically generate a cyclone.
+
+The background temperature drops at 85% of the dry adiabatic rate through the mixed layer and follows the selected lapse rate above it. A 500 m inversion adds a temperature step. Humidity relaxes toward the upper value over 1.3 km. The tropopause caps the modeled rise and the temperature increases slowly above it. Height in the section is relative to the common datum. Each rising column starts a local mixed layer at the ground with an adjusted inversion and ceiling. The air probe marks below-ground samples. Contours follow the extrapolated background. See [NOAA atmospheric layers](https://prod-01-alb-www-noaa.woc.noaa.gov/jetstream/atmosphere/layers-of-atmosphere).
+
+**Heat source.** For direct normal flux F, sun elevation θ, fractional surface reflectivity A and sensible share η, the stellar contribution is η (1−A) F sin θ. Add the other sensible flux and heat a 250 m launch layer over 900 s. A 1,000 W/m² beam at 30° with 20% reflectivity and 40% sensible share supplies 160 W/m². Set the share to zero to relight without heating. New browser studies use η = 0.30 except the deep hydrogen case. Legacy inputs lacking this parameter use zero. The model assumes the specified direct beam reaches the surface. It omits haze attenuation, cloud shadows on surface heating and longwave balance. [NASA's energy budget](https://science.nasa.gov/earth/earth-observatory/climate-and-earths-energy-budget/) motivates separating incoming, reflected and transferred energy.
+
+## Interacting cells
+
+Each candidate represents equal reference dry-air masses in a lower and an upper reservoir. The original profile supplies a forced parcel at each time step. The evolving variables are vapor and suspended condensate mixing ratios, plus lower and upper temperature anomalies. The same external heating is used as a launch condition at every step. It is outside the internal transfer budget.
+
+1. Every ten minutes the parcel column supplies a potential condensed mass per area. A fraction, limited to 3.5% of the remaining vapor per step, transfers from vapor to liquid. The corresponding latent heat warms the upper reservoir.
+2. Some retained liquid evaporates into unsaturated air. The return is limited by available condensate, humidity deficit and the liquid temperature cutoff. Evaporation cools the lower reservoir. This uses the fluid's latent heat. No mass leaves the group as rainfall.
+3. Neighboring sites exchange vapor, condensate and thermal anomalies along symmetric distance-weighted edges with a reach of 12–46 km. Normalization limits the total outgoing fraction. A cold neighbor adds a heuristic lift increment on the warm side. The altered humidity, temperatures and lift enter the next parcel calculation. Turning off exchange disables these links and leaves local phase changes running.
+
+The graph conserves the sum of vapor plus liquid and the sum of cp(ΔTlower + ΔTupper) + Lv qv for the equal reference masses. These are diagnostics of the exchange calculation. They do not establish closure of the atmosphere's total energy budget. The renderable Gaussian masses are optical proxies built from each updated parcel. They do not equal the graph's prognostic reservoirs. Coefficients and interaction distances are experimental. See [NASA on latent heating](https://science.nasa.gov/earth/earth-observatory/climate-and-earths-energy-budget/) and [NSSL on multicell storms](https://www.nssl.noaa.gov/education/svrwx101/thunderstorms/types/).
+
+## Planetary gases and cloud material
+
+- **Air with variable CO₂ and liquid water.** The dry mixture determines molecular mass, gas constant and heat capacity. Increasing CO₂ here has no greenhouse radiative transfer calculation.
+- **Nitrogen with optional argon and liquid methane.** On [Titan](https://science.nasa.gov/saturn/moons/titan/facts/), water ice plays the role of rock. [Webb observations](https://science.nasa.gov/missions/webb/webbs-titan-forecast-partly-cloudy-with-occasional-methane-showers/) support methane convection. [Titan storm calculations](https://www.nature.com/articles/nature04933) motivate testing humidity aloft. The high-humidity starting point is an experiment. The 90.67 K liquid boundary omits methane ice and mixed methane–ethane–nitrogen phases. Consequently this study misses deep cold cloud tops.
+- **Hydrogen and helium with deep water clouds.** The starting 6 bar, 290 K experiment is a local deck inspired by [Jupiter's layered atmosphere](https://www.nasa.gov/centers-and-facilities/goddard/how-a-nasa-scientist-looks-in-the-depths-of-the-great-red-spot-to-find-water-on-jupiter/). Heavy water vapor in a light carrier changes virtual temperature. The simple parcel model omits composition gradients, ammonia chemistry and mixed-phase inhibition. Use zero terrain and treat the launch level as a pressure datum. The deep layer has no assumed rocky surface.
+
+These three families deliberately bind gas mixtures, condensates, units and valid temperature windows. Additional materials need their own saturation law, latent heat, phase limits, droplet density and optical and microphysical constraints. [Yang, Cowan and Abbot](https://arxiv.org/abs/1307.0515) illustrate why a global model would need feedback between incident radiation, cloud albedo and convection.
+
+## Exported groups
+
+The multi-site overview projects a sparse mixture of Gaussian cores and outflow directly. No system-wide voxel grid is built. Overhead integrates vertically. Oblique views project the rotated covariance. The brightness is a relief and optical-depth preview. The horizontal and vertical cuts evaluate local extinction scaled to a 1 km reference path. Large groups use fewer core Gaussians per site. Analytic Gaussian tails can extend beyond nominal boundaries. The packet preserves the unclipped parameters.
+
+- **recipe.json** replays the group. Camera and cursor settings are recorded separately in the manifest.
+- **cell.json** and **extinction.f32** contain the selected local field when viewing a cell. A fitted cell adds **approximation.f32**. The isolated system has no overview rows.
+- **gaussians.f32**, when present, has the same ten-field SI layout as the single-cloud packet. The direct group primitives use diagonal covariances. Tilt emerges from displaced centers. Each mass equals the central vertical optical depth times 2πσxσz.
+- **cells.json** contains km coordinates, site indices and row ranges. **exchange.json** lists every site, including inactive ones, and the before and after budgets. **sounding.json** gives the pressure, temperature, relative humidity fraction, density and vertical pressure gradient at the probe.
+- **manifest.json** records the window, view, split, row layout and units. Group data and individual voxel fits are separate representations. The group preview has no trained network or Ray integration.
+
+## Adaptive fitting and warm rain
+
+Alongside the default free centers, the single-cloud inspector offers fixed blocks and a best-first binary partition. The adaptive budget is ceil(0.28 × occupied 4³ blocks). It splits along the largest extinction-weighted variance at the weighted center, prioritizing large partially occupied regions while discounting opaque interiors and tiny wisps. Each leaf preserves its mass and full second moments including cell thickness. A recipe block value of zero denotes adaptive fitting. In the ZIP, **blocks.u16** gives minimum voxel indices and **sizes.u16** gives the corresponding XYZ extents. The original corpus script retains fixed 4³ training patches.
+
+The diagnostic inverts extinction to liquid concentration using the droplet radius and fluid density. For unmodified Earth air with liquid water at 273.15 K or warmer, a [Kessler-type threshold](https://www.atmos.albany.edu/facstaff/rfovell/ATM562/ATM562_notes.pdf) converts the fraction 1−exp(−900/1000) of liquid above 1 g per kg dry air over 15 minutes. This original number describes potential in-cloud conversion. A [separate fallout experiment](FALLOUT.md) estimates delivery to the lower boundary. Methane and altered gases return a missing value. [Loftus and Wordsworth](https://arxiv.org/abs/2102.09570) discuss how gravity, drag and evaporation constrain drop survival on different worlds.
+
+Run `npm run study` for the original profiles, six camera angles and seed 1729. The cloud onset case uses 536 adaptive primitives versus 1,911 occupied 4³ blocks. The mean opacity error is 2.55 percentage points versus 1.25 points. Direct transmission error is 0.70 points versus 0.52. Warm rain conversion is 1.20% of original liquid mass and 2.57% after the adaptive fit. Conserving mass still permits excessive local peaks. Use the original field for this diagnostic and track the discrepancy when optimizing compression. These numbers are development comparisons on synthetic inputs, with no performance or observational validation.

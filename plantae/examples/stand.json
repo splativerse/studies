@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "seed": 1729,
+  "parameters": {
+    "wetness": 55,
+    "temp": 22,
+    "soil": "Loam",
+    "pressure": 101,
+    "oxygen": 21,
+    "co2": 420,
+    "light": 900,
+    "spectrum": "Daylight",
+    "storage": 0,
+    "extension": "Upright",
+    "reproduction": "None",
+    "stature": 3,
+    "habit": 72,
+    "forks": 68,
+    "spread": 64,
+    "support": 66,
+    "blade": 78,
+    "pigment": "Chlorophyll"
+  },
+  "settings": {
+    "mode": "Mixed",
+    "shelter": true,
+    "years": 100,
+    "decay": true,
+    "woodDecay": 1
+  },
+  "detritus": [
+    {
+      "name": "Blades",
+      "surface": 0.041961978571553676,
+      "buried": 0.012564602323856339,
+      "decayed": 8.56543979818489
+    },
+    {
+      "name": "Sticks",
+      "surface": 0.018555723062811884,
+      "buried": 0.005406663104270461,
+      "decayed": 0.5627550527878936
+    },
+    {
+      "name": "Logs",
+      "surface": 0.06687879033784648,
+      "buried": 0.017033024027640464,
+      "decayed": 0.3470031856206337
+    }
+  ]
+}

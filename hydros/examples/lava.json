@@ -1,0 +1,28 @@
+{
+  "tool": "Hydros",
+  "version": 1,
+  "base": {
+    "fluid": "basalt",
+    "rho": 2700,
+    "mu": 120,
+    "tension": 350,
+    "form": 5,
+    "span": 15,
+    "depth": 1.5,
+    "gravity": 9.81,
+    "air": 0.6,
+    "wind": 3,
+    "heading": 28,
+    "current": 0.65,
+    "force": 88,
+    "size": 36,
+    "shelf": 78
+  },
+  "seed": 1729,
+  "time": 1,
+  "axis": [
+    "form",
+    "fluid"
+  ],
+  "n": 4
+}

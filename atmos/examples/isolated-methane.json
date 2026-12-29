@@ -1,0 +1,51 @@
+{
+  "tool": "Atmos systems",
+  "version": 1,
+  "type": 0,
+  "layers": {
+    "mixed": 1.5,
+    "trop": 12,
+    "aloft": 65,
+    "gradient": 0.5,
+    "low": 0,
+    "relief": 0,
+    "wind": 12
+  },
+  "params": {
+    "liquid": "methane",
+    "exposure": 6,
+    "mix": 0,
+    "flux": 14,
+    "heat": 1,
+    "vertical": 0,
+    "bearing": 0,
+    "solar": 30,
+    "albedo": 20,
+    "temp": 94,
+    "rh": 85,
+    "pressure": 1470,
+    "lift": 2.25,
+    "lapse": 1.15,
+    "cap": 3,
+    "gravity": 1.35,
+    "shear": 1,
+    "radius": 12,
+    "width": 6,
+    "sun": 42,
+    "texture": 58,
+    "planet": {
+      "radiusKm": 2575,
+      "bond": 26,
+      "irradiance": 15
+    },
+    "blend": {
+      "gas": "Ar",
+      "rest": {
+        "N2": 1
+      }
+    }
+  },
+  "seed": 1729,
+  "minutes": 30,
+  "coupled": true
+}

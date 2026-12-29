@@ -1,0 +1,488 @@
+import { Box3, Group, Vector3 } from 'three'
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
+import {
+  defaults,
+  conditions,
+  fields,
+  genes,
+  world,
+  keys,
+  studies,
+  format,
+  spectra,
+  pigments,
+  express,
+} from './model.js'
+import { layout, arrayJSON, restore, resolutions } from './array.js'
+import { grow } from './grow.js'
+import { meshPlant } from './mesh.js'
+import { stand } from './stand.js'
+import { litter } from './litter.js'
+import { thumbnail, viewer } from './render.js'
+
+const $ = (id) => document.getElementById(id)
+const icons = {
+  close: 'M6 6L18 18M6 18L18 6',
+  folder: 'M2 19V5H9L12 8H22V19Z',
+  dice: 'M4 3H20Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 4 3M8 8h.4M12 12h.4M16 16h.4',
+  box: 'M12 2L22 7V17L12 22L2 17V7ZM2 7L12 12L22 7M12 12V22',
+  book: 'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
+  download: 'M12 3V15M7 10L12 15L17 10M4 16V20H20V16',
+  reset: 'M3 4V10H9M3 10A9 9 0 1 1 5 18',
+}
+for (const el of document.querySelectorAll('i[data-icon]'))
+  el.innerHTML =
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+    icons[el.dataset.icon] +
+    '"/></svg>'
+const pct = (x) => Math.round(x * 100) + '%'
+const option = (k, text = k) => '<option value="' + k + '">' + text + '</option>'
+const badge = (i) => '<b class="badge b' + i + '">' + 'XYZUVWST'[i] + '</b>'
+const row = (a, b) => '<div class="row"><span>' + a + '</span><span>' + b + '</span></div>'
+let state = { seed: 1729, base: { ...defaults }, axes: [...studies['Growth forms'][1]], n: 4 }
+let common = false,
+  revision = 0,
+  timer
+$('study').innerHTML =
+  Object.keys(studies)
+    .map((k) => option(k))
+    .join('') + '<option disabled>Custom</option>'
+$('study').onchange = () => {
+  const [params, axes] = studies[$('study').value]
+  state = {
+    seed: state.seed,
+    base: { ...defaults, ...params },
+    axes: [...axes],
+    n: axes.length === 2 ? 8 : 4,
+  }
+  setup()
+}
+$('mode').onchange = () => {
+  const d = +$('mode').value
+  state.axes = d === 8 ? Object.keys(world) : [...new Set([...state.axes, ...keys])].slice(0, d)
+  state.n = d === 2 ? 8 : d === 3 ? 4 : 2
+  setup()
+}
+$('steps').onchange = () => {
+  state.n = +$('steps').value
+  render()
+}
+$('seed').onchange = () => {
+  const el = $('seed')
+  if (el.value !== '' && el.validity.valid) state.seed = +el.value
+  el.value = state.seed
+  render()
+}
+$('random').onclick = () => {
+  state.seed = crypto.getRandomValues(new Uint32Array(1))[0]
+  $('seed').value = state.seed
+  render()
+}
+for (const k of ['fit', 'scale'])
+  $(k).onclick = () => {
+    common = k === 'scale'
+    $('fit').ariaPressed = String(!common)
+    $('scale').ariaPressed = String(common)
+    render()
+  }
+function setup() {
+  if (!resolutions(state.axes).includes(state.n)) state.n = 4
+  $('seed').value = state.seed
+  const d = state.axes.length
+  $('mode').value = d
+  $('steps').innerHTML = resolutions(state.axes)
+    .map((n) => option(n, n + ' per axis'))
+    .join('')
+  $('steps').value = state.n
+  $('axes').replaceChildren()
+  for (const [i, k] of state.axes.entries()) {
+    const field = document.createElement('label')
+    field.innerHTML =
+      badge(i) +
+      '<select aria-label="Axis ' +
+      (i + 1) +
+      '">' +
+      [world, genes, conditions]
+        .map(
+          (set, j) =>
+            '<optgroup label="' +
+            ['Habitat', 'Inherited', 'Seasons & dieback'][j] +
+            '">' +
+            Object.keys(set)
+              .map((key) => option(key, fields[key].label))
+              .join('') +
+            '</optgroup>',
+        )
+        .join('') +
+      '</select>'
+    const sel = field.lastElementChild
+    sel.value = k
+    sel.onchange = () => {
+      const swap = state.axes.indexOf(sel.value)
+      if (swap >= 0) state.axes[swap] = k
+      state.axes[i] = sel.value
+      setup()
+    }
+    $('axes').append(field)
+  }
+  $('legend').innerHTML = state.axes
+    .slice(0, 3)
+    .map((k, i) => '<span>' + badge(i) + fields[k].label + ' ' + ['→', '↓', '↗'][i] + '</span>')
+    .join('')
+  $('controls').replaceChildren()
+  for (const [title, set] of [
+    ['Seasons & dieback', conditions],
+    ['Habitat', world],
+    ['Inherited traits', genes],
+  ]) {
+    const section = document.createElement('details')
+    section.open = set !== conditions || state.axes.some((k) => k in conditions)
+    section.innerHTML = '<summary>' + title + '</summary>'
+    for (const [key, { label, hint, items, min, max }] of Object.entries(set)) {
+      const el = document.createElement('label')
+      el.className = 'control'
+      const axis = state.axes.indexOf(key)
+      el.title = hint + (axis >= 0 ? ' · Only sets the base specimen on this axis' : '')
+      el.innerHTML =
+        label +
+        (axis >= 0 ? ' · ' + 'XYZUVWST'[axis] : '') +
+        (items
+          ? '<select>' + items.map((k) => option(k)).join('') + '</select>'
+          : '<span></span><input type="range" min="' +
+            min +
+            '" max="' +
+            max +
+            '" step="' +
+            (key === 'stature' ? 0.001 : key === 'tilt' ? 0.01 : 1) +
+            '">')
+      const input = el.lastElementChild
+      input.value = state.base[key]
+      const update = () => {
+        if (!items) input.previousElementSibling.textContent = format(key, state.base[key])
+      }
+      update()
+      input.oninput = () => {
+        state.base[key] = items ? input.value : +input.value
+        $('study').value = 'Custom'
+        update()
+        if (axis < 0) {
+          revision++
+          clearTimeout(timer)
+          timer = setTimeout(render, 150)
+        }
+      }
+      section.append(el)
+    }
+    $('controls').append(section)
+  }
+  render()
+}
+
+function render() {
+  clearTimeout(timer)
+  const run = ++revision
+  $('status').textContent = 'Growing…'
+  const { cells, across, tiles } = layout(state)
+  const { seed, n, axes } = state
+  const grid = $('grid')
+  grid.replaceChildren()
+  $('scroll').scrollTo(0, 0)
+  $('tooltip').hidden = true
+  $('count').textContent = cells.length + ' specimens'
+  grid.style.setProperty('--across', across)
+  grid.style.setProperty('--n', n)
+  grid.style.setProperty('--width', Math.max(n * 84, axes.length > 6 ? 218 : 170) + 'px')
+  const height = Math.max(
+    81,
+    Math.min(
+      170,
+      Math.floor((($('scroll').clientHeight || 690) + 16) / Math.ceil(tiles / across) / n - 55 / n),
+    ),
+  )
+  grid.style.setProperty('--height', height + 'px')
+  let panel
+  const list = []
+  const scale = common
+    ? Math.max(...cells.map((c) => express(c.params).reach)) *
+      Math.max(2.7, (4.5 * height) / Math.max(80, grid.clientWidth / (n * across)))
+    : 0
+  for (const [i, cell] of cells.entries()) {
+    const { params, row, col } = cell
+    if (i % (n * n) === 0) {
+      panel = document.createElement('div')
+      panel.className = 'panel'
+      const id = String(i / n / n + 1).padStart(2, '0')
+      const title =
+        axes.length === 2
+          ? fields[axes[0]].label + ' × ' + fields[axes[1]].label
+          : axes.length === 3
+            ? fields[axes[2]].label + ' &nbsp; ' + format(axes[2], params[axes[2]])
+            : axes
+                .slice(2)
+                .map((k, j) => 'ZUVWST'[j] + (cell.coordinates[j + 2] + 1))
+                .join(' ')
+      panel.innerHTML = '<div class="slice-title">' + title + '<small>' + id + '</small></div>'
+      grid.append(panel)
+    }
+    const name = (row >= 26 ? 'A' : '') + String.fromCharCode(65 + (row % 26)) + (col + 1)
+    const tile = document.createElement('button')
+    tile.className = 'tile'
+    tile.dataset.label = name
+    tile.setAttribute('aria-label', 'Inspect ' + name)
+    const desc = axes.map((k) => fields[k].label + '  ' + format(k, params[k])).join('\n')
+    tile.onpointermove = (e) => {
+      if (e.pointerType === 'touch') return
+      const tip = $('tooltip')
+      tip.hidden = false
+      tip.textContent = desc
+      tip.style.left = Math.min(innerWidth - tip.offsetWidth - 6, e.clientX + 16) + 'px'
+      tip.style.top = Math.min(innerHeight - tip.offsetHeight - 6, e.clientY + 16) + 'px'
+    }
+    tile.onpointerleave = () => ($('tooltip').hidden = true)
+    tile.onclick = () => inspect(params, name)
+    const canvas = document.createElement('canvas')
+    tile.append(canvas)
+    panel.append(tile)
+    list.push({ canvas, params })
+  }
+  const w = Math.max(80, list[0].canvas.parentElement.clientWidth)
+  let i = 0
+  function batch() {
+    if (revision !== run) return
+    const t = performance.now()
+    do {
+      const { canvas, params } = list[i++]
+      const density = Math.min(2, 320 / Math.max(w, height))
+      canvas.width = w * density
+      canvas.height = height * density
+      try {
+        thumbnail(canvas, seed, params, scale)
+      } catch (error) {
+        $('status').textContent =
+          'Rendering failed. Check that your browser supports WebGL 2. ' + error.message
+        return
+      }
+    } while (i < list.length && performance.now() - t < 24)
+    $('status').textContent =
+      i < list.length
+        ? 'Growing ' + i + ' of ' + list.length + '…'
+        : 'Select any specimen to inspect its structure in 3D.'
+    if (i < list.length) requestAnimationFrame(batch)
+  }
+  requestAnimationFrame(batch)
+}
+let ui,
+  selected,
+  model,
+  mode = 'Solo',
+  blades = true
+function inspect(params, id) {
+  $('tooltip').hidden = true
+  selected = { ...params }
+  $('cell').textContent = 'Seed ' + state.seed
+  $('specimen').textContent = id ? 'Specimen ' + id : 'Base specimen'
+  $('phase').value = params.orbit
+  $('viewer').showModal()
+  $('viewer').querySelector('section').scrollTop = 0
+  $('viewer').scrollTop = 0
+  ui ??= viewer($('stage'))
+  refresh()
+}
+function refresh(preserve = false) {
+  const seed = state.seed,
+    p = selected
+  const showResponse = $('response').firstElementChild?.open
+  $('params').innerHTML = keys.map((k) => row(fields[k].label, format(k, p[k]))).join('')
+  const patch = mode === 'Solo' ? null : stand(seed, p, mode, $('shelter').checked)
+  const members = patch?.members || [{ seed, params: p, x: 0, z: 0 }]
+  const years = +$('age').value
+  const settings = {
+    mode,
+    shelter: $('shelter').checked,
+    years,
+    decay: $('decay').checked,
+    woodDecay: +$('woodDecay').value / 100,
+  }
+  $('years').textContent = years + ' yr'
+  $('capacity').textContent = pct(settings.woodDecay)
+  $('woodDecay').disabled = !settings.decay
+  model = new Group()
+  model.name = 'Plantae study'
+  model.userData = { version: 1, seed, parameters: p, settings }
+  let focal
+  const ledger = []
+  for (const [i, m] of members.entries()) {
+    const plant = grow(m.seed, m.params, m.site)
+    const group = meshPlant(plant, i !== 0)
+    group.name = i ? 'Neighbor ' + i : 'Focal'
+    group.position.set(m.x, 0, m.z)
+    model.add(group)
+    if (!i) {
+      focal = plant
+      const height = new Box3().setFromObject(group).getSize(new Vector3()).y
+      $('metrics').innerHTML = [
+        [format('stature', height < 1 ? height : +height.toPrecision(3)), 'Height'],
+        [plant.axes.length, 'Shoots'],
+        [plant.leaves.length, 'Blades'],
+      ]
+        .map(([a, b]) => '<span><b>' + a + '</b>' + b + '</span>')
+        .join('')
+    }
+    const { pools, fallen } = litter(plant, years, settings.decay, settings.woodDecay)
+    pools.forEach((a, i) => {
+      if (!ledger[i]) ledger[i] = { name: a.name, surface: 0, buried: 0, decayed: 0 }
+      for (const k of ['surface', 'buried', 'decayed']) ledger[i][k] += a[k]
+    })
+    if (years) {
+      const detritus = meshPlant(fallen, true)
+      detritus.name = 'Detritus'
+      detritus.position.copy(group.position)
+      model.add(detritus)
+    }
+  }
+  model.userData.detritus = ledger
+  model.userData.condition = focal.condition
+  const { daylight, temp } = focal.env.season
+  const { state: label, attached, dropped } = focal.condition
+  $('phaseValue').textContent = p.orbit + '°'
+  $('life').innerHTML =
+    row('<b>' + label + '</b>', daylight.toFixed(1) + ' h daylight') +
+    row('Seasonal temperature', temp.toFixed(1) + ' °C') +
+    row('Dead branches', attached + ' held · ' + dropped + ' shed')
+
+  $('ledger').innerHTML =
+    '<p>Whole patch · volume proxy (m³)</p><table><tr><th></th><th>Surface</th><th>Buried</th><th>Decay</th></tr>' +
+    ledger
+      .map(
+        (r) =>
+          '<tr><th>' +
+          r.name +
+          '</th>' +
+          ['surface', 'buried', 'decayed']
+            .map((k) => '<td>' + Number(r[k].toPrecision(2)) + '</td>')
+            .join('') +
+          '</tr>',
+      )
+      .join('') +
+    '</table>'
+  const e = focal.env
+  $('neighbors').hidden = !patch
+  if (patch)
+    $('effects').textContent =
+      '9 plants · ' +
+      pct(patch.cover) +
+      ' light intercepted · focal light ' +
+      pct(e.usable / (e.match * p.light)) +
+      ' · growth change ' +
+      (patch.delta > 0 ? '+' : '') +
+      Math.round(100 * patch.delta) +
+      ' points vs solo'
+  $('response').innerHTML =
+    '<details><summary>Growth ' +
+    pct(e.energy) +
+    ' · Light match ' +
+    pct(e.match) +
+    '</summary>' +
+    '<table><tr><th>nm</th><th>Flux share</th><th>Response</th></tr>' +
+    ['400–500', '500–600', '600–700', '700–750']
+      .map(
+        (band, i) =>
+          '<tr><th>' +
+          band +
+          '</th><td>' +
+          pct(spectra[p.spectrum][i]) +
+          '</td><td>' +
+          pct(pigments[p.pigment][0][i]) +
+          '</td></tr>',
+      )
+      .join('') +
+    '</table>' +
+    row('Water availability', pct(e.water)) +
+    row('Weighted flux', Math.round(e.usable) + ' µmol/m²/s') +
+    '</details>'
+  if (focal.organs.length)
+    $('response').insertAdjacentHTML('beforeend', row(p.reproduction, focal.organs.length + ' sites'))
+  $('response').firstElementChild.open = !!showResponse
+  for (const b of $('community').children) b.ariaPressed = String(b.textContent === mode)
+  visibility()
+  ui.show(model, preserve === true)
+}
+function visibility() {
+  model.traverse((o) => {
+    if (o.name === 'Blades' && o.parent.name !== 'Detritus') o.visible = blades
+  })
+  $('skeleton').textContent = blades ? 'Hide blades' : 'Show blades'
+}
+for (const b of $('community').children)
+  b.onclick = () => {
+    mode = b.textContent
+    refresh()
+  }
+for (const id of ['shelter', 'age', 'decay', 'woodDecay']) $(id).onchange = refresh
+$('phase').oninput = () => {
+  selected.orbit = +$('phase').value
+  refresh(true)
+}
+$('skeleton').onclick = () => {
+  blades = !blades
+  visibility()
+  ui.draw()
+}
+$('reset').onclick = () => ui.fit()
+$('inspect').onclick = () => inspect(state.base)
+$('theory').onclick = () => $('notes').showModal()
+for (const el of document.querySelectorAll('.close')) el.onclick = () => el.closest('dialog').close()
+$('viewer').onclose = () => {
+  ui.clear()
+  model = null
+}
+$('base').onclick = () => {
+  state.base = selected
+  $('study').value = 'Custom'
+  $('viewer').close()
+  setup()
+}
+function save(blob, name) {
+  const a = document.createElement('a')
+  a.download = 'plantae-' + state.seed + '-' + name
+  a.href = URL.createObjectURL(blob)
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+}
+const json = (obj) => new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })
+$('json').onclick = () => save(json(model.userData), 'specimen.json')
+$('save').onclick = () => save(json(arrayJSON(state)), 'atlas.json')
+$('glb').onclick = async () => {
+  const btn = $('glb')
+  btn.disabled = true
+  try {
+    const data = await new GLTFExporter().parseAsync(model, { binary: true, onlyVisible: false })
+    save(new Blob([data], { type: 'model/gltf-binary' }), 'study.glb')
+  } finally {
+    btn.disabled = false
+  }
+}
+$('load').onclick = () => $('file').click()
+$('file').onchange = async (e) => {
+  if (!e.target.files.length) return
+  try {
+    const data = JSON.parse(await e.target.files[0].text())
+    state = restore(data)
+    $('study').value = 'Custom'
+    setup()
+    if (data.parameters) {
+      const s = data.settings || {}
+      mode = ['Solo', 'Stand', 'Mixed'].includes(s.mode) ? s.mode : 'Solo'
+      $('age').value = s.years ?? 0
+      $('woodDecay').value = (s.woodDecay ?? 1) * 100
+      $('shelter').checked = s.shelter !== false
+      $('decay').checked = s.decay !== false
+      $('floor').open = +$('age').value > 0
+      inspect(state.base)
+    }
+  } catch (err) {
+    alert('Cannot open study. ' + err.message)
+  }
+  e.target.value = ''
+}
+setup()

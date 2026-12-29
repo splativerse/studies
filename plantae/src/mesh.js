@@ -1,0 +1,132 @@
+import {
+  Color,
+  BufferGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  Vector3 as V,
+} from 'three'
+import { reproductive, revolve } from './organs.js'
+import { bladePoint } from './grow.js'
+
+function surface(group, name) {
+  const positions = [],
+    colors = [],
+    indices = []
+  function vertex(v, color, light) {
+    positions.push(v.x, v.y, v.z)
+    colors.push(color.r * light, color.g * light, color.b * light)
+    return positions.length / 3 - 1
+  }
+  function finish() {
+    if (!indices.length) return
+    const geom = new BufferGeometry()
+    geom.setAttribute('position', new Float32BufferAttribute(positions, 3))
+    geom.setAttribute('color', new Float32BufferAttribute(colors, 3))
+    geom.setIndex(indices)
+    geom.computeVertexNormals()
+    const mesh = new Mesh(
+      geom,
+      new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: DoubleSide }),
+    )
+    mesh.name = name
+    group.add(mesh)
+  }
+  return { vertex, indices, finish }
+}
+export function meshPlant(plant, preview = false) {
+  const group = new Group()
+  group.name = 'Plantae'
+  group.userData = { version: 1, seed: plant.seed, parameters: plant.parameters }
+  if (plant.condition) group.userData.condition = plant.condition
+  const stems = surface(group, 'Shoots')
+  const retained = surface(group, 'Standing dead wood')
+  const blades = surface(group, 'Blades')
+  const organs = surface(group, 'Reproductive organs')
+  const spines = surface(group, 'Spines')
+  const runners = surface(group, 'Clonal stems')
+  const spineColor = new Color(0xb48647)
+  for (const { pts, radii, color, order, ribs = 0, kind, dead } of plant.axes) {
+    const stem = dead ? retained : kind ? runners : stems
+    const sides = ribs > 0.28 ? 24 : preview ? 4 : order === 0 ? 12 : 6
+    let side = new V(1, 0, 0),
+      prev
+    for (let j = 0; j < pts.length; j++) {
+      const tangent = pts[Math.min(j + 1, pts.length - 1)]
+        .clone()
+        .sub(pts[Math.max(0, j - 1)])
+        .normalize()
+      if (Math.abs(side.dot(tangent)) > 0.999)
+        side.set(0, Math.abs(tangent.y) < 0.9 ? 1 : 0, Math.abs(tangent.y) < 0.9 ? 0 : 1)
+      side.addScaledVector(tangent, -side.dot(tangent)).normalize()
+      const ring = []
+      for (let k = 0; k < sides; k++) {
+        const radial = side.clone().applyAxisAngle(tangent, (2 * Math.PI * k) / sides)
+        const pos = pts[j].clone().addScaledVector(radial, radii[j] * (1 + ribs * (k % 2 ? -0.12 : 0.12)))
+        if (!preview && ribs > 0.28 && j > 0 && j < pts.length - 1 && k % 4 === 0) {
+          const length = Math.min(plant.env.reach * 0.036, radii[j] * 0.9)
+          revolve(
+            spines,
+            pos,
+            radial,
+            [
+              [0, length * 0.12, 0.51],
+              [length, 0, 1.3],
+            ],
+            4,
+            spineColor,
+          )
+        }
+        ring.push(stem.vertex(pos, color, 0.55 + (0.53 * j) / pts.length + 0.08 * (k % 2)))
+      }
+      for (let k = 0; k < sides; k++) {
+        const b = (k + 1) % sides
+        if (prev) stem.indices.push(prev[k], prev[b], ring[k], ring[k], prev[b], ring[b])
+        if (!preview && k > 0 && b !== 0) {
+          if (j === 0) stem.indices.push(ring[0], ring[b], ring[k])
+          if (j === pts.length - 1) stem.indices.push(ring[0], ring[k], ring[b])
+        }
+      }
+      prev = ring
+    }
+  }
+  for (const leaf of plant.leaves) {
+    const { color } = leaf
+    const steps = preview ? 3 : plant.env.submerged ? 10 : 6
+    const base = blades.vertex(leaf.origin, color, 0.53)
+    let prev
+    for (let j = 1; j < steps; j++) {
+      const t = j / steps
+      const row = (preview ? [-1, 1] : [-1, 0, 1]).map((u) =>
+        blades.vertex(
+          bladePoint(leaf, t, u, plant.env.submerged),
+          color,
+          0.67 + 0.53 * t + (u === 0 ? 0.22 : 0),
+        ),
+      )
+      for (let k = 0; k < row.length - 1; k++) {
+        if (!prev) blades.indices.push(base, row[k + 1], row[k])
+        else blades.indices.push(prev[k], prev[k + 1], row[k], row[k], prev[k + 1], row[k + 1])
+      }
+      prev = row
+    }
+    const tip = blades.vertex(bladePoint(leaf, 1, 0, plant.env.submerged), color, 1.34)
+    for (let k = 0; k < prev.length - 1; k++) blades.indices.push(prev[k], prev[k + 1], tip)
+  }
+  reproductive(organs, plant, preview)
+  organs.finish()
+  spines.finish()
+  runners.finish()
+  retained.finish()
+  stems.finish()
+  blades.finish()
+  return group
+}
+export function dispose(group) {
+  for (const mesh of group.children) {
+    mesh.geometry.dispose()
+    mesh.material.dispose()
+  }
+}

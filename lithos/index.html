@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lithos · Planetary geology</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<svg viewBox="0 0 44 44" width="43" height="43" fill="none" stroke-linejoin="round" aria-hidden="true"><path fill="#b14f27" d="m2 22 11-16 17-3 12 16-9 17-18 5Z"/><path stroke="#fff5e7" stroke-width="1.5" d="m2 22 17-2 11-17m-11 17 14 16m-18 5 4-21 23-1M13 6l6 14"/></svg>
+<strong>Lithos</strong><span>Planetary geology</span>
+<nav>
+<button id="guide">Field notes</button>
+<button id="open">Open</button>
+<input type="file" id="file" accept=".json" hidden>
+<button class="primary" id="save">Save array</button>
+</nav></header>
+<div class="desk">
+<aside>
+<div class="block">
+<label class="cap" for="study">Study</label>
+<select id="study"></select>
+<div class="line seed"><label for="seed">Seed</label><input type="number" id="seed" min="0" max="4294967295" step="1"><button id="roll" aria-label="New random seed" title="New random seed"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h3c5 0 7 14 12 14h3m-3-3 3 3-3 3M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg></button></div>
+<button id="inspect">Inspect base sample ↗</button>
+</div>
+<div class="block"><div class="cap">Sweep axes</div><div id="axes"></div>
+<p class="subtle" id="scope"></p></div>
+<div id="fields"></div>
+</aside>
+<main>
+<div class="line headline"><h1>Rock atlas</h1><span id="count"></span>
+<div class="line options">
+<select id="mode" aria-label="Array layout">
+<option value="survey">Survey</option><option value="2">2D plane</option><option value="3">3D cube</option><option value="6">6D array</option><option value="8">8D array</option></select>
+<select id="n" aria-label="Samples per axis"></select>
+</div></div>
+<div class="line caption">
+<div id="legend"></div>
+<div class="switch"><button aria-pressed="true" id="fit">Fit each</button><button aria-pressed="false" id="scale">True scale</button></div>
+</div>
+<div id="scroll"><div id="atlas"></div></div>
+<div id="status" role="status"></div>
+</main>
+</div>
+<div id="tip" hidden></div>
+<dialog id="modal">
+<div class="detail">
+<div id="stage"><div class="line viewtools"><button id="reset">Reset view</button><button id="fresh" aria-pressed="false">Fresh break</button></div><span id="bar"></span><span class="hint">Drag to orbit · Scroll to zoom</span></div>
+<section>
+<div class="line"><div class="cap" id="sample"></div><button class="close" aria-label="Close inspector">×</button></div>
+<h2 id="name"></h2><div id="source"></div>
+<div class="switch"><button id="single" aria-pressed="true">Single</button><button id="pile" aria-pressed="false">Deposit · 45</button></div>
+<label id="sortBox" hidden>Sorting <output id="sortOut"></output><input id="sorting" type="range" value="50"></label>
+<div id="stats"></div>
+<label>Exposure <output id="ageOut"></output><input type="range" id="age"></label>
+<div id="process"></div>
+<div class="line exports"><button id="glb" class="primary">Export GLB ↓</button><button id="json">Save JSON</button></div>
+<button id="promote">Use as base sample</button>
+<div id="description"></div>
+<details><summary>Inputs &amp; measurements</summary><div id="data"></div></details>
+</section>
+</div></dialog>
+<dialog id="notes">
+<div class="line"><span class="cap">Lithos / Field notes</span><button class="close" aria-label="Close notes">×</button></div>
+<h2>From parent material to fragment</h2>
+<p>Start with <b>World survey</b>. Each column represents a local environment and each row increases exposure. Choose a cell, rotate the sample, then toggle <b>Fresh break</b> to compare its original structure. <b>Birth &amp; erosion</b> changes formation while holding material and world constant.</p>
+<h3>Reading the grid</h3>
+<p>X advances across each panel. Y advances down it. A cube uses one panel per Z value. More dimensions encode successively larger blocks of rows and columns. Hover for coordinates. Swept values replace the base values, which you can inspect separately. True scale uses a shared camera across the grid. A sand grain next to a boulder may occupy less than a pixel.</p>
+<h3>Material, formation and exposure</h3>
+<p><b>Local</b> selects the world's suggested material. <b>Typical</b> chooses its proposed origin. Override either to experiment with combinations that might never occur naturally. Wind, liquid transport, stress, surface loss and impacts are weighted by the local conditions. Wind has no effect on an airless body.</p>
+<p>The geographic references are starting points. The erosion coefficients, colors, sizes, small-scale imitations of landscape features and all cross-world combinations are inventions. Brine, Glass and Ember are imagined worlds. The metal asteroid is hypothetical.</p>
+<h3>Measuring a sample</h3>
+<p>Long axis means the longest dimension of the axis-aligned bounding box. Grain classes use this as a size proxy. Sphericity compares an equal-volume sphere's area with mesh area. Rough details affect this number. Estimated mass uses a nominal bulk density.</p>
+<p>The samples keep their requested final size so you can compare shapes. Exposure describes cumulative alteration without a timescale. Deposit places 45 grains on one plane. Sorting controls their size spread. The central grain supplies the measurements. The GLB includes all visible grains in metres.</p>
+<p><a href="https://science.nasa.gov/saturn/moons/titan/facts/" target="_blank" rel="noopener">Titan</a> · <a href="https://science.nasa.gov/dwarf-planets/pluto/facts/" target="_blank" rel="noopener">Pluto</a> · <a href="https://science.nasa.gov/photojournal/mercury-and-the-deathly-hollows/" target="_blank" rel="noopener">Mercury</a> · <a href="https://www.nps.gov/articles/000/weathering-erosion.htm" target="_blank" rel="noopener">Weathering</a></p>
+</dialog>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module" src="src/app.js"></script>
+</body></html>

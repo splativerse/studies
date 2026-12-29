@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plantae · Growth atlas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+    <path d="M19 37Q22 24 19 13M20 30L7 19M20 24L33 12M20 20L9 9"/>
+    <g fill="currentColor" stroke="none"><path d="M20 15Q13 8 21 1Q27 10 20 15M25 20Q25 8 37 7Q36 17 25 20M16 17Q5 16 5 5Q14 6 16 17M15 27Q4 28 2 16Q13 17 15 27M20 34Q24 22 36 22Q34 32 20 34"/></g>
+  </svg>
+  <strong>Plantae</strong><span class="subtitle">Morphology lab</span>
+  <nav>
+    <button id="theory"><i data-icon="book"></i>Field notes</button>
+    <button id="load"><i data-icon="folder"></i>Open</button>
+    <input hidden id="file" type="file" accept=".json">
+    <button class="primary" id="save"><i data-icon="download"></i>Save array</button>
+  </nav>
+</header>
+<div class="workspace">
+  <aside>
+    <div class="block">
+      <h3>Study</h3>
+      <select id="study" aria-label="Study"></select>
+      <div class="seed"><label for="seed">Seed</label><input type="number" id="seed" min="0" max="4294967295" step="1"><button id="random" title="New random seed" aria-label="New random seed"><i data-icon="dice"></i></button></div>
+      <button id="inspect"><i data-icon="box"></i>Inspect base specimen</button>
+    </div>
+    <div class="block">
+      <h3>Sweep axes</h3>
+      <div id="axes"></div>
+    </div>
+    <p class="side-note">Axis values apply to the base specimen. The grid sweeps their full ranges.</p>
+    <div id="controls"></div>
+  </aside>
+  <main>
+    <div class="heading">
+      <h1>Growth atlas</h1><span id="count"></span>
+      <div class="tools">
+        <select id="mode" aria-label="Sweep dimensions"><option value="2">2D plane</option><option value="3">3D cube</option><option value="6">6D array</option><option value="8">8D array</option></select>
+        <select id="steps" aria-label="Samples per axis"></select>
+      </div>
+    </div>
+    <div class="caption"><div id="legend"></div>
+      <div class="toggle" aria-label="Display scale"><button id="fit" aria-pressed="true">Fit each</button><button id="scale" aria-pressed="false">True scale</button></div>
+    </div>
+    <div id="scroll"><div id="grid"></div></div>
+    <p class="status" id="status" role="status"></p>
+  </main>
+</div>
+<dialog id="viewer" aria-label="Specimen inspector">
+  <div class="detail">
+    <div id="stage">
+      <div class="overlay"><button id="reset" title="Reset camera" aria-label="Reset camera"><i data-icon="reset"></i></button><button id="skeleton">Hide blades</button></div>
+      <span class="hint">Drag to orbit · Scroll to zoom</span>
+    </div>
+    <section>
+      <div class="row"><h3 id="cell"></h3><button class="close" aria-label="Close inspector"><i data-icon="close"></i></button></div>
+      <h2 id="specimen"></h2>
+      <div class="toggle" id="community"><button aria-pressed="true">Solo</button><button>Stand</button><button>Mixed</button></div>
+      <div id="neighbors" hidden><label><input type="checkbox" id="shelter" checked> Canopy slows drying</label><p id="effects"></p></div>
+      <div id="metrics"></div>
+      <div id="cycle">
+        <div id="life"></div>
+        <label>Orbit position <output id="phaseValue"></output><input id="phase" type="range" min="0" max="359" step="1"></label>
+        <div class="row"><span>0°</span><span>90°</span><span>180°</span><span>270°</span><span>360°</span></div>
+      </div>
+      <div id="response"></div>
+      <details id="floor"><summary>Detritus</summary><label>Accumulation <output id="years"></output><input id="age" type="range" min="0" max="100" value="0"></label><label><input id="decay" type="checkbox" checked> Decomposition</label><label>Wood decay capacity <output id="capacity"></output><input id="woodDecay" type="range" min="0" max="100" value="100"></label><div id="ledger"></div></details>
+      <div id="params"></div>
+      <div class="exports"><button id="glb" class="primary"><i data-icon="download"></i>Export GLB</button><button id="json">Save JSON</button></div>
+      <button id="base">Use as base specimen</button>
+    </section>
+  </div>
+</dialog>
+<dialog id="notes" aria-label="Field notes">
+  <div class="row"><h3>Plantae &nbsp; / &nbsp; Field notes</h3><button class="close" aria-label="Close notes"><i data-icon="close"></i></button></div>
+  <h2>One rule, many forms</h2>
+  <p>Each shoot grows a chain of segments, sprouts smaller copies along its length and unfolds blades near the tips. Six basic structural traits define a lineage. Stem storage, pigment, extension pattern and reproductive structures add specialized forms. The numeric seed controls local irregularities. The same seed and parameters reproduce a specimen.</p>
+  <h4>Reading the array</h4>
+  <p>Each panel sweeps X from left to right and Y from top to bottom. Panels step through Z in reading order. In higher dimensions each additional pair of axes indexes larger blocks of columns and rows. Hover or select a specimen for its exact values.</p>
+  <p>Every sweep samples the full range of its axes. Sliders set the base specimen and supply all unswept values. Use <b>Inspect base specimen</b> to see a preset unchanged. Select <b>True scale</b> to compare sizes with a common camera. Tiny plants can disappear at this scale.</p>
+  <h4>Habitat and light</h4>
+  <p>Wetness runs from arid (0) through moist (60) and saturated (75) to immersed (100). Buoyancy and flexible shoots take over as immersion increases. Atmospheric partial pressures fade out of the growth calculation. Dissolved carbon is held constant.</p>
+  <p>Photon flux covers 400–750 nm at the organism. Each spectrum divides it across blue, green, red and far-red bands. The inspector shows their overlap with a hypothetical pigment response. Rendering uses white light so pigment colors remain comparable.</p>
+  <p>These are speculative growth responses. Even an unfavorable site shows a reduced form. Presets are visual analogues. A lichen mat, a forest tree and a kelp bed share a geometry rule here, despite their different biology.</p>
+  <h4>Beyond branching</h4>
+  <p>Try <b>Dominance × branching</b> for the two strongest structural controls in our first experiment. Compare the same plant with <b>Reproduction</b> set to flowers, berries or nuts. Set <b>Extension</b> to rhizome or runner to link new shoots along a spreading stem. Twining follows an imagined vertical support.</p>
+  <h4>Seasons and dieback</h4>
+  <p>Choose <b>Seasons &amp; tilt</b> and open the base specimen. Drag Orbit position from the northward equinox through northern summer (90°), the southward equinox (180°) and northern winter (270°). Change latitude to reverse hemispheres. The model assumes a circular orbit and a 24-hour day. Color and dormancy follow illustrative temperature and daylight cues.</p>
+  <p>Deciduousness governs leaf loss while resting. Evergreen plants retain their foliage. In <b>Dieback &amp; retention</b>, compare live crowns carrying bare limbs with standing dead trees. Retention keeps dead branches attached. Fallen material enters the ledger once. Advance accumulation to see a sample on the ground.</p>
+  <h4>Neighbors and turnover</h4>
+  <p>Stand places eight individuals of the same lineage around the focal plant. Mixed varies four of their genomes. Their initial crown footprints intercept light and slow drying. Water demand scales with activity. Growth change compares the focal plant’s response with its solo score on a 0–100 scale. Switch off canopy shelter to isolate its effect.</p>
+  <p>Detritus estimates turnover for a continually replaced patch. The surface displays a sample of the debris. The table tracks the entire estimated volume, including cumulative decay and burial. Turn wood decay capacity down to leave resistant sticks and trunks behind while blades still break down.</p>
+  <h4>Study references</h4>
+  <p><a href="https://algorithmicbotany.org/papers/modeling-plant-development-with-l-systems.html" target="_blank" rel="noopener">Plant development with L-systems</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/17407410/" target="_blank" rel="noopener">Photosynthesis under other stars</a> · <a href="https://arxiv.org/abs/1504.04909" target="_blank" rel="noopener">Mapping diversity</a></p>
+</dialog>
+<div id="tooltip" hidden></div>
+<script type="importmap">
+{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
+</script>
+<script type="module" src="src/app.js"></script>
+</body></html>

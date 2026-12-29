@@ -1,0 +1,30 @@
+{
+  "tool": "Atmos",
+  "version": 1,
+  "seed": 1729,
+  "params": {
+    "liquid": "methane",
+    "exposure": 6,
+    "mix": 0,
+    "flux": 14,
+    "heat": 1,
+    "vertical": 0,
+    "bearing": 0,
+    "solar": 0,
+    "albedo": 20,
+    "temp": 94,
+    "rh": 85,
+    "pressure": 1470,
+    "lift": 2.25,
+    "lapse": 1.15,
+    "cap": 3,
+    "gravity": 1.35,
+    "shear": 1,
+    "radius": 12,
+    "width": 6,
+    "sun": 42,
+    "texture": 58
+  },
+  "block": 4,
+  "resolution": 96
+}

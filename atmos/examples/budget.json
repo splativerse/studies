@@ -1,0 +1,162 @@
+[
+  {
+    "name": "Cloud onset",
+    "block": 2,
+    "count": 12381,
+    "warmReference": 105259.90492147645,
+    "warmFit": 90641.13923005437,
+    "liquidKg": 8773496.355625037,
+    "alphaMAE": 0.003441286679711441,
+    "transmissionMAE": 0.0009972763720923212
+  },
+  {
+    "name": "Cloud onset",
+    "block": 4,
+    "count": 1911,
+    "warmReference": 105259.90492147645,
+    "warmFit": 284711.2106737371,
+    "liquidKg": 8773496.355625037,
+    "alphaMAE": 0.012474922280657432,
+    "transmissionMAE": 0.00516955423140051
+  },
+  {
+    "name": "Cloud onset",
+    "block": 8,
+    "count": 345,
+    "warmReference": 105259.90492147645,
+    "warmFit": 201098.23168282313,
+    "liquidKg": 8773496.355625037,
+    "alphaMAE": 0.02826082004123502,
+    "transmissionMAE": 0.007932753345216786
+  },
+  {
+    "name": "Cloud onset",
+    "block": 0,
+    "count": 536,
+    "warmReference": 105259.90492147645,
+    "warmFit": 225207.35671533196,
+    "liquidKg": 8773496.355625037,
+    "alphaMAE": 0.025531640873880154,
+    "transmissionMAE": 0.00701016666050131
+  },
+  {
+    "name": "Marine layer",
+    "block": 2,
+    "count": 23561,
+    "warmReference": 0,
+    "warmFit": 0,
+    "liquidKg": 386869.49636275566,
+    "alphaMAE": 0.0028302300015374177,
+    "transmissionMAE": 0.005915529213633628
+  },
+  {
+    "name": "Marine layer",
+    "block": 4,
+    "count": 3553,
+    "warmReference": 0,
+    "warmFit": 0,
+    "liquidKg": 386869.49636275566,
+    "alphaMAE": 0.019221182246904153,
+    "transmissionMAE": 0.06470110106045766
+  },
+  {
+    "name": "Marine layer",
+    "block": 8,
+    "count": 623,
+    "warmReference": 0,
+    "warmFit": 0,
+    "liquidKg": 386869.49636275566,
+    "alphaMAE": 0.03520050217599229,
+    "transmissionMAE": 0.07289822854907545
+  },
+  {
+    "name": "Marine layer",
+    "block": 0,
+    "count": 995,
+    "warmReference": 0,
+    "warmFit": 0,
+    "liquidKg": 386869.49636275566,
+    "alphaMAE": 0.026286143202052633,
+    "transmissionMAE": 0.04981089856111962
+  },
+  {
+    "name": "Methane over Titan",
+    "block": 2,
+    "count": 17413,
+    "warmReference": null,
+    "warmFit": null,
+    "liquidKg": 5398721.231166,
+    "alphaMAE": 0.002920839862309479,
+    "transmissionMAE": 0.0006965599827252335
+  },
+  {
+    "name": "Methane over Titan",
+    "block": 4,
+    "count": 2631,
+    "warmReference": null,
+    "warmFit": null,
+    "liquidKg": 5398721.231166,
+    "alphaMAE": 0.009825273957257045,
+    "transmissionMAE": 0.0037658246710726246
+  },
+  {
+    "name": "Methane over Titan",
+    "block": 8,
+    "count": 470,
+    "warmReference": null,
+    "warmFit": null,
+    "liquidKg": 5398721.231166,
+    "alphaMAE": 0.02623520476619411,
+    "transmissionMAE": 0.006258426441838935
+  },
+  {
+    "name": "Methane over Titan",
+    "block": 0,
+    "count": 737,
+    "warmReference": null,
+    "warmFit": null,
+    "liquidKg": 5398721.231166,
+    "alphaMAE": 0.02349743720050204,
+    "transmissionMAE": 0.00513982084837606
+  },
+  {
+    "name": "Dry boundary",
+    "block": 2,
+    "count": 0,
+    "warmReference": 0,
+    "warmFit": 0,
+    "liquidKg": 0,
+    "alphaMAE": 0,
+    "transmissionMAE": 0
+  },
+  {
+    "name": "Dry boundary",
+    "block": 4,
+    "count": 0,
+    "warmReference": 0,
+    "warmFit": 0,
+    "liquidKg": 0,
+    "alphaMAE": 0,
+    "transmissionMAE": 0
+  },
+  {
+    "name": "Dry boundary",
+    "block": 8,
+    "count": 0,
+    "warmReference": 0,
+    "warmFit": 0,
+    "liquidKg": 0,
+    "alphaMAE": 0,
+    "transmissionMAE": 0
+  },
+  {
+    "name": "Dry boundary",
+    "block": 0,
+    "count": 0,
+    "warmReference": 0,
+    "warmFit": 0,
+    "liquidKg": 0,
+    "alphaMAE": 0,
+    "transmissionMAE": 0
+  }
+]

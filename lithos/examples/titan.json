@@ -1,0 +1,24 @@
+{
+  "tool": "Lithos",
+  "version": 1,
+  "seed": 1729,
+  "params": {
+    "world": "Titan",
+    "material": "Local",
+    "origin": "Typical",
+    "fabric": 55,
+    "size": 450,
+    "form": 44,
+    "joints": 74,
+    "bedding": 74,
+    "pores": 46,
+    "exposure": 67,
+    "transport": 98,
+    "wind": 85,
+    "stress": 54,
+    "solution": 77,
+    "impact": 55
+  },
+  "sorting": 50,
+  "deposit": true
+}

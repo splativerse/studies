@@ -1,0 +1,40 @@
+{
+  "tool": "Atmos systems",
+  "version": 1,
+  "type": 1,
+  "minutes": 30,
+  "coupled": true,
+  "seed": 1729,
+  "layers": {
+    "mixed": 1.5,
+    "trop": 12,
+    "aloft": 65,
+    "gradient": 0.5,
+    "low": 2,
+    "relief": 1.9,
+    "wind": 19
+  },
+  "params": {
+    "liquid": "water",
+    "exposure": 0,
+    "mix": 0,
+    "flux": 1000,
+    "heat": 0,
+    "vertical": 0,
+    "bearing": 180,
+    "solar": 30,
+    "albedo": 20,
+    "temp": 24,
+    "rh": 74,
+    "pressure": 1000,
+    "lift": 0.8,
+    "lapse": 6,
+    "cap": 7,
+    "gravity": 9.81,
+    "shear": 1,
+    "radius": 12,
+    "width": 4,
+    "sun": 42,
+    "texture": 58
+  }
+}

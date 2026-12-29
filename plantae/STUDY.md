@@ -1,0 +1,74 @@
+# How many controls buy most of the visible diversity?
+
+## First experiment
+
+At a fixed budget of 64 specimens, **dominance and branching** are the most useful pair among the three pairs tested. The two controls independently change how many shoots emerge at the base and how those shoots subdivide. Wetness adds another useful distinction, particularly between spreading terrestrial and buoyant forms.
+
+| Swept values | Sampling | Seed 1729 | Seed 7 | Seed 199 |
+|---|---|---:|---:|---:|
+| Wetness, dominance, branching | 4 × 4 × 4 | 38 | 35 | 33 |
+| Dominance, branching | 8 × 8 | 36 | 35 | 32 |
+| Wetness, branching | 8 × 8 | 13 | 12 | 11 |
+| Wetness, dominance | 8 × 8 | 17 | 18 | 16 |
+| Spread, blade width, rigidity | 4 × 4 × 4 | 5 | 7 | 7 |
+| Wetness, temperature, photon flux | 4 × 4 × 4 | 5 | 7 | 6 |
+
+Run `npm run study` to reproduce the table. The entries count occupied **shape bins**. All unswept values use the Growth forms base. Each plant is measured by its height relative to twice its maximum horizontal radius, its shoot count, and one plus estimated blade area divided by the area of its enclosing horizontal disk. Height and radius are estimated from stem points and blade tips. Blade area uses 1.35 × length × half-width. Each descriptor is binned by the floor of its base-two logarithm. A combination counts once, regardless of how many specimens land there.
+
+The metric explicitly rewards new shoot counts. It overlooks absolute size, pigments, many differences in leaf shape, attachment patterns and much of the silhouette. Two sweeps with similar scores can occupy different bins. Changing the thresholds or the base genome can change the ranking. These are internal comparisons on three seeds. A useful follow-up would compare several viewpoints with blind human similarity judgments, then test the ranking on unseen genomes. [Mouret and Clune's MAP-Elites](https://arxiv.org/abs/1504.04909) motivates mapping occupied bins. This experiment uses exhaustive grids without selection or optimization.
+
+## A small developmental program
+
+A shoot grows a chain of internodes, buds along the chain create shorter copies, and terminal nodes carry blades or reproductive structures. Branch order is bounded at three beyond the primary shoot. Growth depends on position, orientation and local conditions. This is a recursive geometric model inspired by [L-systems](https://algorithmicbotany.org/papers/modeling-plant-development-with-l-systems.html), [positional modeling](https://www.algorithmicbotany.org/papers/positional.sig2001.html) and [Karl Sims's parameterized plants](https://www.karlsims.com/papers/siggraph91-backup.html). It has no molecular DNA simulation. The inherited vector is a compact recipe for growth rules.
+
+| Control | What changes |
+|---|---|
+| Potential axis length | Logarithmic sweep from 2.5 cm to 100 m. Realized length responds to resources. |
+| Dominance | Basal shoot number, posture and relative vigor of laterals |
+| Branching | Number of activated buds and recursive depth |
+| Spread | Departure angle between parent and child shoots |
+| Rigidity | Curvature, taper, bark and mechanical posture |
+| Blade width | Bare tips at zero, narrow blades, broad folded surfaces |
+| Stem storage | Ribbed fleshy stems at low rigidity, swollen woody trunks at high rigidity |
+| Extension | Independent axes, linked underground rhizomes, surface runners, or a helix around an implicit support |
+| Reproduction | No visible organs, flowers, fleshy berries or shell-and-cap nuts at corresponding sites |
+| Pigment | Relative photon response and a display color under white illumination |
+
+The named studies change inputs to shared geometry rules. A [saguaro's pleats and spines](https://npgallery.nps.gov/HFC/AssetDetail/3e3787d328ec4ba18b58e32417f2c873) and the thick stems of [Madagascar ocotillo](https://www.kew.org/plants/madagascar-ocotillo) motivate a storage axis. Compare the [octopus tree](https://botany.cz/en/didierea-madagascariensis/) with [Grandidier’s baobab](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:558630-1). Storage currently affects structure only. The model has no internal water reservoir.
+
+A [rhizome](https://extension.umn.edu/agriculture/crop-production/forages/forage-legumes) links vegetative offspring. [Twining](https://extension.illinois.edu/flowers/attachment-methods) describes how a shoot climbs. A vine can still flower and bear fruit. This distinction keeps extension and sexual structures independently selectable. The model emits visible organs and attachment locations. Fertilization, dispersal, inheritance across generations, support discovery and colony resource transfers remain open problems.
+
+The 3D grid wraps square XY panels in reading order at successive Z levels. In 6D or 8D, successive axis pairs encode increasingly large blocks of columns and rows. With two samples on eight axes, every one of the 256 combinations has a unique cell in a 16 × 16 matrix. Unused cells on incomplete cube rows are null. Numeric axes sample linearly except for axis length, photon flux and CO₂. Categorical axes subsample ordered choices.
+
+## What the planet provides
+
+[Köppen–Geiger](https://essd.copernicus.org/articles/13/5087/2021/) uses temperature and precipitation patterns. The atlas accepts local growing conditions directly. It does not compute climate classes or infer a unique species from a climate label. A [lichen](https://home.nps.gov/deto/learn/nature/lichens.htm) is a symbiotic system, [kelp](https://oceantoday.noaa.gov/underwaterforests/) is brown algae, and a rainforest is a community. Here the first two are structural analogues, and a rainforest study represents a canopy plant or its immediate neighborhood.
+
+- **Wetness and substrate** set a bounded water supply. The scale describes a regime from arid to submerged. It is an index, independent of relative humidity. Texture weights approximate water retention, inspired by [USDA soil water capacity](https://www.nrcs.usda.gov/sites/default/files/2022-10/nrcs142p2_051590.pdf). At wetness 75–100, stems increasingly bend with a fixed flow, atmospheric gas effects fade out and dissolved carbon availability is held constant.
+- **Temperature, air pressure, O₂ and CO₂** affect a growth score. CO₂ partial pressure in Pa equals pressure in kPa times ppm divided by 1000. O₂ partial pressure in kPa equals pressure times the oxygen fraction. The carbon response includes an oxygen-dependent penalty and a low-oxygen penalty. This simplified curve takes cues from [C₃ photosynthesis modeling](https://gmd.copernicus.org/articles/13/1545/2020/). It has no gas exchange solver, respiration budget or calibrated species tolerances.
+- **Photon flux and spectrum** describe photons arriving at the organism. The four bands span 400–500, 500–600, 600–700 and 700–750 nm. Weighted flux equals total photon flux times the dot product of the band fractions and the pigment response. [Kiang et al.](https://pubmed.ncbi.nlm.nih.gov/17407410/) modeled how stars and atmospheres shape available wavelengths. The four spectra and pigment weights here are invented scenarios. Display colors are illustrative. The program does not infer a pigment color from stellar type.
+- The score combines thermal suitability, water, atmospheric or dissolved supply and weighted light. A minimum 12% of potential length keeps severely constrained forms visible. Score zero is possible. Survival, mass balance and evolutionary fitness cannot be inferred from it.
+
+## Cooperation, competition and time
+
+The focal plant and eight neighbors first grow independently. Approximate crown disks intercept light on a 48 × 48 horizontal grid, in height order. Overlap slows drying. Nearby stems also draw water. A second growth pass applies these changes simultaneously. In Mixed mode four neighbors get different architecture and size. This is a single interaction step. Canopy estimates describe the first pass. There is no kin recognition, intentional cooperation or evolutionary search. [Self-organizing tree models](https://algorithmicbotany.org/papers/selforg.sig2009.html) and [space colonization](https://www.algorithmicbotany.org/papers/colonization.egwnp2007.html) describe ways to model local bud competition more closely.
+
+At seed 1729 the desert rosette scores 26 alone, 22 surrounded without shelter, and 35 with shelter. Prairie grass scores 69, 53 and 57 respectively. These illustrate how a positive interaction can coexist with a net cost. Empirical motivation comes from [grassland light competition](https://pubmed.ncbi.nlm.nih.gov/19407202/) and [shade under drought](https://pubmed.ncbi.nlm.nih.gov/25836337/). The scores are uncalibrated.
+
+The detritus model assumes continual replacement. It derives annual inputs from blade area and thickness proxies, primary axes and lateral segments. For each pool, surface stock plus new input loses a fraction to decay, then transfers a fraction of the remainder to burial. Total input equals surface stock plus cumulative decay plus cumulative burial. A reduced geometry sample illustrates the surface material. Buried volume stays in the ledger. Volume is a proxy distinct from carbon mass. The model omits compaction, nutrient return, decay after burial, sediment supply and geological transformation.
+
+[Carboniferous fossil evidence](https://pmc.ncbi.nlm.nih.gov/articles/PMC4780611/) includes decomposed tissue and fungal damage. To explore resistant wood, reduce wood decay capacity while keeping blade decay active. To explore preservation by a wet site, raise wetness. Disabling decomposition entirely is a counterfactual. A future simulator could also feed [dead wood and litter](https://research.fs.usda.gov/treesearch/54797) back into establishment sites.
+
+## Separating dormancy, dieback and branch retention
+
+**Seasons & tilt** varies orbital position across columns, the proportion of seasonal foliage down rows, and axial tilt across panels. The base tree uses 23.44° tilt at 52° north. At each sampled phase, the same seed builds the mature architecture before applying seasonal changes. The orbital slider in the inspector preserves the camera. A location at the opposite latitude experiences the reversed seasonal cycle.
+
+For a circular orbit with a 24-hour rotation, solar declination is the arcsine of the product of sine of tilt and sine of orbital longitude. The northward equinox is 0°, northern summer solstice 90°, southward equinox 180° and northern winter solstice 270°. The model converts declination and latitude to a [sunset hour angle and day length](https://www.fao.org/aquastat/py-wapor/et_look_rsts/solar_radiation.html), clamping for polar day and night. It uses 12 hours when the idealized sun lies exactly on the horizon throughout the day. Orbit sweeps omit 360° because it repeats 0°.
+
+Daylight geometry is analytical. The temperature, bud activity, leaf color and leaf drop curves in src/season.js are illustrative. The temperature control supplies the local warm-season baseline. The model subtracts 32 °C times the difference between the summer maximum and current value of sin(latitude) × sin(declination). Short days or cold conditions suppress activity. Temperatures at or below 1 °C or days of 8.75 hours or less produce full dormancy. Earth-like thresholds are assumptions for this study. The model omits seasonal lag, stored reserves and chilling requirements. [Evergreen trees can pause growth while retaining needles](https://extension.psu.edu/silent-survivors-the-winter-life-of-trees). Deciduousness independently controls foliage loss, including intermediate states.
+
+**Dieback & retention** changes the severity of damage horizontally and the tendency to retain dead limbs vertically. Seeded branch thresholds favor the loss of lower limbs first. The dieback percentage is a severity input. The inspector reports the actual attached and shed counts. At full dieback, primary stems stay standing with no living foliage or reproductive structures. Branch retention changes the remaining skeleton. An intact snag keeps its twigs, followed by successively barer forms as retention decreases. These are static possibilities inspired by [Forest Service snag classes](https://research.fs.usda.gov/download/treesearch/27664.pdf#page=6). No rate of trunk collapse or automatic progression through decay stages is assumed.
+
+**Dormant or dead** crosses both effects. A living, leafless crown can flush again in summer. A dead axis cannot. The GLB groups retained dead wood separately. The stand estimates competition during establishment from the full crown, then uses current foliage and activity for present shade and water demand. A shared condition applies across the patch.
+
+Detached branches and missing foliage enter the initial detritus stock once per snapshot. Attached dead branches have no recurring turnover. The ledger balances initial stock plus recurring inputs against surface stock, burial and decay. The orbital slider compares snapshots independently. It never accumulates detritus just because a user moved the slider. This approximation treats all missing seasonal leaves as litter, including leaves that have yet to flush in spring.

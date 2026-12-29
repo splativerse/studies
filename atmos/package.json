@@ -1,0 +1,21 @@
+{
+  "name": "atmos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "start": "node scripts/serve.js",
+    "test": "node --test --test-isolation=none test/*.test.js",
+    "study": "node scripts/study.js",
+    "corpus": "node scripts/corpus.js",
+    "profiles": "node scripts/profiles.js",
+    "lift": "node scripts/lift.js"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

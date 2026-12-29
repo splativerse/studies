@@ -1,0 +1,6 @@
+node_modules/
+dist/*
+!dist/plantae.html
+*.glb
+!examples/stand.glb
+!examples/snag.glb

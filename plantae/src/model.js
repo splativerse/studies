@@ -1,0 +1,383 @@
+import { season } from './season.js'
+// Local photon fractions in 400–500, 500–600, 600–700 and 700–750 nm.
+// Illustrative spectra at the organism, after atmosphere / water filtering.
+export const spectra = {
+  'Red-rich': [0.08, 0.14, 0.43, 0.35],
+  Daylight: [0.27, 0.3, 0.31, 0.12],
+  'Green-rich': [0.15, 0.64, 0.16, 0.05],
+  'Blue-rich': [0.67, 0.22, 0.09, 0.02],
+}
+export const pigments = {
+  // Relative photon use and illustrative base color under white light.
+  Chlorophyll: [[0.87, 0.46, 1, 0.12], 0x53812c],
+  Amber: [[1, 0.84, 0.3, 0.05], 0xc26c1b],
+  Plum: [[0.55, 1, 0.62, 0.1], 0x903757],
+  Obsidian: [[0.37, 0.48, 0.94, 0.83], 0x433754],
+}
+const substrates = { Rock: 0.41, Sand: 0.57, Loam: 1, Clay: 0.79 }
+const scalar = (label, min, max, unit, hint, log = false) => ({ label, min, max, unit, hint, log })
+const choice = (label, items, hint) => ({ label, items: Object.keys(items), hint })
+const trait = (label, hint) => scalar(label, 0, 100, '', hint)
+export const world = {
+  wetness: trait('Wetness', 'Mean water regime · 0 arid, 60 moist, 75 saturated, 100 submerged'),
+  temp: scalar('Temperature', -5, 40, ' °C', 'Mean growing-season air or water temperature'),
+  soil: choice('Substrate', substrates, 'Generalized water retention'),
+  pressure: scalar('Air pressure', 30, 180, ' kPa', 'Total atmospheric pressure'),
+  oxygen: scalar('Oxygen', 2, 38, '%', 'Atmospheric O₂ by volume'),
+  co2: scalar('Carbon dioxide', 100, 2400, ' ppm', 'Atmospheric CO₂ by volume', true),
+  light: scalar('Photon flux', 10, 2000, ' µmol/m²/s', 'Mean incident photon flux, 400–750 nm', true),
+  spectrum: choice('Spectrum', spectra, 'Photon mix at the organism, after local filtering'),
+}
+export const genes = {
+  stature: scalar(
+    'Axis length',
+    0.025,
+    100,
+    ' m',
+    'Potential shoot length before environmental effects',
+    true,
+  ),
+  habit: trait('Dominance', 'Spreading colony → single upright leader'),
+  forks: trait('Branching', 'Simple shoot → recursively divided crown'),
+  spread: trait('Spread', 'Narrow forks → wide lateral growth'),
+  support: trait('Rigidity', 'Flexible tissue → stiff woody axes'),
+  blade: trait('Blade width', 'Bare tips → needles → broad blades'),
+  storage: trait('Stem storage', 'Slim axes → water-storing stems. Rigidity shapes the trunk and ribs'),
+  extension: choice(
+    'Extension',
+    { Upright: 0, Rhizome: 1, Runner: 2, Twining: 3 },
+    'Independent shoots, clonal spread or climbing around an implicit support',
+  ),
+  reproduction: choice(
+    'Reproduction',
+    { None: 0, Flowers: 1, Berries: 2, Nuts: 3 },
+    'Visible reproductive organs · compare at fixed seed',
+  ),
+  pigment: choice('Pigment', pigments, 'Inherited light response and illustrative color'),
+}
+export const conditions = {
+  tilt: scalar('Axial tilt', 0, 90, '°', 'Obliquity of the spin axis'),
+  latitude: scalar('Latitude', -90, 90, '°', 'Positive north, negative south'),
+  orbit: scalar(
+    'Orbit position',
+    0,
+    359,
+    '°',
+    '0° northward equinox · 90° northern summer · 270° northern winter',
+  ),
+  deciduous: scalar('Deciduousness', 0, 100, '%', 'Evergreen → full leaf drop during dormancy'),
+  dieback: scalar(
+    'Dieback',
+    0,
+    100,
+    '%',
+    '0 healthy · 100 standing dead. Lower branches tend to die first.',
+  ),
+  retention: scalar(
+    'Branch retention',
+    0,
+    100,
+    '%',
+    'Dead lateral branches shed → retained. Primary stems remain standing.',
+  ),
+}
+export const conditionDefaults = {
+  tilt: 23.44,
+  latitude: 45,
+  orbit: 90,
+  deciduous: 0,
+  dieback: 0,
+  retention: 75,
+}
+export const fields = { ...world, ...genes, ...conditions }
+export const keys = Object.keys(fields)
+export const defaults = {
+  ...conditionDefaults,
+  wetness: 55,
+  temp: 22,
+  soil: 'Loam',
+  pressure: 101,
+  oxygen: 21,
+  co2: 420,
+  light: 900,
+  spectrum: 'Daylight',
+  storage: 0,
+  extension: 'Upright',
+  reproduction: 'None',
+  stature: 3,
+  habit: 72,
+  forks: 68,
+  spread: 64,
+  support: 66,
+  blade: 78,
+  pigment: 'Chlorophyll',
+}
+export const studies = {
+  'Growth forms': [{}, ['wetness', 'habit', 'forks']],
+  'Dominance × branching': [{}, ['habit', 'forks']],
+  'Seasons & tilt': [
+    {
+      temp: 18,
+      latitude: 52,
+      habit: 81,
+      forks: 70,
+      spread: 78,
+      support: 87,
+      blade: 84,
+      stature: 12,
+      deciduous: 100,
+    },
+    ['orbit', 'deciduous', 'tilt'],
+  ],
+  'Dieback & retention': [
+    { habit: 94, stature: 17, spread: 85, support: 92, blade: 49, forks: 78, dieback: 48, retention: 100 },
+    ['dieback', 'retention'],
+  ],
+  'Dormant or dead': [
+    {
+      temp: 18,
+      latitude: 52,
+      orbit: 270,
+      deciduous: 100,
+      habit: 82,
+      stature: 10,
+      spread: 78,
+      support: 87,
+      forks: 68,
+    },
+    ['orbit', 'dieback', 'retention'],
+  ],
+  'Alien suns': [
+    { stature: 1.1, habit: 48, blade: 80, support: 37, forks: 39 },
+    ['spectrum', 'light', 'pigment'],
+  ],
+  Atmospheres: [{}, ['co2', 'oxygen', 'pressure']],
+  'Climate bands': [{}, ['wetness', 'temp', 'soil']],
+  'Lichen mat': [
+    {
+      temp: 9,
+      soil: 'Rock',
+      wetness: 48,
+      stature: 0.055,
+      habit: 4,
+      forks: 86,
+      spread: 77,
+      support: 30,
+      blade: 0,
+    },
+    ['spread', 'forks', 'temp'],
+  ],
+  'Desert rosette': [
+    {
+      temp: 31,
+      soil: 'Sand',
+      wetness: 13,
+      light: 1600,
+      stature: 0.49,
+      habit: 18,
+      forks: 0,
+      spread: 70,
+      support: 48,
+      blade: 94,
+    },
+    ['spread', 'blade', 'wetness'],
+  ],
+  'Columnar cactus': [
+    {
+      temp: 32,
+      soil: 'Sand',
+      wetness: 17,
+      light: 1650,
+      stature: 13,
+      habit: 100,
+      forks: 27,
+      spread: 96,
+      support: 16,
+      storage: 79,
+      blade: 0,
+      reproduction: 'Flowers',
+    },
+    ['storage', 'forks', 'reproduction'],
+  ],
+  'Barrel cactus': [
+    {
+      temp: 29,
+      soil: 'Sand',
+      wetness: 15,
+      light: 1700,
+      stature: 0.72,
+      habit: 100,
+      forks: 0,
+      support: 5,
+      storage: 100,
+      blade: 0,
+      reproduction: 'Flowers',
+    },
+    ['storage', 'habit', 'reproduction'],
+  ],
+  'Grandidier’s baobab': [
+    {
+      temp: 28,
+      wetness: 37,
+      stature: 28,
+      habit: 100,
+      forks: 98,
+      spread: 92,
+      support: 98,
+      storage: 93,
+      blade: 53,
+    },
+    ['storage', 'support', 'wetness'],
+  ],
+  'Madagascar octopus tree': [
+    {
+      temp: 28,
+      soil: 'Sand',
+      wetness: 35,
+      stature: 7,
+      habit: 76,
+      forks: 31,
+      spread: 91,
+      support: 36,
+      storage: 49,
+      blade: 20,
+    },
+    ['storage', 'spread', 'forks'],
+  ],
+  'Meadow blooms': [
+    { stature: 0.55, habit: 53, forks: 22, spread: 57, support: 22, blade: 38, reproduction: 'Flowers' },
+    ['forks', 'blade', 'reproduction'],
+  ],
+  'Fruit & nuts': [
+    { stature: 3.4, habit: 74, forks: 57, spread: 76, support: 80, blade: 67, reproduction: 'Nuts' },
+    ['habit', 'spread', 'reproduction'],
+  ],
+  'Twining vine': [
+    {
+      stature: 2,
+      habit: 96,
+      forks: 8,
+      spread: 70,
+      support: 18,
+      blade: 88,
+      extension: 'Twining',
+      reproduction: 'Berries',
+    },
+    ['blade', 'spread', 'extension'],
+  ],
+  'Rhizome colony': [
+    { stature: 0.8, habit: 25, forks: 0, support: 24, blade: 29, extension: 'Rhizome' },
+    ['blade', 'habit', 'extension'],
+  ],
+  'Rainforest canopy': [
+    { temp: 27, wetness: 67, stature: 36, habit: 80, forks: 83, spread: 85, support: 88, blade: 98 },
+    ['habit', 'spread', 'forks'],
+  ],
+  'Giant sequoia': [
+    { temp: 18, wetness: 59, stature: 94, habit: 100, forks: 97, spread: 81, support: 99, blade: 22 },
+    ['forks', 'spread', 'wetness'],
+  ],
+  'Coastal conifers': [
+    { temp: 15, wetness: 64, stature: 52, habit: 98, forks: 97, spread: 72, support: 90, blade: 26 },
+    ['wetness', 'light', 'temp'],
+  ],
+  'Prairie grass': [
+    { temp: 23, wetness: 38, stature: 1.1, habit: 31, forks: 0, spread: 44, support: 17, blade: 18 },
+    ['wetness', 'light', 'soil'],
+  ],
+  'Kelp bed': [
+    {
+      temp: 14,
+      soil: 'Rock',
+      wetness: 100,
+      light: 550,
+      spectrum: 'Blue-rich',
+      stature: 7,
+      habit: 28,
+      forks: 14,
+      spread: 65,
+      support: 9,
+      blade: 73,
+      pigment: 'Amber',
+    },
+    ['habit', 'blade', 'light'],
+  ],
+}
+export const clamp = (t) => Math.max(0, Math.min(t, 1))
+export const mix = (a, b, t) => a + (b - a) * t
+export function valueAt(key, t) {
+  const { items, min, max, log } = fields[key]
+  if (items) return items[Math.round(t * (items.length - 1))]
+  const v = log ? min * (max / min) ** t : mix(min, max, t)
+  return key === 'stature' ? +v.toPrecision(3) : Math.round(v)
+}
+export function format(key, v) {
+  if (key === 'wetness' && (v === 0 || v === 100)) return v ? 'Immersed' : 'Arid'
+  if (key === 'stature' && v < 1) return +(v * 100).toPrecision(3) + ' cm'
+  return v + (fields[key].unit || '')
+}
+
+export function validate(seed, p) {
+  if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295)
+    throw Error('Seed must be a 32-bit unsigned integer.')
+  for (const [key, { items, min, max }] of Object.entries(fields)) {
+    const v = p[key]
+    if (items ? !items.includes(v) : !Number.isFinite(v) || v < min || v > max)
+      throw Error('Invalid ' + key)
+  }
+}
+
+// Dimensionless visual response curves. The constants are hypotheses, not measured fits.
+export function express(p, site = {}) {
+  const submerged = clamp((p.wetness - 75) / 25)
+  const supply = clamp((p.wetness / 55) * substrates[p.soil])
+  const water = mix(clamp(supply + (site.waterDelta || 0)), 1, submerged)
+  const warmth = Math.exp(-(((p.temp - mix(23, 15, submerged)) / 20) ** 2))
+  const pCO2 = (p.pressure * p.co2) / 1000 // Pa
+  const pO2 = (p.pressure * p.oxygen) / 100 // kPa
+  const carbon = Math.max(0, pCO2 - 0.21 * pO2 * Math.exp(0.04 * (p.temp - 25)))
+  const air = ((carbon / (carbon + 17 + 0.65 * pO2)) * pO2) / (pO2 + 1.5)
+  // Atmospheric gases cease to govern carbon supply under water.
+  const gas = mix(air, 0.54, submerged)
+  const match = spectra[p.spectrum].reduce((sum, f, i) => sum + f * pigments[p.pigment][0][i], 0)
+  const usable = match * p.light * (site.transmission ?? 1)
+  const irradiance = usable / (usable + 310)
+  const energy = clamp(1.57 * Math.sqrt(gas * irradiance * warmth) * (0.17 + 0.83 * water))
+  const cycle = season(p)
+  const vigor = 0.12 + 0.88 * energy
+  const habit = p.habit / 100
+  const storage = (p.storage / 100) * (1 - submerged)
+  const swollen = storage ** 2
+  const succulent = storage * clamp((0.8 - p.support / 100) * 2)
+  const bottle = storage * clamp((p.support / 100 - 0.52) * 2.5)
+  const wood = (p.support / 100) * (1 - submerged)
+  const reach = p.stature * vigor * (1 - 0.18 * submerged)
+  const spread = p.spread / 100
+  const blade = p.blade / 100
+  return {
+    storage,
+    succulent,
+    bottle,
+    swollen,
+    submerged,
+    water,
+    warmth,
+    pCO2,
+    pO2,
+    gas,
+    match,
+    usable,
+    potentialEnergy: energy,
+    energy: energy * cycle.activity,
+    season: cycle,
+    habit,
+    wood,
+    reach,
+    spread,
+    blade,
+    lift: mix(0.05 + 0.95 * habit, 0.9, submerged),
+    branch: (p.forks / 100) * (0.38 + 0.62 * energy) * (1 - 0.45 * submerged),
+    width: blade * (0.47 + 0.53 * water) * (1.17 - 0.29 * irradiance),
+    shade: 1 - irradiance,
+  }
+}

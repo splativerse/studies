@@ -1,12 +1,31 @@
-# Planetary studies
+# Splativerse planetary studies
 
-Open [index.html](index.html) locally. The four independent studies are sibling folders of this directory. Each link opens its standalone build in the same tab. Use Back to return here. The launcher needs no server, packages or build step.
+**[Open the interactive studies](https://splativerse.github.io/studies/)**
 
-| Study | Relative entry point |
-| --- | --- |
-| Plantae | [Growth atlas](../plantae/dist/plantae.html) |
-| Lithos | [Rock atlas](../lithos/dist/lithos.html) |
-| Atmos | [Cloud atlas and systems](../atmos/dist/atmos.html) |
-| Hydros | [Liquid surfaces](../hydros/dist/hydros.html) |
+Explore how plants grow, rocks weather, clouds form and waves travel on different worlds. Pick a study and change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
 
-The small previews are local renders of the study generators. The applications and their data remain in their respective folders.
+| Run in your browser | Try this | Documentation |
+| --- | --- | --- |
+| [Plantae](https://splativerse.github.io/studies/plantae/dist/plantae.html) | Change the axial tilt and follow a tree through its seasons. | [Guide](plantae/) · [Field notes](plantae/STUDY.md) |
+| [Lithos](https://splativerse.github.io/studies/lithos/dist/lithos.html) | Compare fresh fractures and weathered surfaces on Earth, Titan and Pluto. | [Guide](lithos/) · [Field notes](lithos/STUDY.md) |
+| [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) | Build a cloud system or compare [water rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#rain) with [methane rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#methaneRain). | [Guide](atmos/) · [Field notes](atmos/STUDY.md) |
+| [Hydros](https://splativerse.github.io/studies/hydros/dist/hydros.html) | Watch a wave cross a shelf or freeze the surface of a [methane lake](https://splativerse.github.io/studies/hydros/dist/hydros.html#ice). | [Guide](hydros/) · [Field notes](hydros/TRANSFER.md) |
+
+The studies run locally in your browser. Plantae, Lithos and Hydros use WebGL 2. The field notes explain the models, assumptions and limits of each experiment.
+
+## Run offline
+
+[Download the repository](https://github.com/splativerse/studies/archive/refs/heads/main.zip), extract it and open the top-level `index.html`. Each study also works on its own as a single HTML file in its `dist/` directory. No server or installation is needed.
+
+## Develop a study
+
+Each folder has its own source, dependencies, examples and tests. With Node.js and npm installed (tested with Node.js 26), run these commands inside the study you want to change.
+
+```sh
+cd hydros
+npm ci
+npm test
+npm run build
+```
+
+Open `dist/hydros.html` to check the result. Substitute the corresponding folder and filename for another study. GitHub Pages serves the root of `main`, so commit the rebuilt HTML alongside source changes.

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Planetary studies</title>
+<title>Planetary studies · Splativerse</title>
 <style>
 *{box-sizing:border-box}
 :root{background:#f7f7f1;color:#202e2b;font:15px system-ui,sans-serif}
@@ -17,7 +17,7 @@ p{line-height:1.6;margin:0;color:#485b57}
 main>p{font-size:17px}
 nav{margin:42px 0 62px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(15px,1.6vw,30px)}
 a{color:inherit;text-decoration:none;display:block}
-a:focus-visible{outline:3px solid var(--ink);outline-offset:5px}
+a:focus-visible{outline:3px solid var(--ink,currentColor);outline-offset:5px}
 .art{display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:1.06;background:var(--paper);border-radius:5px}
 .art small{position:absolute;top:17px;left:17px;right:17px;color:var(--ink);font-weight:500}
 img{width:100%;height:100%;position:absolute;object-fit:contain;top:5%;transition:transform .38s ease}
@@ -40,10 +40,10 @@ footer{border-top:1px solid #bcc7c1;padding:22px 0;gap:16px;flex-wrap:wrap;font-
 <main><h1>Planetary studies</h1>
 <p>Explore how the same physical processes take different shapes across worlds.</p>
 <nav aria-label="Open a study">
-<a href="../plantae/dist/plantae.html" style="--paper:#dce6d3;--ink:#305840"><div class="art"><small>01 <span>Vegetation</span></small><img src="previews/plantae.png" alt=""></div><div class="title"><h2>Plantae</h2><span class="arrow">↗</span></div><p>Grow a specimen or a stand. Vary light, moisture and seasonal stress.</p></a>
-<a href="../lithos/dist/lithos.html" style="--paper:#ecdfcc;--ink:#8d4c29"><div class="art"><small>02 <span>Geology</span></small><img src="previews/lithos.png" alt=""></div><div class="title"><h2>Lithos</h2><span class="arrow">↗</span></div><p>Compare rock and ice through formation, fracture and weathering.</p></a>
-<a href="../atmos/dist/atmos.html" style="--paper:#97b7d2;--ink:#123b5e"><div class="art"><small>03 <span>Atmospheres</span></small><img src="previews/atmos.png" alt=""></div><div class="title"><h2>Atmos</h2><span class="arrow">↗</span></div><p>Mix gases, build cloud systems and test how light travels through them.</p></a>
-<a href="../hydros/dist/hydros.html" style="--paper:#c4e2df;--ink:#095a5d"><div class="art"><small>04 <span>Liquids</span></small><img src="previews/hydros.png" alt=""></div><div class="title"><h2>Hydros</h2><span class="arrow">↗</span></div><p>Set waves in motion across seawater, methane lakes and molten basalt.</p></a>
+<a href="plantae/dist/plantae.html" style="--paper:#dce6d3;--ink:#305840"><div class="art"><small>01 <span>Vegetation</span></small><img src="previews/plantae.png" alt=""></div><div class="title"><h2>Plantae</h2><span class="arrow">↗</span></div><p>Grow a specimen or a stand. Vary light, moisture and seasonal stress.</p></a>
+<a href="lithos/dist/lithos.html" style="--paper:#ecdfcc;--ink:#8d4c29"><div class="art"><small>02 <span>Geology</span></small><img src="previews/lithos.png" alt=""></div><div class="title"><h2>Lithos</h2><span class="arrow">↗</span></div><p>Compare rock and ice through formation, fracture and weathering.</p></a>
+<a href="atmos/dist/atmos.html" style="--paper:#97b7d2;--ink:#123b5e"><div class="art"><small>03 <span>Atmospheres</span></small><img src="previews/atmos.png" alt=""></div><div class="title"><h2>Atmos</h2><span class="arrow">↗</span></div><p>Mix gases, build cloud systems and test how light travels through them.</p></a>
+<a href="hydros/dist/hydros.html" style="--paper:#c4e2df;--ink:#095a5d"><div class="art"><small>04 <span>Liquids</span></small><img src="previews/hydros.png" alt=""></div><div class="title"><h2>Hydros</h2><span class="arrow">↗</span></div><p>Set waves in motion across seawater, methane lakes and molten basalt.</p></a>
 </nav></main>
-<footer><span>Offline collection</span><span>Seeded generation &nbsp; / &nbsp; Reproducible studies</span></footer>
+<footer><span><a href="https://github.com/splativerse/studies">Source and field notes ↗</a></span><span>Seeded generation &nbsp; / &nbsp; Reproducible studies</span></footer>
 </body></html>

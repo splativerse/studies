@@ -1,0 +1,179 @@
+{
+  "tool": "Hydros",
+  "version": 1,
+  "base": {
+    "fluid": "sea",
+    "rho": 1025,
+    "mu": 0.00108,
+    "tension": 73,
+    "form": 1,
+    "span": 44,
+    "depth": 8,
+    "gravity": 9.81,
+    "air": 1.22,
+    "wind": 13,
+    "heading": 28,
+    "current": 0,
+    "force": 67,
+    "size": 36,
+    "shelf": 78
+  },
+  "seed": 1729,
+  "time": 1,
+  "axis": [
+    "form",
+    "fluid",
+    "gravity"
+  ],
+  "n": 2,
+  "panels": [
+    [
+      [
+        {
+          "fluid": "sea",
+          "rho": 1025,
+          "mu": 0.00108,
+          "tension": 73,
+          "form": 0,
+          "span": 44,
+          "depth": 8,
+          "gravity": 0.2,
+          "air": 1.22,
+          "wind": 13,
+          "heading": 28,
+          "current": 0,
+          "force": 67,
+          "size": 36,
+          "shelf": 78
+        },
+        {
+          "fluid": "sea",
+          "rho": 1025,
+          "mu": 0.00108,
+          "tension": 73,
+          "form": 5,
+          "span": 44,
+          "depth": 8,
+          "gravity": 0.2,
+          "air": 1.22,
+          "wind": 13,
+          "heading": 28,
+          "current": 0,
+          "force": 67,
+          "size": 36,
+          "shelf": 78
+        }
+      ],
+      [
+        {
+          "fluid": "basalt",
+          "rho": 2700,
+          "mu": 120,
+          "tension": 350,
+          "form": 0,
+          "span": 44,
+          "depth": 8,
+          "gravity": 0.2,
+          "air": 1.22,
+          "wind": 13,
+          "heading": 28,
+          "current": 0,
+          "force": 67,
+          "size": 36,
+          "shelf": 78
+        },
+        {
+          "fluid": "basalt",
+          "rho": 2700,
+          "mu": 120,
+          "tension": 350,
+          "form": 5,
+          "span": 44,
+          "depth": 8,
+          "gravity": 0.2,
+          "air": 1.22,
+          "wind": 13,
+          "heading": 28,
+          "current": 0,
+          "force": 67,
+          "size": 36,
+          "shelf": 78
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "fluid": "sea",
+          "rho": 1025,
+          "mu": 0.00108,
+          "tension": 73,
+          "form": 0,
+          "span": 44,
+          "depth": 8,
+          "gravity": 32,
+          "air": 1.22,
+          "wind": 13,
+          "heading": 28,
+          "current": 0,
+          "force": 67,
+          "size": 36,
+          "shelf": 78
+        },
+        {
+          "fluid": "sea",
+          "rho": 1025,
+          "mu": 0.00108,
+          "tension": 73,
+          "form": 5,
+          "span": 44,
+          "depth": 8,
+          "gravity": 32,
+          "air": 1.22,
+          "wind": 13,
+          "heading": 28,
+          "current": 0,
+          "force": 67,
+          "size": 36,
+          "shelf": 78
+        }
+      ],
+      [
+        {
+          "fluid": "basalt",
+          "rho": 2700,
+          "mu": 120,
+          "tension": 350,
+          "form": 0,
+          "span": 44,
+          "depth": 8,
+          "gravity": 32,
+          "air": 1.22,
+          "wind": 13,
+          "heading": 28,
+          "current": 0,
+          "force": 67,
+          "size": 36,
+          "shelf": 78
+        },
+        {
+          "fluid": "basalt",
+          "rho": 2700,
+          "mu": 120,
+          "tension": 350,
+          "form": 5,
+          "span": 44,
+          "depth": 8,
+          "gravity": 32,
+          "air": 1.22,
+          "wind": 13,
+          "heading": 28,
+          "current": 0,
+          "force": 67,
+          "size": 36,
+          "shelf": 78
+        }
+      ]
+    ]
+  ]
+}
