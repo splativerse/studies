@@ -21,9 +21,19 @@
       description: 'Set waves in motion across seawater, methane lakes and molten basalt.',
       paper: 'light-dark(#c4e2df, #1e4445)', ink: 'light-dark(#095a5d, #9fe3df)',
     },
+    {
+      id: 'sonus', title: 'Sonus', field: 'Acoustics',
+      description: 'Follow a breaking wave or a thunderclap through air, water and rock.',
+      paper: 'light-dark(#ded7eb, #39314e)', ink: 'light-dark(#553a83, #d6c1ff)',
+    },
+    {
+      id: 'animalia', title: 'Animalia', field: 'Bioacoustics',
+      description: 'Track individual calls and hear which frequencies reach a distant listener.',
+      paper: 'light-dark(#f1d8d1, #513039)', ink: 'light-dark(#923f4b, #ffc8b6)',
+    },
   ]
   const path = id => id + '/dist/' + id + '.html'
-  const href = id => path(id) + '?v=3'
+  const href = id => path(id) + '?v=4'
   const number = n => String(n).padStart(2, '0')
   const catalog = document.getElementById('catalog')
   if (catalog) {

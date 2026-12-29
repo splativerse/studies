@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STUDY_TITLE · Splativerse</title>
+<script src="../theme.js"></script>
+<style>/* STYLE */</style>
+<link rel="stylesheet" href="../theme.css">
+</head>
+<body class="STUDY_ID">
+<nav id="study-nav" aria-label="Planetary studies" data-current="STUDY_ID"></nav>
+<script src="../studies.js"></script>
+<header>
+<div class="brand"><svg viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 20v4m5-10v15m5-19v24m5-27v30m5-21v12m5-17v22m5-26v30m5-24v18m5-12v6"/></svg>STUDY_NAME</div>
+<span class="tag">STUDY_TAG</span>
+<div id="theme" role="group" aria-label="Color theme"></div>
+<nav><button id="guide">Field notes</button><button id="open">Open</button><input type="file" hidden id="file" accept=".json"><button id="save">Save study</button><button class="primary" id="audio" disabled>WAV ↓</button></nav>
+</header>
+<div class="workspace">
+<aside>
+<section>
+<label class="cap" for="source">Signal source</label>
+<select id="source"></select>
+<div class="row seed"><label for="seed">Seed</label><input id="seed" type="number" min="0" max="4294967295" value="1729"><button id="roll" aria-label="Random seed" title="Random seed">Shuffle</button></div>
+<div id="sourceControls"></div>
+</section>
+<section>
+<label class="cap" for="medium">Transmission medium</label>
+<select id="medium"></select>
+<div id="mediumControls"></div>
+</section>
+<section><h2 class="cap">Listening path</h2><div id="pathControls"></div></section>
+<section class="echo"><label class="cap" for="shape">Reflections</label><select id="shape"><option value="open">Open path</option><option value="wall">Single wall</option><option value="slope">Hillside</option><option value="parallel">Parallel walls</option><option value="valley">Sloping valley</option><option value="custom">Custom faces</option></select><div id="wallControls"></div></section>
+</aside>
+<main>
+<div class="row heading"><h1>LAB_NAME</h1><span id="status" role="status" class="mono">Rendering…</span></div>
+<div id="examples" class="row"></div>
+<div id="transport" class="row">
+<button class="primary" id="play" disabled>▶ Play</button><button id="restart" title="Rewind to the start" aria-label="Rewind to start">↤</button>
+<div class="switch" aria-label="Monitor signal" role="group"><button id="dry" aria-pressed="false">Source</button><button id="wet" aria-pressed="true">Listener</button></div>
+<label><input type="checkbox" id="match" checked> Match peaks</label>
+<label><input type="checkbox" id="repeat"> Loop</label>
+<label class="vol">Volume <input aria-label="Monitor volume" id="volume" type="range" min="0" max="100" value="30"></label>
+</div>
+<div class="instrument">
+<div class="row strip"><b>01 &nbsp; Source</b><span id="sourceLabel"></span><span class="clock" id="clock">0.00 s</span></div>
+<div class="lane"><canvas id="sourceMap" aria-label="Source spectrogram"></canvas></div>
+<div class="row strip"><b>02 &nbsp; Listener</b><span id="listenerLabel"></span><span id="gain"></span></div>
+<div class="lane"><canvas id="listenerMap" aria-label="Received spectrogram"></canvas></div>
+<div id="cursor" hidden></div>
+<div class="scale"></div>
+<input type="range" id="seek" min="0" max="1" value="0" step=".001" aria-label="Playback position in seconds" disabled>
+</div>
+<div class="row legend"><span>40 Hz – 10 kHz</span><span id="probe">Select a position to listen</span><span>−90 <i></i> 0 dBFS</span></div>
+<div class="metrics" id="metrics"></div>
+<div class="row tools"><div class="switch" aria-label="Analysis" role="group"><button id="atlas" aria-pressed="true">Media atlas</button><button id="log" aria-pressed="false">EVENT_NAME</button><button id="rays" aria-pressed="false">Echo paths</button></div><label class="meter">Probe <input id="hz" type="range" min="1" max="100" value="55"><output id="readHz" for="hz"></output></label></div>
+<p id="detail"></p>
+<canvas id="diagram" hidden aria-label="Reflected paths in a two-dimensional slice"></canvas><div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p class="credit">Spectral data from <a href="https://github.com/hummat/nature-sounds">Nature sounds</a> by Matthias Humt · <button id="notesLink">Methods and credits</button></p>
+</main></div>
+<dialog id="notes"><form method="dialog"><button>Close</button></form>
+<h1>Field notes</h1>
+<!-- SPECIFIC -->
+<h2>Compare one signal</h2>
+<p>Play the source, switch to Listener, then change the transmission medium. The source stays fixed for the same seed and source controls. These are signal experiments. A synthesized surf signal can be transmitted through rock without assuming a beach exists there.</p>
+<p>The top plot shows emission. The lower plot includes travel time, spreading and absorption. Brighter marks indicate stronger frequency bands. Click either plot to seek. Match peaks raises the listener for comparison by up to 100 dB. Turn it off for the model’s relative level. Monitor volume never changes the WAV file. WAV exports the selected signal with the selected peak setting.</p>
+<h2>Read the path</h2>
+<p>Range runs from the nearest reference plane to the listener. Each source position has its own direct distance. The atlas compares the reference path at the probe frequency. Changing the probe updates the measurements without retuning a source. Choose a wall or hillside and open Echo paths to see its geometry. Each gap is the shortest perpendicular distance from either endpoint to that face. Positive slopes open the space toward the listener. Set the second gap to zero for one face.</p>
+<p>The <a href="https://www.umiacs.umd.edu/~ramani/cmsc828d_audio/AllenBerkley79.pdf">image-source method</a> traces up to four specular bounces. Each return reuses the direct mix with a delay, a level change and a single filter. The geometry uses a central source and a 1 kHz speed for all echoes. This approximation omits diffraction, diffuse reverb and off-axis differences within a wide source.</p>
+<p>Each path uses spherical spreading from a one-metre reference. Uniform, stationary media change arrival time and wavelength while preserving the frequency of a steady tone. The model omits refraction, Doppler effects, interface transmission and absolute source calibration. Equal-power panning approximates direction.</p>
+<h2>Models and limits</h2>
+<ul>
+<li>Earth air uses dry ideal-gas speed and <a href="https://www.iso.org/standard/17426.html">ISO 9613-1</a> atmospheric absorption, including humidity and pressure.</li>
+<li>Seawater uses <a href="https://resource.npl.co.uk/acoustics/techguides/soundseawater/underlying-phys.html">Mackenzie</a> speed and <a href="https://resource.npl.co.uk/acoustics/techguides/seaabsorption/">Ainslie–McColm</a> absorption. Values below 100 Hz are extrapolations.</li>
+<li><a href="https://www.nature.com/articles/s41586-022-04679-0">Mars observations</a> motivate a two-speed approximation split at 240 Hz. Loss interpolates three measured bands, with an illustrative low-frequency extrapolation. Try short ranges.</li>
+<li>Custom gas uses ideal-gas speed and a user-set quadratic loss law. Rock uses a bulk longitudinal wave with constant Q. Vacuum has no acoustic path.</li>
+</ul>
+<p>Save study exports the recipe and direct-path events as JSON. Use Open to reproduce a take. All audio is synthesized locally at 24 kHz.</p>
+<details><summary>Nature sounds license</summary><pre><!-- LICENSE --></pre></details>
+</dialog>
+<script>/* APP */</script>
+</body></html>

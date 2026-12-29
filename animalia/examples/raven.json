@@ -1,0 +1,23 @@
+{
+  "study": "animalia",
+  "version": 1,
+  "parameters": {
+    "source": "raven",
+    "seed": 1729,
+    "medium": "air",
+    "temperature": 20,
+    "humidity": 60,
+    "pressure": 101.3,
+    "interval": 1.6,
+    "shift": 0,
+    "count": 1,
+    "jitter": 12,
+    "range": 32,
+    "echo": 54,
+    "slope": 18,
+    "second": 80,
+    "tilt": -8,
+    "reflect": 70,
+    "damping": 4
+  }
+}

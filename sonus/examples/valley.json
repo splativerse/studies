@@ -1,0 +1,20 @@
+{
+  "study": "sonus",
+  "version": 1,
+  "parameters": {
+    "source": "pulse",
+    "seed": 1729,
+    "medium": "air",
+    "temperature": 20,
+    "humidity": 60,
+    "pressure": 101.3,
+    "frequency": 2000,
+    "range": 35,
+    "echo": 58,
+    "slope": 18,
+    "second": 95,
+    "tilt": -12,
+    "reflect": 70,
+    "damping": 4
+  }
+}

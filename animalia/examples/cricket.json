@@ -1,0 +1,23 @@
+{
+  "study": "animalia",
+  "version": 1,
+  "parameters": {
+    "source": "cricket",
+    "seed": 1729,
+    "medium": "air",
+    "temperature": 20,
+    "humidity": 60,
+    "pressure": 101.3,
+    "interval": 0.6,
+    "shift": 0,
+    "count": 3,
+    "jitter": 12,
+    "range": 45,
+    "echo": 0,
+    "slope": 0,
+    "second": 0,
+    "tilt": 0,
+    "reflect": 70,
+    "damping": 4
+  }
+}

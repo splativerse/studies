@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sonus · Propagation lab · Splativerse</title>
+<script>// Run in the head so the first paint uses the saved choice.
+;(() => {
+  const key = 'splativerse.studies.theme'
+  const system = matchMedia('(prefers-color-scheme: dark)')
+  const root = document.documentElement
+  let preference = 'system'
+
+  function apply() {
+    const scheme = preference === 'system' ? (system.matches ? 'dark' : 'light') : preference
+    if (root.style.colorScheme !== scheme) {
+      root.style.colorScheme = scheme
+      window.dispatchEvent(new Event('themechange'))
+    }
+    // File URLs and privacy settings can give each document separate storage.
+    for (const link of document.querySelectorAll('a[data-study]')) {
+      const target = new URL(link.href)
+      target.searchParams.set('theme', preference)
+      link.href = target.href
+    }
+    for (const button of document.querySelectorAll('#theme button'))
+      button.setAttribute('aria-pressed', String(button.value === preference))
+  }
+
+  function restore() {
+    try {
+      const saved = localStorage.getItem(key)
+      preference = saved === 'light' || saved === 'dark' ? saved : 'system'
+    } catch {
+      // Storage may be disabled, especially for a standalone file.
+    }
+    apply()
+  }
+
+  const url = new URL(location.href)
+  const incoming = url.searchParams.get('theme')
+  if (['system', 'light', 'dark'].includes(incoming)) {
+    preference = incoming
+    apply()
+    // Consume the handoff once so a reload respects later changes.
+    url.searchParams.delete('theme')
+    try {
+      history.replaceState(history.state, '', url)
+    } catch {
+      // Some browsers disallow rewriting local file URLs.
+    }
+  } else {
+    restore()
+  }
+  system.addEventListener('change', apply)
+  window.addEventListener('storage', (event) => {
+    if (event.key === key || event.key === null) restore()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) restore()
+  })
+  document.addEventListener('DOMContentLoaded', () => {
+    const group = document.getElementById('theme')
+    for (const [value, label, icon] of [
+      ['system', 'Follow system', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>'],
+      ['light', 'Light mode', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'],
+      ['dark', 'Dark mode', '<path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>'],
+    ]) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.value = value
+      button.title = label
+      button.setAttribute('aria-label', label)
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">' + icon + '</svg>'
+      button.onclick = () => {
+        preference = value
+        try {
+          localStorage.setItem(key, value)
+        } catch {
+          // Still apply the choice for this page.
+        }
+        apply()
+      }
+      group.append(button)
+    }
+    apply()
+  })
+})()
+</script>
+<style>:root {
+  --ink: light-dark(#28263a, #f0eafd);
+  --paper: light-dark(#f8f7fb, #161421);
+  --panel: light-dark(#fff, #242234);
+  --soft: light-dark(#f0eef6, #1e1c2d);
+  --line: light-dark(#dbd7e6, #413d55);
+  --accent: light-dark(#604399, #cebaff);
+  --muted: light-dark(#665f77, #bbb5d1);
+  --mono: 12px ui-monospace, Consolas, monospace;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  accent-color: var(--accent);
+}
+.animalia {
+  accent-color: var(--accent);
+  background: var(--paper);
+  color: var(--ink);
+  --ink: light-dark(#372834, #f7e6ee);
+  --paper: light-dark(#fbf8f6, #21161d);
+  --soft: light-dark(#f6eeeb, #2a1d25);
+  --line: light-dark(#e6d8d4, #523941);
+  --panel: light-dark(#fff, #34232d);
+  --accent: light-dark(#9e4053, #ffb1a4);
+  --muted: light-dark(#745d66, #d7b9c3);
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+header,
+header nav,
+.brand,
+.row,
+.vol,
+.switch,
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header {
+  border-bottom: 1px solid var(--line);
+  min-height: 70px;
+  padding: 10px 24px;
+}
+.brand,
+h1 {
+  font:
+    normal 34px/1.1 Georgia,
+    serif;
+  letter-spacing: -1.3px;
+}
+.brand svg {
+  color: var(--accent);
+}
+.tag {
+  color: var(--muted);
+  border-left: 1px solid var(--line);
+  margin-left: 10px;
+  padding-left: 18px;
+}
+button,
+select,
+input {
+  font: inherit;
+  min-width: 0;
+  color: inherit;
+}
+button,
+select,
+input[type='number'] {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  padding: 0 12px;
+  height: 35px;
+  font-size: 13px;
+}
+button,
+select,
+input[type='range'],
+input[type='checkbox'],
+summary {
+  cursor: pointer;
+}
+button:hover,
+select:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+button.primary,
+.switch button[aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+aside {
+  background: var(--soft);
+  border-right: 1px solid var(--line);
+}
+section {
+  padding: 19px 21px;
+  border-bottom: 1px solid var(--line);
+}
+.cap,
+.strip b {
+  font:
+    600 11px/1.4 ui-monospace,
+    monospace;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+select {
+  width: 100%;
+  display: block;
+  margin-top: 9px;
+  font-size: 14px;
+}
+.seed,
+.control {
+  margin-top: 13px;
+  font-size: 13px;
+}
+.seed input {
+  flex: 1;
+  width: 100%;
+  padding: 0 8px;
+}
+.seed button {
+  flex: none;
+  padding: 0 8px;
+}
+.control[hidden] {
+  display: none;
+}
+.control {
+  display: block;
+}
+.control output {
+  float: right;
+}
+input[type='range'] {
+  width: 100%;
+  margin: 5px 0 0;
+  display: block;
+  height: 14px;
+}
+output,
+.mono {
+  font: var(--mono);
+  color: var(--accent);
+}
+main {
+  padding: 24px clamp(16px, 3vw, 48px) 32px;
+  min-width: 0;
+  max-width: 1590px;
+  width: 100%;
+  margin: auto;
+  margin-top: 0;
+}
+.heading,
+.tools,
+.legend {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#examples {
+  margin: 14px 0 18px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#examples button {
+  font-size: 12px;
+  height: 28px;
+  background: none;
+}
+#transport {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+#play {
+  width: 88px;
+}
+#transport label {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#transport input {
+  margin: 0;
+}
+.vol {
+  margin-left: auto;
+}
+.vol input {
+  max-width: 92px;
+}
+.switch {
+  gap: 0;
+}
+.switch button {
+  border-radius: 0;
+}
+.switch button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.switch button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.instrument {
+  background: #110f21;
+  border-radius: 10px;
+  padding: 0 0 7px;
+  position: relative;
+  color: #faf6ff;
+  overflow: hidden;
+}
+.strip {
+  height: 35px;
+  font:
+    12px ui-monospace,
+    monospace;
+  padding: 0 16px;
+  color: #c9c4dd;
+  white-space: nowrap;
+}
+.strip b {
+  color: #ebe5ff;
+}
+.strip span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.strip span:last-child {
+  margin-left: auto;
+  color: #ffd0a2;
+}
+.lane {
+  height: clamp(106px, 16vh, 186px);
+  cursor: crosshair;
+}
+.lane canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#cursor {
+  position: absolute;
+  bottom: 34px;
+  top: 35px;
+  border-left: 1px solid #fff9;
+  pointer-events: none;
+}
+.scale {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 15px 0;
+  color: #c7c1df;
+  font: 11px monospace;
+}
+#seek {
+  width: calc(100% - 16px);
+  margin: 3px 8px;
+  accent-color: #e9d6ff;
+}
+.legend,
+.credit,
+#detail {
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend {
+  margin: 9px 0 18px;
+}
+.legend i {
+  display: inline-block;
+  background: linear-gradient(90deg, #110f21, #413779, #b95793, #ff9962, #fff8c1);
+  width: 85px;
+  height: 8px;
+  border-radius: 3px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+}
+.metrics span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.metrics b {
+  font:
+    normal clamp(21px, 2vw, 32px) Georgia,
+    serif;
+  letter-spacing: -0.5px;
+}
+.metrics small {
+  font: var(--mono);
+}
+.tools {
+  margin: 20px 0 10px;
+}
+.meter {
+  font-size: 12px;
+  flex: 0 1 300px;
+}
+.meter input {
+  margin: 0;
+  flex: 1;
+}
+.meter output {
+  min-width: 72px;
+  text-align: right;
+}
+#detail {
+  margin-bottom: 12px;
+}
+.scroll {
+  overflow: auto;
+  max-height: 290px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font: var(--mono);
+  white-space: nowrap;
+  background: var(--panel);
+}
+th,
+td {
+  text-align: right;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  color: var(--muted);
+  background: var(--soft);
+  position: sticky;
+  top: 0;
+}
+tr:last-child td {
+  border: none;
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+td button,
+.credit button {
+  padding: 0;
+  color: var(--accent);
+  border: 0;
+  background: none;
+  font: inherit;
+  height: auto;
+}
+td button:hover,
+.credit button:hover {
+  text-decoration: underline;
+}
+tr.selected {
+  background: var(--soft);
+  color: var(--accent);
+}
+.credit {
+  margin-top: 18px;
+}
+a {
+  color: var(--accent);
+}
+dialog {
+  background: var(--paper);
+  color: var(--ink);
+  width: min(92vw, 700px);
+  max-height: 85dvh;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 28px;
+  line-height: 1.6;
+}
+dialog::backdrop {
+  background: #08041699;
+}
+dialog form {
+  float: right;
+  position: sticky;
+  top: 0;
+}
+dialog h2 {
+  font: 24px Georgia;
+  margin: 22px 0 8px;
+}
+dialog p,
+dialog li {
+  margin-bottom: 12px;
+}
+pre {
+  white-space: pre-wrap;
+  font: var(--mono);
+}
+@media (max-width: 1010px) {
+  .tag {
+    display: none;
+  }
+  .workspace {
+    grid-template-columns: 234px minmax(0, 1fr);
+  }
+  .vol {
+    margin-left: 0;
+  }
+  section {
+    padding: 15px;
+  }
+  .brand {
+    font-size: 30px;
+  }
+}
+@media (max-width: 840px) {
+  .workspace {
+    display: flex;
+    flex-direction: column;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-right: 0;
+  }
+  header {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+  .brand svg {
+    width: 32px;
+  }
+  header nav {
+    gap: 4px;
+  }
+  header nav button {
+    padding-inline: 8px;
+  }
+  .seed {
+    flex-wrap: wrap;
+  }
+  .seed input {
+    width: 86px;
+  }
+  .seed button {
+    padding-inline: 8px;
+  }
+  main {
+    padding-top: 18px;
+  }
+}
+@media (max-width: 690px) {
+  header nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  aside {
+    grid-template-columns: 1fr 1fr;
+  }
+  section {
+    padding: 11px;
+  }
+  .seed button {
+    height: 25px;
+    font-size: 11px;
+  }
+  .control {
+    font-size: 12px;
+  }
+  .control output {
+    font-size: 11px;
+  }
+  .seed {
+    gap: 4px;
+  }
+  .seed input {
+    flex: 1 1 65px;
+  }
+  .cap {
+    font-size: 10px;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .heading h1 {
+    font-size: 28px;
+  }
+  .legend {
+    gap: 4px;
+  }
+  .strip {
+    padding-inline: 9px;
+    font-size: 10px;
+  }
+  .strip b {
+    font-size: 10px;
+  }
+  .legend #probe {
+    display: none;
+  }
+  .lane {
+    height: 105px;
+  }
+  .heading {
+    gap: 5px;
+  }
+  .control,
+  .seed {
+    margin-top: 10px;
+  }
+  select {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  #transport {
+    gap: 5px;
+  }
+  .switch button {
+    padding-inline: 9px;
+  }
+  .vol input {
+    max-width: 68px;
+  }
+}
+
+#diagram {
+  background: var(--soft);
+  border-radius: 6px;
+  width: 100%;
+  height: 210px;
+  margin-bottom: 10px;
+}
+.tools .switch button:nth-child(2) {
+  border-radius: 0;
+}
+@media (min-width: 691px) and (max-width: 840px) {
+  .echo {
+    grid-column: 1/-1;
+  }
+  #wallControls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 20px;
+  }
+}
+@media (max-width: 690px) {
+  .tools .switch button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+}
+</style>
+<style>:root {
+  color-scheme: light dark;
+}
+#theme {
+  display: flex;
+  flex: none;
+  min-width: 102px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: light-dark(#00000006, #00000030);
+}
+#theme button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 30px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+}
+#theme svg {
+  width: 17px;
+  height: 17px;
+}
+#theme button:hover {
+  background: light-dark(#00000009, #ffffff14);
+  color: inherit;
+}
+#theme button[aria-pressed='true'] {
+  background: light-dark(white, #ffffff30);
+  box-shadow: 0 1px 3px #0002;
+  color: inherit;
+}
+#theme button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+#theme + nav {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    row-gap: 9px;
+  }
+  #theme button {
+    width: 36px;
+    height: 34px;
+  }
+  #theme + nav {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
+
+:root {
+  --study-nav-height: 36px;
+}
+#study-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: var(--study-nav-height);
+  padding-inline: 22px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 500 12px system-ui, sans-serif;
+}
+#study-nav > div {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#study-nav a,
+#study-nav span {
+  display: flex;
+  align-items: center;
+  flex: none;
+  color: inherit;
+  text-decoration: none;
+}
+#study-nav > a {
+  gap: 7px;
+  margin-right: 20px;
+}
+#study-nav > a::after {
+  content: '';
+  width: 1px;
+  height: 14px;
+  background: var(--line);
+  margin-left: 13px;
+}
+#study-nav svg {
+  width: 14px;
+  height: 14px;
+}
+#study-nav [aria-current],
+#study-nav a:hover,
+#study-nav a:focus-visible {
+  color: var(--ink);
+}
+#study-nav [aria-current] {
+  font-weight: 650;
+  border-bottom: 2px solid currentColor;
+  padding-top: 2px;
+}
+#study-nav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (max-width: 560px) {
+  #study-nav {
+    padding-inline: 10px;
+  }
+  #study-nav > a {
+    margin-right: 10px;
+    gap: 4px;
+  }
+  #study-nav > a::after {
+    margin-left: 6px;
+  }
+  #study-nav > div {
+    gap: 14px;
+  }
+}
+</style>
+</head>
+<body class="sonus">
+<nav id="study-nav" aria-label="Planetary studies" data-current="sonus"></nav>
+<script>// One catalogue for the landing page and the navigation in each standalone build.
+;(() => {
+  const studies = [
+    {
+      id: 'plantae', title: 'Plantae', field: 'Vegetation',
+      description: 'Grow a specimen or a stand. Vary light, moisture and seasonal stress.',
+      paper: 'light-dark(#dce6d3, #2c483c)', ink: 'light-dark(#305840, #c2e5c3)',
+    },
+    {
+      id: 'lithos', title: 'Lithos', field: 'Geology',
+      description: 'Compare rock and ice through formation, fracture and weathering.',
+      paper: 'light-dark(#ecdfcc, #513e31)', ink: 'light-dark(#8d4c29, #ffd0a6)',
+    },
+    {
+      id: 'atmos', title: 'Atmos', field: 'Atmospheres',
+      description: 'Mix gases, build cloud systems and test how light travels through them.',
+      paper: 'light-dark(#97b7d2, #23425f)', ink: 'light-dark(#123b5e, #c0e3ff)',
+    },
+    {
+      id: 'hydros', title: 'Hydros', field: 'Liquids',
+      description: 'Set waves in motion across seawater, methane lakes and molten basalt.',
+      paper: 'light-dark(#c4e2df, #1e4445)', ink: 'light-dark(#095a5d, #9fe3df)',
+    },
+    {
+      id: 'sonus', title: 'Sonus', field: 'Acoustics',
+      description: 'Follow a breaking wave or a thunderclap through air, water and rock.',
+      paper: 'light-dark(#ded7eb, #39314e)', ink: 'light-dark(#553a83, #d6c1ff)',
+    },
+    {
+      id: 'animalia', title: 'Animalia', field: 'Bioacoustics',
+      description: 'Track individual calls and hear which frequencies reach a distant listener.',
+      paper: 'light-dark(#f1d8d1, #513039)', ink: 'light-dark(#923f4b, #ffc8b6)',
+    },
+  ]
+  const path = id => id + '/dist/' + id + '.html'
+  const href = id => path(id) + '?v=4'
+  const number = n => String(n).padStart(2, '0')
+  const catalog = document.getElementById('catalog')
+  if (catalog) {
+    document.getElementById('total').textContent = number(studies.length)
+    for (const [i, study] of studies.entries()) {
+      const link = document.createElement('a')
+      link.href = href(study.id)
+      link.dataset.study = study.id
+      link.style.setProperty('--paper', study.paper)
+      link.style.setProperty('--ink', study.ink)
+      link.innerHTML = `
+        <div class="art">
+          <small>${number(i + 1)} <span>${study.field}</span></small>
+          <img src="previews/${study.id}.png" alt="">
+        </div>
+        <div class="title"><h2>${study.title}</h2><span class="arrow" aria-hidden="true">↗</span></div>
+        <p>${study.description}</p>`
+      catalog.append(link)
+    }
+    return
+  }
+
+  const nav = document.getElementById('study-nav')
+  nav.innerHTML = `
+    <a data-study>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg>
+      Studies
+    </a>
+    <div></div>`
+  const current = nav.dataset.current
+  // Relative links work in a downloaded collection. A single exported file
+  // or an individual study's development server links back to the public site.
+  let base = 'https://splativerse.github.io/studies/'
+  if (location.pathname.endsWith('/' + path(current))) base = '../../'
+  else if (location.pathname.endsWith('/' + current + '/index.html')) base = '../'
+  nav.querySelector('a').href = base + 'index.html'
+  const list = nav.querySelector('div')
+  for (const { id, title } of studies) {
+    const item = document.createElement(id === current ? 'span' : 'a')
+    item.textContent = title
+    if (id === current) {
+      item.setAttribute('aria-current', 'page')
+    } else {
+      item.href = base + href(id)
+      item.dataset.study = id
+    }
+    list.append(item)
+  }
+  const active = list.querySelector('[aria-current]')
+  if (active) list.scrollLeft = active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2
+})()
+</script>
+<header>
+<div class="brand"><svg viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 20v4m5-10v15m5-19v24m5-27v30m5-21v12m5-17v22m5-26v30m5-24v18m5-12v6"/></svg>Sonus</div>
+<span class="tag">Acoustic propagation</span>
+<div id="theme" role="group" aria-label="Color theme"></div>
+<nav><button id="guide">Field notes</button><button id="open">Open</button><input type="file" hidden id="file" accept=".json"><button id="save">Save study</button><button class="primary" id="audio" disabled>WAV ↓</button></nav>
+</header>
+<div class="workspace">
+<aside>
+<section>
+<label class="cap" for="source">Signal source</label>
+<select id="source"></select>
+<div class="row seed"><label for="seed">Seed</label><input id="seed" type="number" min="0" max="4294967295" value="1729"><button id="roll" aria-label="Random seed" title="Random seed">Shuffle</button></div>
+<div id="sourceControls"></div>
+</section>
+<section>
+<label class="cap" for="medium">Transmission medium</label>
+<select id="medium"></select>
+<div id="mediumControls"></div>
+</section>
+<section><h2 class="cap">Listening path</h2><div id="pathControls"></div></section>
+<section class="echo"><label class="cap" for="shape">Reflections</label><select id="shape"><option value="open">Open path</option><option value="wall">Single wall</option><option value="slope">Hillside</option><option value="parallel">Parallel walls</option><option value="valley">Sloping valley</option><option value="custom">Custom faces</option></select><div id="wallControls"></div></section>
+</aside>
+<main>
+<div class="row heading"><h1>Propagation lab</h1><span id="status" role="status" class="mono">Rendering…</span></div>
+<div id="examples" class="row"></div>
+<div id="transport" class="row">
+<button class="primary" id="play" disabled>▶ Play</button><button id="restart" title="Rewind to the start" aria-label="Rewind to start">↤</button>
+<div class="switch" aria-label="Monitor signal" role="group"><button id="dry" aria-pressed="false">Source</button><button id="wet" aria-pressed="true">Listener</button></div>
+<label><input type="checkbox" id="match" checked> Match peaks</label>
+<label><input type="checkbox" id="repeat"> Loop</label>
+<label class="vol">Volume <input aria-label="Monitor volume" id="volume" type="range" min="0" max="100" value="30"></label>
+</div>
+<div class="instrument">
+<div class="row strip"><b>01 &nbsp; Source</b><span id="sourceLabel"></span><span class="clock" id="clock">0.00 s</span></div>
+<div class="lane"><canvas id="sourceMap" aria-label="Source spectrogram"></canvas></div>
+<div class="row strip"><b>02 &nbsp; Listener</b><span id="listenerLabel"></span><span id="gain"></span></div>
+<div class="lane"><canvas id="listenerMap" aria-label="Received spectrogram"></canvas></div>
+<div id="cursor" hidden></div>
+<div class="scale"></div>
+<input type="range" id="seek" min="0" max="1" value="0" step=".001" aria-label="Playback position in seconds" disabled>
+</div>
+<div class="row legend"><span>40 Hz – 10 kHz</span><span id="probe">Select a position to listen</span><span>−90 <i></i> 0 dBFS</span></div>
+<div class="metrics" id="metrics"></div>
+<div class="row tools"><div class="switch" aria-label="Analysis" role="group"><button id="atlas" aria-pressed="true">Media atlas</button><button id="log" aria-pressed="false">Emission log</button><button id="rays" aria-pressed="false">Echo paths</button></div><label class="meter">Probe <input id="hz" type="range" min="1" max="100" value="55"><output id="readHz" for="hz"></output></label></div>
+<p id="detail"></p>
+<canvas id="diagram" hidden aria-label="Reflected paths in a two-dimensional slice"></canvas><div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p class="credit">Spectral data from <a href="https://github.com/hummat/nature-sounds">Nature sounds</a> by Matthias Humt · <button id="notesLink">Methods and credits</button></p>
+</main></div>
+<dialog id="notes"><form method="dialog"><button>Close</button></form>
+<h1>Field notes</h1>
+<p>Sonus separates a sound’s origin from the medium it travels through. Try the sweep in air and seawater, then compare the same signal on Mars. Turn off Match peaks to hear the full loss.</p>
+<h2>How a wave becomes sound</h2>
+<p>The <strong>Beach</strong> simulation (revision <code>8739b4b</code>) uses a shared wave field for its visible breaks and positional audio. This study reduces that idea to seven positions along each of four lines. A crest breaks on an outer bar, reforms at the inner bar, breaks near shore and washes up the sand. The peel angle offsets each sector in time. Reverse its sign to reverse the stereo sweep.</p>
+<p>In the emission log, select a time to jump to a sector. Start times are relative to the clip, so the first events may already be in progress. The height, lag and spectral changes are illustrative. The model uses fixed stages instead of solving the original bathymetry.</p>
+<h2>Signals</h2>
+<p>Wind, rain and surf use the 32-band spectral measurements from <a href="https://github.com/hummat/nature-sounds">Matthias Humt’s Nature sounds</a>. Random phases and overlapping windows create a fresh waveform from a seed. Rain adds short resonant taps. Thunder uses a sequence of low noise bursts at different ranges. The two probes provide repeatable tests with a fixed pitch or a frequency sweep.</p>
+
+<h2>Compare one signal</h2>
+<p>Play the source, switch to Listener, then change the transmission medium. The source stays fixed for the same seed and source controls. These are signal experiments. A synthesized surf signal can be transmitted through rock without assuming a beach exists there.</p>
+<p>The top plot shows emission. The lower plot includes travel time, spreading and absorption. Brighter marks indicate stronger frequency bands. Click either plot to seek. Match peaks raises the listener for comparison by up to 100 dB. Turn it off for the model’s relative level. Monitor volume never changes the WAV file. WAV exports the selected signal with the selected peak setting.</p>
+<h2>Read the path</h2>
+<p>Range runs from the nearest reference plane to the listener. Each source position has its own direct distance. The atlas compares the reference path at the probe frequency. Changing the probe updates the measurements without retuning a source. Choose a wall or hillside and open Echo paths to see its geometry. Each gap is the shortest perpendicular distance from either endpoint to that face. Positive slopes open the space toward the listener. Set the second gap to zero for one face.</p>
+<p>The <a href="https://www.umiacs.umd.edu/~ramani/cmsc828d_audio/AllenBerkley79.pdf">image-source method</a> traces up to four specular bounces. Each return reuses the direct mix with a delay, a level change and a single filter. The geometry uses a central source and a 1 kHz speed for all echoes. This approximation omits diffraction, diffuse reverb and off-axis differences within a wide source.</p>
+<p>Each path uses spherical spreading from a one-metre reference. Uniform, stationary media change arrival time and wavelength while preserving the frequency of a steady tone. The model omits refraction, Doppler effects, interface transmission and absolute source calibration. Equal-power panning approximates direction.</p>
+<h2>Models and limits</h2>
+<ul>
+<li>Earth air uses dry ideal-gas speed and <a href="https://www.iso.org/standard/17426.html">ISO 9613-1</a> atmospheric absorption, including humidity and pressure.</li>
+<li>Seawater uses <a href="https://resource.npl.co.uk/acoustics/techguides/soundseawater/underlying-phys.html">Mackenzie</a> speed and <a href="https://resource.npl.co.uk/acoustics/techguides/seaabsorption/">Ainslie–McColm</a> absorption. Values below 100 Hz are extrapolations.</li>
+<li><a href="https://www.nature.com/articles/s41586-022-04679-0">Mars observations</a> motivate a two-speed approximation split at 240 Hz. Loss interpolates three measured bands, with an illustrative low-frequency extrapolation. Try short ranges.</li>
+<li>Custom gas uses ideal-gas speed and a user-set quadratic loss law. Rock uses a bulk longitudinal wave with constant Q. Vacuum has no acoustic path.</li>
+</ul>
+<p>Save study exports the recipe and direct-path events as JSON. Use Open to reproduce a take. All audio is synthesized locally at 24 kHz.</p>
+<details><summary>Nature sounds license</summary><pre>MIT License
+
+Copyright (c) 2026 Matthias Humt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre></details>
+</dialog>
+<script>(()=>{var N={"Peeling surf":["surf","air",85],"Rain on Mars":["rain","mars",8],"Distant thunder":["thunder","air",460],"Ocean sweep":["sweep","sea",800,{depth:220}],"Canyon pulse":["pulse","air",35,{echo:58,second:95,slope:18,tilt:-12}]};var O={surf:{name:"Surf \xB7 peeling breakers",fields:[["swell","Swell height","m",.5,5,.1,2.4],["period","Crest interval","s",4,12,.5,7],["angle","Peel angle","\xB0",-40,40,1,15]]},rain:{name:"Rain \xB7 scattered drops",fields:[["drops","Drop rate","/s",5,180,5,55]]},wind:{name:"Wind \xB7 gusts",fields:[["gust","Gust interval","s",1,8,.5,4]]},thunder:{name:"Thunder \xB7 channel",fields:[["extent","Channel length","m",20,700,10,320]]},pulse:{name:"Probe \xB7 pulse train",fields:[["frequency","Frequency","Hz",100,9500,50,2e3]]},sweep:{name:"Probe \xB7 log sweep",fields:[]}};var ye=2*Math.PI,D=(e,t,n)=>Math.min(n,Math.max(t,e));var qe=Float64Array.from({length:1024},(e,t)=>Math.sin(ye*t/1024)),Ie=Float64Array.from({length:1024},(e,t)=>Math.cos(ye*t/1024)),Be=Float64Array.from({length:1024},(e,t)=>Math.sin(Math.PI*(t+.5)/1024));function be(e,t=1){let n=e[0].length*4,a=new ArrayBuffer(n+44),l=new DataView(a),u=(d,f)=>[...f].forEach((h,p)=>l.setUint8(d+p,h.charCodeAt(0))),s=(d,f)=>l.setUint32(d,f,!0),i=(d,f)=>l.setUint16(d,f,!0);u(0,"RIFF"),s(4,n+36),u(8,"WAVEfmt "),s(16,16),i(20,1),i(22,2),s(24,24e3),s(28,24e3*4),i(32,4),i(34,16),u(36,"data"),s(40,n);let r=44;for(let d=0;d<e[0].length;d++)for(let f of e)l.setInt16(r,Math.round(32767*D(f[d]*t,-1,1)),!0),r+=2;return a}var T={air:{name:"Earth air",fields:[["temperature","Temperature","\xB0C",-20,50,1,20],["humidity","Relative humidity","%",10,100,1,60],["pressure","Air pressure","kPa",70,110,.1,101.3]]},sea:{name:"Seawater",fields:[["temperature","Temperature","\xB0C",2,30,1,12],["salinity","Salinity","\u2030",25,40,.5,35],["depth","Depth","m",0,5e3,10,10],["ph","pH","",7.7,8.3,.05,8.1]]},mars:{name:"Mars \xB7 CO\u2082",fields:[["temperature","Temperature","\xB0C",-100,0,1,-53]]},gas:{name:"Custom gas",fields:[["temperature","Temperature","\xB0C",-200,500,1,-179],["mass","Molar mass","g/mol",2,80,.1,27.5],["gamma","Heat capacity ratio","",1.1,1.67,.01,1.4],["alpha","Loss at 1 kHz","dB/km",0,100,1,5]]},rock:{name:"Rock \xB7 P wave",fields:[["modulus","P-wave modulus","GPa",1,200,1,86],["density","Density","kg/m\xB3",800,4e3,10,2700],["quality","Quality factor Q","",10,1e3,10,200]]},vacuum:{name:"Vacuum",fields:[]}};function _(e){return{medium:e,...Object.fromEntries(T[e].fields.map(([t,,,,,,n])=>[t,n]))}}var se=20/Math.LN10;function J(e){let t=e.temperature,n=t+273.15,a=e.salinity,l=e.depth,u,s,i;switch(e.medium){case"air":{u=Math.sqrt(1.4*287.05*n);let r=n/293.15,d=e.pressure/101.325,f=e.humidity*10**(-6.8346*(273.16/n)**1.261+4.6151)/d,h=d*(24+40400*f*(.02+f)/(.391+f)),p=d*r**-.5*(9+280*f*Math.exp(-4.17*(r**(-1/3)-1)));i=v=>se*v*v*(184e-13*Math.sqrt(r)/d+r**-2.5*(.01275*Math.exp(-2239.1/n)/(h+v*v/h)+.1068*Math.exp(-3352/n)/(p+v*v/p)));break}case"sea":{u=1448.96+4.591*t-.05304*t*t+2374e-7*t**3+1.34*(a-35)+.0163*l+1675e-10*l**2-.01025*t*(a-35)-7139e-16*t*l**3;let r=.78*Math.sqrt(a/35)*Math.exp(t/26),d=42*Math.exp(t/17),f=l/1e3;i=h=>{let p=(h/1e3)**2;return .001*p*(.106*Math.exp((e.ph-8)/.56)*r/(r*r+p)+.52*(1+t/43)*a/35*Math.exp(-f/6)*d/(d*d+p)+49e-5*Math.exp(-t/27-f/17))};break}case"mars":{u=240*Math.sqrt(n/220),s=250*Math.sqrt(n/220),i=r=>se*(r<4500?.21*(r/4500):r<8500?.21+.13*(r-4500)/4e3:.34+.09*(r-8500)/4500);break}case"gas":u=Math.sqrt(e.gamma*8314.462618*n/e.mass),i=r=>e.alpha/1e3*(r/1e3)**2;break;case"rock":u=Math.sqrt(e.modulus*1e9/e.density),i=r=>se*Math.PI*r/(e.quality*u);break;case"vacuum":return null;default:throw Error("Unknown medium")}return{speed:u,highSpeed:s,absorption:i,velocity:r=>s&&r>=240?s:u}}function re(e,t,n){if(!e)return null;let a=e.velocity(n),l=20*Math.log10(t),u=e.absorption(n)*(t-1);return{speed:a,time:t/a,wavelength:a/n,spread:l,absorption:u,loss:l+u}}var Q=(e,t)=>e[0]*t[0]+e[1]*t[1],ve=(e,t,n)=>[e[0]+t[0]*n,e[1]+t[1]*n],ie=(e,t)=>[e[0]-t[0],e[1]-t[1]];function le(e){let t=[-e.range/2,0],n=[e.range/2,0],a=[],l=[];if(!e.echo)return{source:t,ear:n,walls:a,rays:l};for(let[u,s,i]of[[1,e.slope,e.echo],[-1,e.tilt,e.second]]){if(!i)continue;let r=s*Math.PI/180,d=[-Math.sin(r),u*Math.cos(r)];a.push({n:d,b:i+Math.abs(d[0]*e.range/2),side:u})}for(let u of a){let s=[],i=t,r=u;for(let d=1;d<=4;d++){i=ve(i,r.n,2*(r.b-Q(i,r.n))),s.push({image:i,w:r});let f=n,h=!0,p=[n];for(let R=s.length-1;R>=0;R--){let{image:g,w:M}=s[R],w=ie(g,f),F=(M.b-Q(f,M.n))/Q(w,M.n);if(!(F>1e-7&&F<1)){h=!1;break}if(f=ve(f,w,F),a.some(X=>Q(f,X.n)>X.b+1e-6)){h=!1;break}p.unshift(f)}if(!h)break;p.unshift(t);let v=Math.hypot(...ie(i,n));if(v>e.range+1e-5&&l.push({order:d,length:v,points:p,pan:p[d][1]/Math.hypot(...ie(p[d],n))}),a.length<2)break;r=a.find(R=>R!==r)}}return{source:t,ear:n,walls:a,rays:l.sort((u,s)=>u.length-s.length)}}function Me(e,t){return!t||!e.reflect?[]:le(e).rays.map(n=>{let a=n.length-e.range,l=e.range/n.length*(e.reflect/100)**n.order*10**(-t.absorption(125)*a/20),u=(t.absorption(4e3)-t.absorption(125))*a+e.damping*n.order,s=Math.min(1e8,10**(Math.max(0,u)/10)-1)/(2-2*Math.cos(2*Math.PI*4e3/24e3)),i=2*s/(1+2*s+Math.sqrt(1+4*s));return{...n,gain:l,pole:i,delay:a/t.velocity(1e3)}})}var K=[["range","Range","m",1,1500,1,85]],P=[["echo","Face A gap","m",0,200,1,0],["slope","Face A slope","\xB0",-70,70,1,0],["second","Face B gap","m",0,200,1,0],["tilt","Face B slope","\xB0",-70,70,1,0],["reflect","Reflection","%",0,95,1,70],["damping","Treble loss","dB",0,18,1,4]],we=(e,t)=>[...t[e.source].fields,...T[e.medium].fields,...K,...P];function $(e,t,n,a=1729){let l={source:t,seed:a,..._(n)};for(let[u,,,,,,s]of we(l,e))l[u]=s;return l}function xe(e,t,n){if(e?.study!==t||e?.version!==1)throw Error("Choose a saved "+t+" study.");let a=e.parameters;if(!a||!Object.hasOwn(n,a.source)||!Object.hasOwn(T,a.medium)||!Number.isInteger(a.seed)||a.seed<0||a.seed>4294967295)throw Error("Invalid study parameters.");let l=$(n,a.source,a.medium,a.seed);for(let[u,s,,i,r,d]of we(a,n)){let f=a[u],h=(f-i)/d;if(!Number.isFinite(f)||f<i||f>r||Math.abs(h-Math.round(h))>1e-5)throw Error("Invalid "+s);l[u]=f}return l}var o=e=>document.getElementById(e),fe=!1,E=O,Ce=N,ue={open:[0,0,0,0],wall:[65,0,0,0],slope:[55,32,0,0],parallel:[45,0,70,0],valley:[40,23,70,-15]},Ee=Object.keys(Ce),Ae=e=>{let[t,n,a,l]=Ce[e];return{...$(E,t,n),range:a,...l}},c=Ae(Ee[0]),m,de=0,ke,k=fe?"log":"atlas",b=!0,y,q,B=[],te=[],me=0,C=0,A=!1,H=!1,Se,je=URL.createObjectURL(new Blob([`(()=>{var A=2*Math.PI,T=(t,e,a)=>Math.min(a,Math.max(e,t));function H(t){return()=>{let e=t=t+1831565813|0;return e=Math.imul(e^e>>>15,e|1),e^=e+Math.imul(e^e>>>7,e|61),((e^e>>>14)>>>0)/4294967296}}var z=Float64Array.from({length:1024},(t,e)=>Math.sin(A*e/1024)),Z=Float64Array.from({length:1024},(t,e)=>Math.cos(A*e/1024)),N=Float64Array.from({length:1024},(t,e)=>Math.sin(Math.PI*(e+.5)/1024));function q(t,e,a=!1){for(let r=1,o=0;r<1024;r++){let i=512;for(;o&i;)o^=i,i>>=1;if(o|=i,o<=r)continue;let n=t[r],s=e[r];t[r]=t[o],e[r]=e[o],t[o]=n,e[o]=s}for(let r=1;r<1024;r*=2){let o=1024/(2*r);for(let i=0;i<1024;i+=2*r)for(let n=i,s=0;n<i+r;n++,s+=o){let l=n+r,h=Z[s],u=a?z[s]:-z[s],c=h*t[l]-u*e[l],f=u*t[l]+h*e[l];t[l]=t[n]-c,e[l]=e[n]-f,t[n]+=c,e[n]+=f}}if(a)for(let r=0;r<1024;r++)t[r]/=1024,e[r]/=1024}function P(t,e,a,r,o=0,i=0){return{start:t,label:a,hz:r,x:o,z:i,samples:new Float32Array(Math.round(e*24e3))}}function O(t){let e=0;for(let a of t)e=Math.max(e,Math.abs(a));return e}function v(t,e=.012){let a=Math.min(Math.floor(e*24e3),Math.floor(t.length/2));for(let r=0;r<a;r++){let o=Math.sin(r*Math.PI/(2*a))**2;t[r]*=o,t[t.length-1-r]*=o}}var U={wind:[[12.35,12.86,12.88,12.87,12.27,11.49,10.83,9.98,9.18,8.44,7.95,7.51,7.09,6.72,5.95,4.81,3.15,1.21,-1.09,-3.35,-5.78,-8.48,-11.13,-17.52,-20.69,-23.64,-26.64,-28.64,-30.57,-32.93,-35.59,-41.97],[13.8,14.34,14.12,14.17,13.74,13.18,12.76,11.94,10.99,10.12,9.6,9.32,9.15,8.65,7.79,6.61,5.05,3.2,1,-1.07,-3.34,-5.91,-8.56,-12.54,-15.47,-18.26,-21.25,-23.66,-26.67,-30.3,-33.79,-40.99],[14.98,15.24,15.09,15.15,14.76,14.3,13.8,12.98,12.19,11.27,10.63,10.47,10.36,9.94,9.05,7.74,6.17,4.41,2.27,.21,-2.01,-4.54,-7.03,-10.35,-13.1,-15.71,-18.64,-21.22,-24.35,-28.06,-32.04,-40.14],[15.34,15.69,15.63,15.7,15.36,15.06,14.7,13.99,13.14,12.3,11.79,11.46,11.42,10.96,10.09,8.92,7.33,5.64,3.6,1.64,-.48,-2.9,-5.39,-8.36,-11.03,-13.61,-16.43,-18.93,-21.92,-25.69,-29.87,-38.53],[17.03,17.07,16.68,16.78,16.56,16.33,16.05,15.47,14.55,13.6,13.13,12.91,12.79,12.29,11.34,10.11,8.52,6.83,4.8,2.83,.72,-1.68,-4.09,-6.79,-9.28,-11.76,-14.56,-17.01,-20.06,-23.91,-28.26,-37.53],[17.44,17.67,17.69,17.81,17.68,17.41,17.03,16.38,15.53,14.86,14.77,14.8,14.47,13.76,12.65,11.49,9.88,8.19,6.21,4.27,2.2,-.13,-2.53,-5.02,-7.44,-9.88,-12.61,-15.01,-17.97,-21.85,-26.32,-36.11],[18.01,17.93,17.93,18.08,18.03,18.1,17.87,17.33,16.4,15.6,15.52,15.63,15.31,14.54,13.5,12.43,10.92,9.36,7.47,5.68,3.69,1.35,-.97,-3.28,-5.6,-8.03,-10.74,-13.07,-16.04,-20.01,-24.58,-34.87],[18.74,18.89,18.94,19.08,19.03,19.15,19.08,18.6,17.71,17,16.96,16.95,16.63,15.69,14.53,13.53,12.04,10.59,8.87,7.1,5.17,2.95,.69,-1.61,-3.85,-6.2,-8.96,-11.3,-14.23,-18.2,-22.83,-33.45],[20.25,20.03,20.05,20.26,20.39,20.6,20.43,20.04,19.2,18.39,18.25,18.18,17.8,16.98,15.82,14.74,13.36,11.87,10.19,8.6,6.82,4.66,2.46,.3,-1.81,-4.07,-6.7,-8.96,-11.82,-15.7,-20.34,-31.24],[21.14,20.8,21.11,21.43,21.9,22.46,22.69,22.36,21.6,20.85,20.77,20.66,20.03,19.18,17.96,16.95,15.53,14.12,12.61,11.06,9.4,7.37,5.23,3.14,1.08,-1.18,-3.78,-6.02,-8.87,-12.74,-17.51,-28.77]],waves:[[2.78,4.35,5.1,5.27,5.05,5.19,5.33,5.19,4.99,4.57,3.99,3.13,2.19,1.24,.19,-.88,-1.94,-3.09,-4.52,-6.15,-7.85,-9.63,-11.45,-13.4,-15.6,-17.81,-19.69,-21.41,-24.24,-26.12,-28.8,-37.26],[4.39,6.26,7.22,7.42,7.48,7.98,8.18,8.11,7.94,7.65,7.07,6.25,5.52,4.58,3.75,2.85,1.95,.87,-.52,-2.23,-4.11,-6.01,-7.95,-10.05,-12.28,-14.5,-16.48,-18.45,-21.28,-23.3,-26.06,-34.69],[5.2,7.06,8.3,8.56,8.74,9.21,9.5,9.54,9.34,9.12,8.68,8.04,7.32,6.51,5.76,4.96,4.06,3.01,1.69,-.01,-1.86,-3.77,-5.92,-8.11,-10.52,-12.91,-14.96,-16.99,-19.83,-21.96,-24.77,-33.58],[5.43,7.83,9.23,9.5,9.75,10.25,10.47,10.43,10.46,10.42,10.03,9.3,8.7,7.93,7.25,6.42,5.66,4.6,3.3,1.62,-.24,-2.21,-4.32,-6.5,-8.93,-11.37,-13.41,-15.43,-18.23,-20.41,-23.33,-32.22],[6.01,8.35,9.89,10.18,10.56,11.11,11.3,11.46,11.47,11.47,11.15,10.5,9.99,9.19,8.61,7.9,7.16,6.07,4.82,3.27,1.42,-.52,-2.72,-5.02,-7.48,-9.99,-12.15,-14.17,-16.91,-19.02,-21.9,-30.89],[6.74,9.22,10.76,11.17,11.76,12.3,12.58,12.56,12.56,12.78,12.41,11.69,11.34,10.62,9.94,9.23,8.41,7.47,6.21,4.61,2.78,.89,-1.29,-3.6,-6,-8.5,-10.62,-12.61,-15.3,-17.41,-20.34,-29.4],[7.76,10.46,12.25,12.6,13.03,13.61,13.79,13.74,13.93,14.07,13.7,13.1,12.75,11.94,11.26,10.54,9.74,8.78,7.52,5.96,4.07,2.12,-.1,-2.38,-4.81,-7.3,-9.28,-11.15,-13.69,-15.73,-18.64,-27.67],[9.1,12.02,13.98,14.33,14.82,15.18,15.25,15.16,15.38,15.64,15.15,14.42,14.14,13.29,12.63,11.92,11.1,10.13,8.79,7.21,5.39,3.41,1.2,-1.04,-3.45,-5.95,-7.93,-9.79,-12.31,-14.34,-17.27,-26.36],[10.85,13.78,15.82,16.23,16.82,17.17,17.03,16.84,17.09,17.41,16.86,16.05,15.88,15.03,14.3,13.55,12.71,11.68,10.39,8.78,6.91,4.9,2.64,.35,-2.09,-4.5,-6.25,-7.9,-10.28,-12.31,-15.19,-24.32],[14.02,17.32,19.03,19.28,19.52,19.6,19.53,19.43,19.86,20.06,19.45,18.36,18.31,17.33,16.52,15.76,14.87,13.76,12.46,10.89,9.03,7.06,4.85,2.68,.44,-1.83,-3.38,-4.89,-7.29,-9.28,-12.19,-21.43]],rain:[[-13.86,-9.27,-4.52,-2.12,-.52,.64,1.04,1.13,1.62,1.3,1.27,1.14,1.06,.77,.73,.93,1.1,1.05,1.19,1.01,.93,.47,-.1,-.69,-1.48,-2.47,-4.08,-6.12,-8.11,-9.53,-12.44,-21.98],[-12.5,-9.09,-4.22,-1.62,.16,1.44,1.57,1.47,1.82,1.8,1.68,1.66,1.74,1.32,1.37,1.58,1.69,1.53,1.67,1.53,1.43,1.05,.51,.02,-.71,-1.73,-3.49,-5.47,-7.32,-8.78,-11.78,-21.27],[-12.21,-9.45,-4.32,-2.01,-.21,.95,1.35,1.7,1.85,1.83,1.8,1.87,1.95,1.67,1.64,1.9,2.08,1.88,2.18,2.03,1.92,1.58,1.05,.6,-.18,-1.21,-2.91,-4.99,-6.94,-8.5,-11.5,-21.02],[-12.28,-9.73,-4.65,-2.41,-.48,.85,1.51,1.83,1.98,2.1,2.3,2.34,2.35,2.02,1.96,2.19,2.31,2.1,2.32,2.26,2.26,1.89,1.46,.97,.29,-.7,-2.4,-4.4,-6.34,-7.83,-10.86,-20.44],[-12,-9.84,-4.75,-2.5,-.33,1.1,1.74,2.19,2.41,2.43,2.53,2.45,2.56,2.18,2.25,2.46,2.55,2.36,2.61,2.61,2.55,2.26,1.75,1.32,.59,-.37,-2.07,-4,-5.85,-7.37,-10.37,-19.88],[-11.39,-9.39,-4.43,-2.09,-.03,1.3,1.84,2.32,2.34,2.41,2.67,2.54,2.76,2.38,2.25,2.65,2.75,2.7,2.97,2.99,2.87,2.58,2.16,1.68,.92,-.05,-1.82,-3.79,-5.6,-7.05,-10.03,-19.59],[-11.6,-9.49,-4.29,-1.94,.08,1.4,2.04,2.52,2.86,2.79,2.99,2.98,3.06,2.75,2.71,2.98,3.1,2.98,3.24,3.28,3.29,3,2.56,2.1,1.37,.37,-1.27,-3.3,-5.11,-6.55,-9.58,-19.24],[-11.2,-9.34,-4.16,-1.81,.27,1.76,2.69,3.02,3.24,3.14,3.3,3.32,3.46,3.19,3.24,3.45,3.59,3.47,3.73,3.91,4.01,3.69,3.15,2.73,1.99,.99,-.72,-2.69,-4.52,-6.03,-9.08,-18.64],[-12.84,-9.41,-4.16,-1.93,.4,2.11,3.03,3.6,3.89,3.61,3.87,4.11,4.11,3.89,3.83,4.27,4.22,4.03,4.45,4.54,4.57,4.32,3.83,3.45,2.71,1.71,.05,-1.94,-3.81,-5.31,-8.35,-17.99],[-13.84,-10.7,-4.84,-2.44,.15,2.43,3.69,4.49,4.92,4.88,5.03,5.37,5.55,5.18,4.94,5.34,5.29,5.17,5.45,5.56,5.63,5.3,4.94,4.65,3.96,3.06,1.42,-.52,-2.32,-3.74,-6.73,-16.29]]};var _={surf:{name:"Surf \\xB7 peeling breakers",fields:[["swell","Swell height","m",.5,5,.1,2.4],["period","Crest interval","s",4,12,.5,7],["angle","Peel angle","\\xB0",-40,40,1,15]]},rain:{name:"Rain \\xB7 scattered drops",fields:[["drops","Drop rate","/s",5,180,5,55]]},wind:{name:"Wind \\xB7 gusts",fields:[["gust","Gust interval","s",1,8,.5,4]]},thunder:{name:"Thunder \\xB7 channel",fields:[["extent","Channel length","m",20,700,10,320]]},pulse:{name:"Probe \\xB7 pulse train",fields:[["frequency","Frequency","Hz",100,9500,50,2e3]]},sweep:{name:"Probe \\xB7 log sweep",fields:[]}},D={};function $(t,e){let a=t+e;if(D[a])return D[a];let r=U[t][e],o=Float64Array.from({length:512},(n,s)=>{let l=s*24e3/1024,h=T(Math.log(Math.max(1,l)/50)*32/Math.log(300)-.5,0,30.99999),u=Math.floor(h),c=r[u]+(h-u)*(r[u+1]-r[u]);return Math.min(1,(l/55)**2)*10**(c/20)}),i=1024/Math.sqrt(2*o.reduce((n,s)=>n+s*s,0));return D[a]=o.map(n=>n*i)}function R(t,e,a,r,o=0){let i=new Float64Array(1024),n=new Float64Array(1024);for(let s=-512;s<t.samples.length;s+=512){let l=(s+512)/24e3,h=Math.max(0,r(l)),u=$(e,T(Math.round(2+6*h),0,9));i.fill(0),n.fill(0);for(let c=1;c<512;c++){let f=A*a(),m=u[c]*h*(1+c/28)**o;i[c]=i[1024-c]=m*Math.cos(f),n[c]=m*Math.sin(f),n[1024-c]=-n[c]}q(i,n,!0);for(let c=Math.max(0,-s);c<1024&&s+c<t.samples.length;c++)t.samples[s+c]+=i[c]*N[c]}return v(t.samples,.03),t}function t1(t,e){let a=[],r=[["Outer bar",96,0,4.2,190,-.45],["Inner bar",43,6.2,3.7,430,-.1],["Shore break",10,11,2.1,810,.15],["Swash",0,13.1,3.5,2100,.47]];for(let o=-4;o<4;o++){let i=.55+o*t.period+(e()-.5)*.28,n=t.swell*(.58+.32*e()+.19*Math.cos(o*2.3));for(let s=0;s<r.length;s++){let[l,h,u,c,f,m]=r[s];if(!(s===0&&n<1.25))for(let g=-48;g<=48;g+=16){let x=i+u+g*Math.sin(t.angle*Math.PI/180)/11+.12*e();if(x>12-.08||x+c<=0)continue;let w=Math.max(x,0),M=n*(.85+.3*e())*[.46,1,.63,.2][s],b=P(w,Math.min(x+c,12)-w,l,f,g,h);R(b,"waves",e,F=>{let I=T((F+w-x)/c,0,1),X=(1-Math.exp(-I*(s===3?6:42)))*Math.exp(-I*5),Y=Math.sin(Math.PI*I)**2;return M*(X+.28*Y)*(.85+.15*e())},m-.08*n),a.push(b)}}}return a}function B(t){let e=H(t.seed);if(t.source==="surf")return t1(t,e);if(t.source==="wind"){let r=e()*A;return[R(P(0,12,"Wind",250),"wind",e,o=>.55+.26*Math.sin(r+A*o/t.gust)+.14*Math.sin(1.63*o+r)+.1*e())]}if(t.source==="rain"){let r=R(P(0,12,"Rain",3e3),"rain",e,o=>(.24+.1*e()+.1*Math.cos(1.4*o))*Math.sqrt(t.drops/55));for(let o=0;o<r.samples.length;o+=Math.ceil(-Math.log(1-e())*24e3/t.drops)+1){let i=500+5e3*e(),n=.3+2*e()**4;for(let s=0;s<900&&s+o<r.samples.length;s++){let l=s/24e3;r.samples[o+s]+=n*Math.exp(-155*l)*(Math.sin(A*i*l*(1+4*l))+.5*(e()-.5))}}return v(r.samples,.15),[r]}if(t.source==="thunder")return Array.from({length:21},(r,o)=>{let i=o*t.extent/20,n=Math.sin(o*1.9)*i*.23;return R(P(.6+.025*e(),2+e()*3,"Discharge",150,n,i),"waves",e,s=>(1.3*Math.exp(-s*13)+.44*Math.exp(-s*1.25))*(.6+e()),-.6)});let a=t.source==="sweep";return Array.from({length:a?2:8},(r,o)=>{let i=P(.4+o*(a?5.6:1.45),a?4.8:.21,a?"Sweep":"Pulse",a?1e3:t.frequency),n=0;for(let s=0;s<i.samples.length;s++){let l=s/i.samples.length;n+=A*(a?70*(9500/70)**l:t.frequency)/24e3,i.samples[s]=Math.sin(n)*(a?1:Math.exp(-3*l))}return v(i.samples,a?.1:.004),i})}var S=(t,e)=>t[0]*e[0]+t[1]*e[1],G=(t,e,a)=>[t[0]+e[0]*a,t[1]+e[1]*a],C=(t,e)=>[t[0]-e[0],t[1]-e[1]];function e1(t){let e=[-t.range/2,0],a=[t.range/2,0],r=[],o=[];if(!t.echo)return{source:e,ear:a,walls:r,rays:o};for(let[i,n,s]of[[1,t.slope,t.echo],[-1,t.tilt,t.second]]){if(!s)continue;let l=n*Math.PI/180,h=[-Math.sin(l),i*Math.cos(l)];r.push({n:h,b:s+Math.abs(h[0]*t.range/2),side:i})}for(let i of r){let n=[],s=e,l=i;for(let h=1;h<=4;h++){s=G(s,l.n,2*(l.b-S(s,l.n))),n.push({image:s,w:l});let u=a,c=!0,f=[a];for(let g=n.length-1;g>=0;g--){let{image:x,w}=n[g],M=C(x,u),b=(w.b-S(u,w.n))/S(M,w.n);if(!(b>1e-7&&b<1)){c=!1;break}if(u=G(u,M,b),r.some(F=>S(u,F.n)>F.b+1e-6)){c=!1;break}f.unshift(u)}if(!c)break;f.unshift(e);let m=Math.hypot(...C(s,a));if(m>t.range+1e-5&&o.push({order:h,length:m,points:f,pan:f[h][1]/Math.hypot(...C(f[h],a))}),r.length<2)break;l=r.find(g=>g!==l)}}return{source:e,ear:a,walls:r,rays:o.sort((i,n)=>i.length-n.length)}}function J(t,e){return!e||!t.reflect?[]:e1(t).rays.map(a=>{let r=a.length-t.range,o=t.range/a.length*(t.reflect/100)**a.order*10**(-e.absorption(125)*r/20),i=(e.absorption(4e3)-e.absorption(125))*r+t.damping*a.order,n=Math.min(1e8,10**(Math.max(0,i)/10)-1)/(2-2*Math.cos(2*Math.PI*4e3/24e3)),s=2*n/(1+2*n+Math.sqrt(1+4*n));return{...a,gain:o,pole:s,delay:r/e.velocity(1e3)}})}function L(t,e){if(!e.length)return t;let a=Math.ceil(Math.max(...e.map(n=>n.delay))*24e3)+Math.ceil(.1*24e3),r=t.map(n=>{let s=new Float32Array(n.length+a);return s.set(n),s}),o=t[0].length,i=new Float32Array(o);for(let n=0;n<o;n++)i[n]=.5*(t[0][n]+t[1][n]);for(let n of e){let s=Math.round(n.delay*24e3),l=n.gain*Math.sqrt(1-n.pan),h=n.gain*Math.sqrt(1+n.pan),u=0;for(let c=0;c<o+Math.ceil(.1*24e3);c++)u+=(1-n.pole)*((c<o?i[c]:0)-u),r[0][c+s]+=u*l,r[1][c+s]+=u*h}return r}var Q={air:{name:"Earth air",fields:[["temperature","Temperature","\\xB0C",-20,50,1,20],["humidity","Relative humidity","%",10,100,1,60],["pressure","Air pressure","kPa",70,110,.1,101.3]]},sea:{name:"Seawater",fields:[["temperature","Temperature","\\xB0C",2,30,1,12],["salinity","Salinity","\\u2030",25,40,.5,35],["depth","Depth","m",0,5e3,10,10],["ph","pH","",7.7,8.3,.05,8.1]]},mars:{name:"Mars \\xB7 CO\\u2082",fields:[["temperature","Temperature","\\xB0C",-100,0,1,-53]]},gas:{name:"Custom gas",fields:[["temperature","Temperature","\\xB0C",-200,500,1,-179],["mass","Molar mass","g/mol",2,80,.1,27.5],["gamma","Heat capacity ratio","",1.1,1.67,.01,1.4],["alpha","Loss at 1 kHz","dB/km",0,100,1,5]]},rock:{name:"Rock \\xB7 P wave",fields:[["modulus","P-wave modulus","GPa",1,200,1,86],["density","Density","kg/m\\xB3",800,4e3,10,2700],["quality","Quality factor Q","",10,1e3,10,200]]},vacuum:{name:"Vacuum",fields:[]}};var E=20/Math.LN10;function j(t){let e=t.temperature,a=e+273.15,r=t.salinity,o=t.depth,i,n,s;switch(t.medium){case"air":{i=Math.sqrt(1.4*287.05*a);let l=a/293.15,h=t.pressure/101.325,u=t.humidity*10**(-6.8346*(273.16/a)**1.261+4.6151)/h,c=h*(24+40400*u*(.02+u)/(.391+u)),f=h*l**-.5*(9+280*u*Math.exp(-4.17*(l**(-1/3)-1)));s=m=>E*m*m*(184e-13*Math.sqrt(l)/h+l**-2.5*(.01275*Math.exp(-2239.1/a)/(c+m*m/c)+.1068*Math.exp(-3352/a)/(f+m*m/f)));break}case"sea":{i=1448.96+4.591*e-.05304*e*e+2374e-7*e**3+1.34*(r-35)+.0163*o+1675e-10*o**2-.01025*e*(r-35)-7139e-16*e*o**3;let l=.78*Math.sqrt(r/35)*Math.exp(e/26),h=42*Math.exp(e/17),u=o/1e3;s=c=>{let f=(c/1e3)**2;return .001*f*(.106*Math.exp((t.ph-8)/.56)*l/(l*l+f)+.52*(1+e/43)*r/35*Math.exp(-u/6)*h/(h*h+f)+49e-5*Math.exp(-e/27-u/17))};break}case"mars":{i=240*Math.sqrt(a/220),n=250*Math.sqrt(a/220),s=l=>E*(l<4500?.21*(l/4500):l<8500?.21+.13*(l-4500)/4e3:.34+.09*(l-8500)/4500);break}case"gas":i=Math.sqrt(t.gamma*8314.462618*a/t.mass),s=l=>t.alpha/1e3*(l/1e3)**2;break;case"rock":i=Math.sqrt(t.modulus*1e9/t.density),s=l=>E*Math.PI*l/(t.quality*i);break;case"vacuum":return null;default:throw Error("Unknown medium")}return{speed:i,highSpeed:n,absorption:s,velocity:l=>n&&l>=240?n:i}}function W(t,e,a){if(!t)return null;let r=t.velocity(a),o=20*Math.log10(e),i=t.absorption(a)*(e-1);return{speed:r,time:e/r,wavelength:r/a,spread:o,absorption:i,loss:o+i}}function n1(t,e,a,r,o){let i=o*Math.sqrt(1-r),n=o*Math.sqrt(1+r),s=Math.min(e.length,t[0].length-a);for(let l=0;l<s;l++)t[0][a+l]+=e[l]*i,t[1][a+l]+=e[l]*n}function r1(t,e,a){let r=a.distance,o=a.x/r,i=1/r,n=[new Float64Array(1024)];t.highSpeed&&n.push(new Float64Array(1024));for(let c=0;c<1024;c++){let f=Math.min(c,1024-c)*24e3/1024,m=t.highSpeed&&f>=240?1:0;n[m][c]=10**(-t.absorption(f)*(r-1)/20)}let s=new Float64Array(1024),l=new Float64Array(1024),h=new Float64Array(1024),u=new Float64Array(1024);for(let c=-512;c<a.samples.length;c+=512){for(let f=0;f<1024;f++)s[f]=(a.samples[c+f]||0)*N[f];l.fill(0),q(s,l);for(let f=0;f<n.length;f++){let m=Math.round(24e3*(a.start+r/(f?t.highSpeed:t.speed))),g=n[f];for(let M=0;M<1024;M++)h[M]=s[M]*g[M],u[M]=l[M]*g[M];q(h,u,!0);let x=i*Math.sqrt(1-o),w=i*Math.sqrt(1+o);for(let M=Math.max(-c,0);M<1024&&c+M<a.samples.length;M++){let b=c+M+m,F=h[M]*N[M];e[0][b]+=x*F,e[1][b]+=w*F}}}}function a1(t,e){let a=j(e),r=12,o=t.map(u=>{let c=Math.hypot(e.range+u.z,u.x),f=u.start+u.samples.length/24e3;return r=Math.max(r,f+(a?c/a.speed:0)),{...u,distance:c}}),i=Math.ceil(r*24e3)+1,n=()=>[new Float32Array(i),new Float32Array(i)],s=[new Float32Array(24e3*12),new Float32Array(24e3*12)],l=n(),h=[];for(let u of o){let{distance:c,start:f,hz:m,label:g,x,z:w}=u;n1(s,u.samples,Math.round(f*24e3),x/Math.hypot(30+w,x),1),a&&r1(a,l,u);let M=W(a,c,m);h.push({label:g,x,z:w,hz:m,start:f,duration:u.samples.length/24e3,distance:c,arrival:M?f+M.time:null,lossDB:M?.loss??null})}return{source:s,direct:l,log:h.sort((u,c)=>u.start-c.start)}}function o1(t,e){let a=J(e,j(e)),r=t.source.map(h=>h.slice()),o=a.length?L(t.direct,a):t.direct.map(h=>h.slice()),i=Math.max(...r.map(O)),n=Math.max(...o.map(O)),s=.86/Math.max(1e-10,i,n);for(let h of[...r,...o]){for(let u=0;u<h.length;u++)h[u]*=s;v(h,.006)}let l=n>0?Math.min(1e5,i/n):1;return{source:r,listener:o,duration:o[0].length/24e3,boost:l,rays:a,log:t.log,sourceMap:K(r,o[0].length),listenerMap:K(o)}}function K([t,e],a=t.length){let i=new Float32Array(76800),n=new Float64Array(1024),s=new Float64Array(1024),l=new Float64Array(513);for(let h=0;h<640;h++){let u=Math.floor((h+.5)*a/640)-512;l.fill(0);for(let f of[t,e]){for(let m=0;m<1024;m++)n[m]=(f[m+u]||0)*N[m];s.fill(0),q(n,s);for(let m=0;m<=512;m++)l[m]+=n[m]*n[m]+s[m]*s[m]}let c=1;for(let f=0;f<120;f++){let m=Math.min(512,Math.max(1,Math.round(40*250**(f/119)*1024/24e3))),g=0;for(let x=Math.min(m,c+1);x<=m;x++)g=Math.max(g,l[x]);i[(119-f)*640+h]=10*Math.log10(1e-24+g*4/(1024*1024)),c=m}}return{cols:640,rows:120,db:i}}function V(t,e){let a,r,o,i;return n=>{let s=JSON.stringify([n.seed,n.source,...e[n.source].fields.map(([h])=>n[h])]);r!==s&&(a=t(n),r=s,o=null);let l=JSON.stringify([n.medium,n.range,...Q[n.medium].fields.map(([h])=>n[h])]);return(!o||i!==l)&&(o=a1(a,n),i=l),o1(o,n)}}var s1=V(B,_);self.onmessage=({data:{p:t,revision:e}})=>{let a=s1(t),r=[...a.source,...a.listener,a.sourceMap.db,a.listenerMap.db];self.postMessage({result:a,revision:e},r.map(o=>o.buffer))};})();
+`],{type:"text/javascript"})),x=(e,t=1)=>e.toLocaleString("en-US",{maximumFractionDigits:t}),Z=e=>e<1?x(e*1e3,2)+" ms":e.toFixed(3)+" s",j=e=>x(e,2)+" dB",Le=()=>Math.round(50*200**((+o("hz").value-1)/99)),I=()=>o("match").checked?m.boost:1,G=e=>o("status").textContent=e,ne=(e,t)=>{let n=document.createElement("button");return n.textContent=e,n.onclick=t,n};for(let[e,t]of[["source",E],["medium",T]])for(let[n,a]of Object.entries(t))o(e).add(new Option(a.name,n));for(let e of Ee)o("examples").append(ne(e,()=>{c=Ae(e),k=c.echo?"rays":fe?"log":"atlas",U(),S()}));function ee(e,t){let n=o(e);n.replaceChildren();for(let[a,l,u,s,i,r]of t){let d=document.createElement("label"),f=document.createElement("output"),h=document.createElement("input");d.className="control",Object.assign(h,{type:"range",min:s,max:i,step:r,id:a,value:c[a]}),h.setAttribute("aria-label",l);let p=()=>{f.textContent=x(c[a],2)+(u?" "+u:"")};h.oninput=()=>{c[a]=+h.value,p(),e==="wallControls"&&(o("shape").value="custom",k="rays",he()),S()},d.append(l,f,h),n.append(d),p()}}function he(){for(let[e]of P)o(e).parentElement.hidden=e!=="echo"&&(!c.echo||e==="tilt"&&!c.second);o("echo").parentElement.hidden=o("shape").value==="open"}function U(){o("source").value=c.source,o("medium").value=c.medium,o("seed").value=c.seed,ee("mediumControls",T[c.medium].fields),ee("sourceControls",E[c.source].fields),ee("pathControls",K),ee("wallControls",P),o("shape").value=Object.keys(ue).find(e=>ue[e].every((t,n)=>t===c[P[n][0]]))||"custom",he(),o("roll").disabled=["pulse","sweep"].includes(c.source)}function Re(e){let t=$(E,c.source,e,c.seed);for(let[n]of[...E[c.source].fields,...K,...P])t[n]=c[n];c=t,U(),S()}o("source").onchange=()=>{let e=o("source").value;for(let[t]of E[c.source].fields)delete c[t];c.source=e;for(let[t,,,,,,n]of E[e].fields)c[t]=n;U(),S()};o("medium").onchange=()=>Re(o("medium").value);o("shape").onchange=()=>{let e=ue[o("shape").value];e&&e.forEach((t,n)=>c[P[n][0]]=t),!e&&!c.echo&&(c.echo=45),k="rays",U(),e||(o("shape").value="custom",he()),S()};o("roll").onclick=()=>{c.seed=crypto.getRandomValues(new Uint32Array(1))[0],o("seed").value=c.seed,S()};o("seed").onchange=()=>{o("seed").validity.valid&&o("seed").value&&(c.seed=+o("seed").value),o("seed").value=c.seed,S()};function S(){A&&(V(),H=!0),m=null,o("cursor").hidden=!0,de++,clearTimeout(ke),o("play").disabled=o("seek").disabled=o("audio").disabled=o("save").disabled=!0,G("Rendering\u2026"),ae(),ke=setTimeout(()=>pe.postMessage({p:c,revision:de}),100)}var pe=new Worker(je);pe.onmessage=({data:e})=>{e.revision===de&&(m=e.result,te=[],C=0,o("play").disabled=o("seek").disabled=o("audio").disabled=o("save").disabled=!1,o("seek").max=m.duration,G(m.duration.toFixed(1)+" s   /   24 kHz stereo"),Fe(),ae(),Y(),z(),H&&(H=!1,oe()))};pe.onerror=()=>{G("Audio render failed"),H=!1};function z(){if(!m)return;let e=A?Math.max(0,y.currentTime-me):C;if(e>=m.duration){V(),C=0,z(),o("repeat").checked&&oe();return}if(o("seek").value=e,o("clock").textContent=e.toFixed(2)+" / "+m.duration.toFixed(2)+" s",o("cursor").hidden=!1,o("cursor").style.left=100*e/m.duration+"%",fe&&k==="log"){let t=o("rows").rows;m.log.forEach((n,a)=>{let l=b?n.arrival:n.start;t[a]?.classList.toggle("selected",l!==null&&e>=l&&e<l+n.duration)})}A&&(Se=requestAnimationFrame(z))}function V(){A&&(C=Math.min(m.duration,Math.max(0,y.currentTime-me))),A=!1,cancelAnimationFrame(Se);for(let e of B)e.stop(),e.disconnect();B=[],o("play").textContent="\u25B6 Play"}function oe(){if(!m)return;y||(y=new AudioContext,q=y.createGain(),q.connect(y.destination)),y.resume().catch(()=>G("Enable audio in the browser")),C>=m.duration&&(C=0),q.gain.value=+o("volume").value/100;let e=y.currentTime+.015;B=[m.source,m.listener].map((t,n)=>{if(!te[n]){let u=y.createBuffer(2,m.listener[0].length,24e3);t.forEach((s,i)=>u.copyToChannel(s,i)),te[n]=u}let a=y.createBufferSource(),l=y.createGain();return a.buffer=te[n],a.level=l.gain,a.level.value=0,a.connect(l),l.connect(q),a.onended=()=>l.disconnect(),a.start(e,C),a}),me=e-C,A=!0,Y(),o("play").textContent="\u2161 Pause",z()}function W(e){if(!m)return;let t=A;V(),C=D(e,0,m.duration-.002),t?oe():z()}function Y(){if(o("wet").setAttribute("aria-pressed",b),o("dry").setAttribute("aria-pressed",!b),!m)return;A&&(B[0].level.setTargetAtTime(b?0:1,y.currentTime,.012),B[1].level.setTargetAtTime(b?I():0,y.currentTime,.012));let e=20*Math.log10(I());o("gain").textContent=c.medium==="vacuum"?"No path":I()===1?"Actual loss":(e>0?"+":"")+j(e)+" monitor"}o("play").onclick=()=>A?V():oe();o("restart").onclick=()=>W(0);o("seek").oninput=e=>W(+e.target.value);o("volume").oninput=()=>q?.gain.setTargetAtTime(+o("volume").value/100,y.currentTime,.02);o("wet").onclick=()=>{b=!0,Y()};o("dry").onclick=()=>{b=!1,Y()};o("match").onchange=()=>{Y(),Fe()};window.addEventListener("pagehide",()=>{V(),H=!1});var ce=[[17,15,33],[36,32,76],[87,58,143],[182,72,139],[249,133,88],[255,210,126],[255,255,225]];function Te(e,t,n){let a=o(e),{cols:l,rows:u,db:s}=t,i=a.getContext("2d");a.width=l,a.height=u;let r=i.createImageData(l,u);for(let d=0;d<s.length;d++){let f=D((s[d]+n+90)/90,0,.9999)*6,h=Math.floor(f);for(let p=0;p<3;p++)r.data[4*d+p]=ce[h][p]+(ce[h+1][p]-ce[h][p])*(f-h);r.data[4*d+3]=255}i.putImageData(r,0,0),i.font="9px monospace";for(let d of[100,1e3,5e3]){let f=(u-1)*(1-Math.log(d/40)/Math.log(250));i.fillStyle="#f7eaff26",i.fillRect(0,f,l,1),i.fillStyle="#110f2199",i.fillRect(0,f-6,23,11),i.fillStyle="#f9f2ff",i.fillText(d>=1e3?d/1e3+"k":"100",3,f+2)}}function Fe(){if(!m)return;Te("sourceMap",m.sourceMap,0),Te("listenerMap",m.listenerMap,20*Math.log10(I())),o("sourceLabel").textContent=E[c.source].name,o("listenerLabel").textContent=T[c.medium].name+" \xB7 "+c.range+" m";let e=document.querySelector(".scale");e.replaceChildren();for(let t=0;t<=6;t++){let n=document.createElement("span");n.textContent=(t*m.duration/6).toFixed(1)+" s",e.append(n)}}for(let e of["sourceMap","listenerMap"])o(e).onclick=t=>{m&&W(m.duration*t.offsetX/o(e).clientWidth)},o(e).onmousemove=t=>{if(!m)return;let n=40*250**(1-t.offsetY/o(e).clientHeight);o("probe").textContent=(m.duration*t.offsetX/o(e).clientWidth).toFixed(2)+" s \xB7 "+x(n,0)+" Hz"};function ge(){if(k!=="rays")return;let e=o("diagram"),t=e.clientWidth,n=e.clientHeight;e.width=t*2,e.height=n*2;let a=e.getContext("2d");a.scale(2,2);let{source:l,ear:u,walls:s,rays:i}=le(c),r=[l,u,...i.flatMap(g=>g.points)],d=Math.max(...r.map(g=>Math.abs(g[0]))),f=Math.max(1,...r.map(g=>Math.abs(g[1]))),h=Math.min((t-86)/(d*2),(n-32)/(f*2));function p(g,M,w){a.strokeStyle=M,a.lineWidth=w,a.beginPath();for(let[F,X]of g)a.lineTo(t/2+F*h,n/2-X*h);a.stroke()}let v=getComputedStyle(e),R=v.color;for(let{n:g,b:M}of s){let w=(t+n)/h;p([-w,w].map(F=>[g[0]*M+g[1]*F,g[1]*M-g[0]*F]),R,2)}if(J(c)){for(let g of i.slice().reverse())c.reflect&&p(g.points,g.order===1?"#db8658":"#aa83bd99",1.5);p([l,u],"#419f9b",2)}a.fillStyle=R,a.font="12px system-ui";for(let[g,M]of[[l,"Source"],[u,"Ear"]]){let w=t/2+g[0]*h;a.beginPath(),a.arc(w,n/2,4,0,Math.PI*2),a.fill(),a.textAlign=g===u?"left":"right",a.fillText(M,w+(g===u?8:-8),n/2+4)}}function ae(){let e=Le(),t=J(c),n=re(t,c.range,e);o("readHz").value=x(e,0)+" Hz";let a=[["Speed",n?.speed,"m/s"],["Travel time",n?.time*1e3,"ms"],["Wavelength",n?.wavelength,"m"],["Direct loss",n?.loss,"dB"]];o("metrics").innerHTML=a.map(([s,i,r])=>"<div><span>"+s+"</span><b>"+(n?x(i,i<1?4:2):"\u2014")+"</b> <small>"+r+"</small></div>").join("");for(let s of["atlas","log","rays"])o(s).setAttribute("aria-pressed",s===k);o("diagram").hidden=k!=="rays",o("rows").replaceChildren();function l(...s){o("head").innerHTML="<tr>"+s.map(i=>"<th>"+i+"</th>").join("")+"</tr>"}function u(s,i=!1){let r=document.createElement("tr");i&&(r.className="selected");for(let d of s)r.insertCell().append(d);o("rows").append(r)}if(k==="atlas"){o("detail").textContent="Same distance and probe frequency. Other media use their reference settings. Select a row to switch.",l("Medium","Speed","Arrival","Spreading","Absorption","Total loss");for(let[s,i]of Object.entries(T)){let r=re(s===c.medium?t:J(_(s)),c.range,e);u([ne(i.name,()=>Re(s)),...r?[x(r.speed)+" m/s",Z(r.time),j(r.spread),j(r.absorption),j(r.loss)]:["\u2014","No arrival","\u2014","\u2014","\u2014"]],s===c.medium)}}else if(k==="log"){o("detail").textContent="Select a time to seek. Direct loss uses each event\u2019s representative frequency.",l("Event","Frequency","Range","Emission","Arrival","Loss");for(let s of m?.log||[])u([s.label,x(s.hz,0)+" Hz",x(s.distance)+" m",ne(Z(s.start),()=>W(s.start)),s.arrival==null?"\u2014":ne(Z(s.arrival),()=>W(s.arrival)),s.lossDB==null?"\u2014":j(s.lossDB)])}else{let s=Me(c,t);o("detail").textContent=t?c.echo?s.length+" returns \xB7 direct path in teal, first reflections in amber. Delays use 1 kHz. Gain is relative to the direct low band.":"Choose a reflection preset to trace returns.":"Vacuum carries no sound.",ge(),l("Return","Bounces","Length","Extra delay","Gain","Treble loss"),s.forEach((i,r)=>u([String(r+1),String(i.order),x(i.length)+" m",Z(i.delay),j(20*Math.log10(Math.max(1e-30,i.gain))),j(c.damping*i.order)]))}}for(let e of["atlas","log","rays"])o(e).onclick=()=>{k=e,ae()};o("hz").oninput=ae;window.addEventListener("resize",ge);window.addEventListener("themechange",ge);function Ne(e,t,n){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([e],{type:t})),a.download=["sonus",c.source,c.medium,c.seed].join("-")+n,a.click(),setTimeout(()=>URL.revokeObjectURL(a.href),2e3)}o("audio").onclick=()=>Ne(be(b?m.listener:m.source,b?I():1),"audio/wav",b?"-listener.wav":"-source.wav");o("save").onclick=()=>Ne(JSON.stringify({study:"sonus",version:1,parameters:c,probe:+o("hz").value,monitor:{wet:b,match:o("match").checked},events:m.log,reflections:m.rays},null,2),"application/json",".json");o("open").onclick=()=>o("file").click();o("file").onchange=async e=>{try{let t=e.target.files[0];if(!t)return;let n=JSON.parse(await t.text());c=xe(n,"sonus",E),b=n.monitor?.wet!==!1,o("match").checked=n.monitor?.match!==!1,o("hz").value=n.probe||55,U(),S()}catch(t){G(t.message)}finally{e.target.value=""}};o("guide").onclick=o("notesLink").onclick=()=>o("notes").showModal();U();S();})();
+</script>
+</body></html>

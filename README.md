@@ -2,7 +2,7 @@
 
 **[Open the interactive studies](https://splativerse.github.io/studies/)**
 
-Explore how plants grow, rocks weather, clouds form and waves travel on different worlds. Pick a study and change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
+Grow a forest, weather a rock, build a storm or listen to a breaking wave. Each study lets you change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
 
 | Run in your browser | Try this | Documentation |
 | --- | --- | --- |
@@ -10,12 +10,16 @@ Explore how plants grow, rocks weather, clouds form and waves travel on differen
 | [Lithos](https://splativerse.github.io/studies/lithos/dist/lithos.html) | Compare fresh fractures and weathered surfaces on Earth, Titan and Pluto. | [Guide](lithos/) · [Field notes](lithos/STUDY.md) |
 | [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) | Build a cloud system or compare [water rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#rain) with [methane rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#methaneRain). | [Guide](atmos/) · [Field notes](atmos/STUDY.md) |
 | [Hydros](https://splativerse.github.io/studies/hydros/dist/hydros.html) | Watch a wave cross a shelf or freeze the surface of a [methane lake](https://splativerse.github.io/studies/hydros/dist/hydros.html#ice). | [Guide](hydros/) · [Field notes](hydros/TRANSFER.md) |
+| [Sonus](https://splativerse.github.io/studies/sonus/dist/sonus.html) | Follow a crest along the shore or change a canyon slope and listen for the echo. | [Guide](sonus/) · [Field notes](sonus/STUDY.md) |
+| [Animalia](https://splativerse.github.io/studies/animalia/dist/animalia.html) | Compare a gull, a cricket chorus and a whale call at different ranges. | [Guide](animalia/) · [Field notes](animalia/STUDY.md) |
 
 The studies run locally in your browser. Plantae, Lithos and Hydros use WebGL 2. The field notes explain the models, assumptions and limits of each experiment.
 
+The two audio studies share a [propagation model](acoustics/) and use measurements from [Nature sounds](https://github.com/hummat/nature-sounds) by Matthias Humt. Press **Play** to hear a signal.
+
 ## Appearance
 
-Use the top row to switch studies or select **Studies** to return to the launcher. The monitor button follows your system theme. Choose the sun for light mode or the moon for dark mode. The website remembers the setting across all four studies when browser storage is available.
+Use the top row to switch studies or select **Studies** to return to the launcher. The monitor button follows your system theme. Choose the sun for light mode or the moon for dark mode. The website remembers the setting across all six studies when browser storage is available.
 
 ## Run offline
 
