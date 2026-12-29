@@ -1,0 +1,13 @@
+{
+  "name": "astra",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-isolation=none test/*.test.js",
+    "build": "node ../atlas/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

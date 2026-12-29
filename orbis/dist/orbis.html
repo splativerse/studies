@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Orbis · Planetary evolution</title>
+    <script>// Run in the head so the first paint uses the saved choice.
+;(() => {
+  const key = 'splativerse.studies.theme'
+  const system = matchMedia('(prefers-color-scheme: dark)')
+  const root = document.documentElement
+  let preference = 'system'
+
+  function apply() {
+    const scheme = preference === 'system' ? (system.matches ? 'dark' : 'light') : preference
+    if (root.style.colorScheme !== scheme) {
+      root.style.colorScheme = scheme
+      window.dispatchEvent(new Event('themechange'))
+    }
+    // File URLs and privacy settings can give each document separate storage.
+    for (const link of document.querySelectorAll('a[data-study]')) {
+      const target = new URL(link.href)
+      target.searchParams.set('theme', preference)
+      link.href = target.href
+    }
+    for (const button of document.querySelectorAll('#theme button'))
+      button.setAttribute('aria-pressed', String(button.value === preference))
+  }
+
+  function restore() {
+    try {
+      const saved = localStorage.getItem(key)
+      preference = saved === 'light' || saved === 'dark' ? saved : 'system'
+    } catch {
+      // Storage may be disabled, especially for a standalone file.
+    }
+    apply()
+  }
+
+  const url = new URL(location.href)
+  const incoming = url.searchParams.get('theme')
+  if (['system', 'light', 'dark'].includes(incoming)) {
+    preference = incoming
+    apply()
+    // Consume the handoff once so a reload respects later changes.
+    url.searchParams.delete('theme')
+    try {
+      history.replaceState(history.state, '', url)
+    } catch {
+      // Some browsers disallow rewriting local file URLs.
+    }
+  } else {
+    restore()
+  }
+  system.addEventListener('change', apply)
+  window.addEventListener('storage', (event) => {
+    if (event.key === key || event.key === null) restore()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) restore()
+  })
+  document.addEventListener('DOMContentLoaded', () => {
+    const group = document.getElementById('theme')
+    for (const [value, label, icon] of [
+      ['system', 'Follow system', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>'],
+      ['light', 'Light mode', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'],
+      ['dark', 'Dark mode', '<path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>'],
+    ]) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.value = value
+      button.title = label
+      button.setAttribute('aria-label', label)
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">' + icon + '</svg>'
+      button.onclick = () => {
+        preference = value
+        try {
+          localStorage.setItem(key, value)
+        } catch {
+          // Still apply the choice for this page.
+        }
+        apply()
+      }
+      group.append(button)
+    }
+    apply()
+  })
+})()
+</script>
+    <style>
+      :root {
+  --ink: light-dark(#202e33, #ebf2f3);
+  --paper: light-dark(#f6f6f0, #101820);
+  --panel: light-dark(#fff, #1b2732);
+  --muted: light-dark(#51616b, #afbdc9);
+  --line: light-dark(#ced6d5, #374552);
+  --accent: light-dark(#086866, #85dccf);
+  --tint: light-dark(#d9ebe7, #213f43);
+  --space: #101c29;
+  --mono: 12px ui-monospace, monospace;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  accent-color: var(--accent);
+}
+body.astra {
+  --accent: light-dark(#5750a4, #c5c0ff);
+  --tint: light-dark(#e4e2f5, #332f50);
+  --space: #131624;
+  accent-color: var(--accent);
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+header,
+header nav,
+.row,
+.pair,
+.switch,
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header {
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.brand,
+h1,
+h2 {
+  font:
+    normal 32px/1.1 Georgia,
+    serif;
+  letter-spacing: -1.1px;
+}
+.brand svg {
+  color: var(--accent);
+}
+h1 {
+  font-size: clamp(31px, 3vw, 44px);
+}
+h2 {
+  font-size: 27px;
+}
+p,
+.muted {
+  color: var(--muted);
+}
+.tag {
+  margin-left: 12px;
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
+  color: var(--muted);
+}
+button,
+select,
+input {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  min-width: 0;
+}
+button,
+select,
+input[type='number'] {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 11px;
+  font-size: 13px;
+}
+button:hover,
+select:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+button[aria-pressed='true'],
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--paper);
+}
+button:focus-visible,
+a:focus-visible,
+canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 16px;
+  margin: 6px 0 0;
+}
+input[type='number'] {
+  width: 110px;
+  cursor: text;
+  font: var(--mono);
+}
+a {
+  color: var(--accent);
+}
+.row,
+.pair {
+  flex-wrap: wrap;
+}
+.pair {
+  justify-content: space-between;
+}
+main {
+  max-width: 1610px;
+  margin: auto;
+  padding: clamp(16px, 2.3vw, 40px);
+}
+.kicker,
+h3 {
+  font:
+    600 11px ui-monospace,
+    monospace;
+  letter-spacing: 1.35px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kicker {
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.intro {
+  margin-top: 9px;
+  font-size: 15px;
+}
+.tabs {
+  margin: 20px 0 18px;
+  gap: 5px;
+}
+.tabs button {
+  padding: 6px 11px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 28%);
+  align-items: start;
+  gap: 18px;
+}
+.panel,
+details.settings {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 18px;
+  background: var(--panel);
+  min-width: 0;
+}
+.panel + .panel,
+.panel + details,
+details + .panel {
+  margin-top: 14px;
+}
+.space {
+  background: var(--space);
+  color: #eef4f8;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 16px;
+}
+.space p,
+.space h3 {
+  color: #becdd9;
+}
+.space .kicker {
+  color: #90dbcc;
+}
+.sphere {
+  display: block;
+  width: 100%;
+  margin: auto;
+  max-width: 260px;
+  filter: drop-shadow(0 4px 9px #0004);
+}
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  margin: 14px 0;
+}
+.facts div {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  min-width: 0;
+}
+.facts span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.facts b {
+  font:
+    500 15px/1.65 ui-monospace,
+    monospace;
+  letter-spacing: -0.4px;
+}
+label {
+  font-size: 13px;
+}
+output,
+.mono {
+  font: var(--mono);
+  color: var(--accent);
+}
+label.control {
+  display: block;
+  margin: 16px 0 5px;
+}
+label.control output {
+  float: right;
+}
+.summary {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.summary strong {
+  color: var(--ink);
+}
+hr {
+  height: 1px;
+  border: 0;
+  background: var(--line);
+  margin: 16px 0;
+}
+small {
+  font-size: 12px;
+}
+.read {
+  margin: 14px 0 0;
+}
+canvas.plot {
+  width: 100%;
+  display: block;
+  touch-action: pan-y;
+}
+dialog {
+  max-width: 720px;
+  width: 93vw;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 28px;
+  line-height: 1.65;
+}
+dialog::backdrop {
+  background: #040d1baa;
+}
+dialog form {
+  position: sticky;
+  top: 0;
+  float: right;
+}
+dialog p,
+dialog h3 {
+  margin-top: 14px;
+}
+dialog h3 {
+  color: var(--accent);
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+details p {
+  margin: 8px 0;
+}
+@media (max-width: 970px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .tag {
+    display: none;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
+    gap: 12px;
+  }
+  aside > .panel + .panel {
+    margin-top: 0;
+  }
+}
+@media (max-width: 660px) {
+  header {
+    padding: 10px 14px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-size: 27px;
+  }
+  .panel,
+  .space,
+  details.settings {
+    padding: 13px;
+  }
+  header nav {
+    gap: 6px;
+  }
+  header nav button {
+    padding: 7px 9px;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  header #theme + nav {
+    width: 100%;
+  }
+  .grid {
+    gap: 12px;
+  }
+  aside {
+    display: block;
+  }
+  aside > .panel + .panel {
+    margin-top: 12px;
+  }
+  .intro {
+    font-size: 14px;
+  }
+}
+
+    </style>
+    <style>:root {
+  color-scheme: light dark;
+}
+#theme {
+  display: flex;
+  flex: none;
+  min-width: 102px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: light-dark(#00000006, #00000030);
+}
+#theme button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 30px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+}
+#theme svg {
+  width: 17px;
+  height: 17px;
+}
+#theme button:hover {
+  background: light-dark(#00000009, #ffffff14);
+  color: inherit;
+}
+#theme button[aria-pressed='true'] {
+  background: light-dark(white, #ffffff30);
+  box-shadow: 0 1px 3px #0002;
+  color: inherit;
+}
+#theme button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+#theme + nav {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    row-gap: 9px;
+  }
+  #theme button {
+    width: 36px;
+    height: 34px;
+  }
+  #theme + nav {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
+
+:root {
+  --study-nav-height: 36px;
+}
+#study-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: var(--study-nav-height);
+  padding-inline: 22px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 500 12px system-ui, sans-serif;
+}
+#study-nav > div {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#study-nav a,
+#study-nav span {
+  display: flex;
+  align-items: center;
+  flex: none;
+  color: inherit;
+  text-decoration: none;
+}
+#study-nav > a {
+  gap: 7px;
+  margin-right: 20px;
+}
+#study-nav > a::after {
+  content: '';
+  width: 1px;
+  height: 14px;
+  background: var(--line);
+  margin-left: 13px;
+}
+#study-nav svg {
+  width: 14px;
+  height: 14px;
+}
+#study-nav [aria-current],
+#study-nav a:hover,
+#study-nav a:focus-visible {
+  color: var(--ink);
+}
+#study-nav [aria-current] {
+  font-weight: 650;
+  border-bottom: 2px solid currentColor;
+  padding-top: 2px;
+}
+#study-nav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (max-width: 560px) {
+  #study-nav {
+    padding-inline: 10px;
+  }
+  #study-nav > a {
+    margin-right: 10px;
+    gap: 4px;
+  }
+  #study-nav > a::after {
+    margin-left: 6px;
+  }
+  #study-nav > div {
+    gap: 14px;
+  }
+}
+</style>
+  </head>
+  <body class="orbis">
+    <nav id="study-nav" aria-label="Planetary studies" data-current="orbis"></nav>
+    <script>// One catalogue for the landing page and the navigation in each standalone build.
+;(() => {
+  const studies = [
+    {
+      id: 'plantae', title: 'Plantae', field: 'Vegetation',
+      description: 'Grow a specimen or a stand. Vary light, moisture and seasonal stress.',
+      paper: 'light-dark(#dce6d3, #2c483c)', ink: 'light-dark(#305840, #c2e5c3)',
+    },
+    {
+      id: 'lithos', title: 'Lithos', field: 'Geology',
+      description: 'Compare rock and ice through formation, fracture and weathering.',
+      paper: 'light-dark(#ecdfcc, #513e31)', ink: 'light-dark(#8d4c29, #ffd0a6)',
+    },
+    {
+      id: 'atmos', title: 'Atmos', field: 'Atmospheres',
+      description: 'Mix gases, build cloud systems and test how light travels through them.',
+      paper: 'light-dark(#97b7d2, #23425f)', ink: 'light-dark(#123b5e, #c0e3ff)',
+    },
+    {
+      id: 'hydros', title: 'Hydros', field: 'Liquids',
+      description: 'Set waves in motion across seawater, methane lakes and molten basalt.',
+      paper: 'light-dark(#c4e2df, #1e4445)', ink: 'light-dark(#095a5d, #9fe3df)',
+    },
+    {
+      id: 'sonus', title: 'Sonus', field: 'Acoustics',
+      description: 'Follow a breaking wave or a thunderclap through air, water and rock.',
+      paper: 'light-dark(#ded7eb, #39314e)', ink: 'light-dark(#553a83, #d6c1ff)',
+    },
+    {
+      id: 'animalia', title: 'Animalia', field: 'Bioacoustics',
+      description: 'Track individual calls and hear which frequencies reach a distant listener.',
+      paper: 'light-dark(#f1d8d1, #513039)', ink: 'light-dark(#923f4b, #ffc8b6)',
+    },
+    {
+      id: 'orbis', title: 'Orbis', field: 'Planetary evolution',
+      description: 'Follow a population from small clumps to giant planets and compare the histories of their shells.',
+      paper: 'light-dark(#c6dfd9, #1d4243)', ink: 'light-dark(#144d47, #acf2db)',
+    },
+    {
+      id: 'astra', title: 'Astra', field: 'Stars',
+      description: 'Compare stellar spectra, luminosities and the energy reaching a planet’s orbit.',
+      paper: 'light-dark(#d5ddf2, #2c3254)', ink: 'light-dark(#414785, #c8ceff)',
+    },
+    {
+      id: 'nebulae', title: 'Nebulae', field: 'Diffuse structures',
+      description: 'Turn a ring edge-on or follow the light from embedded stars through a stellar nursery.',
+      paper: 'light-dark(#f4dbcd, #492b36)', ink: 'light-dark(#7d3727, #ffd9c1)',
+    },
+    {
+      id: 'cosmos', title: 'Cosmos', field: 'Large-scale structure',
+      description: 'Trace spiral arms, galaxy clusters and the filaments surrounding cosmic voids.',
+      paper: 'light-dark(#d2e1ec, #222e46)', ink: 'light-dark(#254875, #bcdfff)',
+    },
+  ]
+  const path = id => id + '/dist/' + id + '.html'
+  const href = id => path(id) + '?v=6'
+  const number = n => String(n).padStart(2, '0')
+  const catalog = document.getElementById('catalog')
+  if (catalog) {
+    document.getElementById('total').textContent = number(studies.length)
+    for (const [i, study] of studies.entries()) {
+      const link = document.createElement('a')
+      link.href = href(study.id)
+      link.dataset.study = study.id
+      link.style.setProperty('--paper', study.paper)
+      link.style.setProperty('--ink', study.ink)
+      link.innerHTML = `
+        <div class="art">
+          <small>${number(i + 1)} <span>${study.field}</span></small>
+          <img src="previews/${study.id}.png" alt="">
+        </div>
+        <div class="title"><h2>${study.title}</h2><span class="arrow" aria-hidden="true">↗</span></div>
+        <p>${study.description}</p>`
+      catalog.append(link)
+    }
+    return
+  }
+
+  const nav = document.getElementById('study-nav')
+  nav.innerHTML = `
+    <a data-study>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg>
+      Studies
+    </a>
+    <div></div>`
+  const current = nav.dataset.current
+  // Relative links work in a downloaded collection. A single exported file
+  // or an individual study's development server links back to the public site.
+  let base = 'https://splativerse.github.io/studies/'
+  if (location.pathname.endsWith('/' + path(current))) base = '../../'
+  else if (location.pathname.endsWith('/' + current + '/index.html')) base = '../'
+  nav.querySelector('a').href = base + 'index.html'
+  const list = nav.querySelector('div')
+  for (const { id, title } of studies) {
+    const item = document.createElement(id === current ? 'span' : 'a')
+    item.textContent = title
+    if (id === current) {
+      item.setAttribute('aria-current', 'page')
+    } else {
+      item.href = base + href(id)
+      item.dataset.study = id
+    }
+    list.append(item)
+  }
+  const active = list.querySelector('[aria-current]')
+  if (active) list.scrollLeft = active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2
+})()
+</script>
+    <header>
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="20" cy="20" r="14" />
+          <circle cx="20" cy="20" r="7" />
+          <path d="M2 20H38 M20 2V38" transform="rotate(35 20 20)" />
+          <circle cx="31.5" cy="28" r="3" fill="currentColor" /></svg
+        >Orbis
+      </div>
+      <span class="tag">Planetary evolution</span>
+      <div id="theme" role="group" aria-label="Color theme"></div>
+      <nav>
+        <button id="guide">Field notes</button><button id="open">Open</button
+        ><input id="file" type="file" accept=".json" hidden /><button id="save" class="primary">
+          Save study
+        </button>
+      </nav>
+    </header>
+    <main>
+      <style>
+        #matrix {
+          display: grid;
+          grid-template-columns: 54px repeat(var(--cols), minmax(0, 1fr));
+          gap: 5px;
+          align-items: center;
+          margin: 12px 0;
+        }
+        #matrix small {
+          color: #bfced9;
+          text-align: center;
+          font:
+            12px ui-monospace,
+            monospace;
+        }
+        #matrix button {
+          background: #ffffff05;
+          border: 1px solid #ffffff12;
+          color: #c8d8e6;
+          padding: 4px 2px 7px;
+          font:
+            12px ui-monospace,
+            monospace;
+        }
+        #matrix button[aria-pressed='true'],
+        #matrix button:hover {
+          border-color: #86e5cf;
+          background: #84ead719;
+          color: white;
+        }
+        #matrix canvas {
+          aspect-ratio: 1;
+          display: block;
+          width: 86%;
+          max-width: 115px;
+          margin: 0 auto 3px;
+        }
+        #matrix button span {
+          display: block;
+          font:
+            11px system-ui,
+            sans-serif;
+          color: #a6b6c3;
+        }
+        .matrixTop label {
+          display: flex;
+          gap: 6px;
+          align-items: center;
+          font:
+            12px ui-monospace,
+            monospace;
+          color: #90dbcc;
+        }
+        .matrixTop select {
+          background: #233345;
+          color: #dee8f1;
+          border-color: #405367;
+          max-width: 185px;
+        }
+        #key {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px 15px;
+          font-size: 12px;
+          color: #c3d3df;
+        }
+        #key b {
+          color: #91e4cd;
+        }
+        #age {
+          flex: 1;
+          min-width: 130px;
+          margin: 0;
+        }
+        #ageRead {
+          font-size: 15px;
+          min-width: 82px;
+          text-align: right;
+        }
+        #settings {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+          gap: 0 24px;
+        }
+        #epoch {
+          width: 100%;
+        }
+        #portrait {
+          aspect-ratio: 1;
+          max-width: 210px;
+          cursor: ew-resize;
+          touch-action: pan-y;
+        }
+        #class {
+          font:
+            600 15px ui-monospace,
+            monospace;
+          color: #8de1ce;
+        }
+        #track {
+          cursor: crosshair;
+        }
+        .matrixTop {
+          gap: 10px;
+        }
+        #readout {
+          font:
+            12px ui-monospace,
+            monospace;
+          color: #bdced9;
+        }
+        @media (max-width: 620px) {
+          #matrix {
+            gap: 3px;
+            grid-template-columns: 37px repeat(var(--cols), minmax(0, 1fr));
+          }
+          #matrix button {
+            font-size: 9px;
+            padding: 4px 0;
+          }
+          #matrix small {
+            font-size: 9px;
+          }
+          #matrix button span {
+            display: none;
+          }
+          #matrix canvas {
+            width: 100%;
+          }
+          .matrixTop label {
+            width: 100%;
+          }
+          .matrixTop select {
+            flex: 1;
+            max-width: none;
+            font-size: 12px;
+            padding: 5px;
+          }
+          #readout {
+            display: none;
+          }
+          #age {
+            min-width: 65px;
+          }
+          #ageRead {
+            min-width: 65px;
+          }
+        }
+      </style>
+      <div class="pair">
+        <div>
+          <div class="kicker">Formation atlas</div>
+          <h1>From dust to giants</h1>
+        </div>
+        <div class="row">
+          <label for="seed">Seed</label
+          ><input id="seed" type="number" value="1729" min="0" max="4294967295" /><button id="roll">
+            Shuffle
+          </button>
+        </div>
+      </div>
+      <p class="intro">
+        Follow a population through time. Each column and row changes one condition. Select a world to trace
+        its history.
+        <a href="#vplanet">Follow a mini-Neptune in VPLanet ↓</a>
+      </p>
+      <div class="tabs row" id="experiments"></div>
+      <div class="grid">
+        <div>
+          <div class="panel">
+            <div class="row">
+              <button id="play">▶ Evolve</button><label for="age">Age</label
+              ><input type="range" id="age" min="-2" max="4" step="0.001" /><output id="ageRead"></output>
+            </div>
+            <div id="epoch" class="pair muted"><small>Logarithmic time · 10,000 yr to 10 Gyr</small></div>
+          </div>
+          <div class="space read">
+            <div class="pair matrixTop">
+              <label
+                >→
+                <select id="x" aria-label="Column variable"></select></label
+              ><span id="readout"></span
+              ><label
+                >↓
+                <select id="y" aria-label="Row variable"></select
+              ></label>
+            </div>
+            <div id="matrix"></div>
+            <div id="key"></div>
+            <p class="summary">Equal display sizes · masses in Earth units · illustrative outcomes</p>
+          </div>
+          <details class="settings read" open>
+            <summary>Shared conditions</summary>
+            <div class="pair read">
+              <label><input type="checkbox" id="weak" /> Inherited weak zones</label
+              ><label><input type="checkbox" id="lock" /> Same texture seed</label>
+            </div>
+            <div id="settings"></div>
+            <p class="summary">
+              The grid sets the two axis variables. Change either axis to adjust its former value here.
+            </p>
+          </details>
+        </div>
+        <aside id="inspect">
+          <div class="panel">
+            <div class="space">
+              <div class="pair"><span id="class"></span><small id="location"></small></div>
+              <canvas id="portrait" class="sphere" aria-label="Selected body, drag to rotate"></canvas>
+              <h2 id="family"></h2>
+              <p id="shell"></p>
+            </div>
+            <div class="facts" id="facts"></div>
+            <p id="caption" class="summary"></p>
+            <hr />
+            <h3>Mass through time</h3>
+            <canvas
+              id="track"
+              class="plot"
+              aria-label="Mass history in Earth masses. Select an age to inspect."
+            ></canvas>
+            <p class="summary">
+              Solid mass and total mass on log scales. The dashed line marks disk dispersal.
+            </p>
+          </div>
+          <div class="panel">
+            <h3>Surface history</h3>
+            <p class="summary" id="geo"></p>
+            <button class="read" id="history">Compare inherited weakness</button>
+            <hr />
+            <h3>Class key</h3>
+            <p class="summary" id="explain"></p>
+            <button class="read" id="decode">Read the classification</button>
+          </div>
+        </aside>
+      </div>
+      <section class="panel" style="margin-top: 16px" id="vplanet"></section>
+    </main>
+    <dialog id="notes">
+      <form method="dialog"><button>Close</button></form>
+      <h2>Orbis field notes</h2>
+      <h3>Reading the code</h3>
+      <p>
+        This study adapts
+        <a href="https://arxiv.org/abs/2108.03343">David Russell’s proposed composition classes</a>. R denotes
+        rock, I rock and ice, E gas-rich terrestrial, N rock–ice giant and G gas giant. H/He mass fractions of
+        0.01%, 1% and 50% start E, N and G. Below those bands, a volatile inventory of at least 0.2% of total
+        mass gives I. “Ice” means material delivered as volatiles, whatever its current phase. We extend the
+        labels to small bodies and use inclusive lower bounds.
+      </p>
+      <p>
+        The digits are local to Orbis. Mass bins 0–9 increase at 10⁻¹², 10⁻⁸, 10⁻⁴, 0.01, 0.3, 2, 10, 50 and
+        1,300 Earth masses. Thermal bands T0–T9 run from hot to cold, changing below 1,500, 900, 500, 350,
+        250, 180, 120, 80 and 40 K. T is equilibrium temperature at 0.3 Bond albedo with full redistribution.
+        It excludes greenhouse and internal heating.
+      </p>
+      <h3>How a core becomes a giant</h3>
+      <p>
+        In <a href="https://science.nasa.gov/exoplanets/how-do-planets-form/">core accretion</a>, a growing
+        solid body can capture disk gas. As the envelope radiates energy it contracts, which lets more gas
+        arrive. <a href="https://arxiv.org/abs/1203.6271">Crossover</a> marks equal gas and solid masses. The
+        <a href="https://arxiv.org/abs/1311.0011">core mass needed</a> depends on the disk and cooling
+        conditions.
+      </p>
+      <p>
+        Orbis prescribes solid growth and speeds up capture with core mass and envelope fraction. Cooling time
+        is the modeled time to crossover for a fixed ten-Earth-mass core with ample gas. The disk supplies at
+        most 500 Earth masses per Myr until clearing. Envelope loss removes the selected share over the next
+        500 Myr. This control lets you explore
+        <a href="https://science.nasa.gov/missions/hubble/puffy-planets-lose-atmospheres-become-super-earths/"
+          >atmospheric escape</a
+        >
+        without solving the high-energy radiation field.
+      </p>
+      <p>
+        These are controlled scenarios. They omit migration, collisions,
+        <a href="https://science.nasa.gov/exoplanets/resources/life-and-death/chapter-3/"
+          >direct disk fragmentation</a
+        >, gas chemistry and stellar evolution. The grid samples independent systems. Frequencies in it have
+        no statistical meaning.
+      </p>
+      <h3>Shell behavior</h3>
+      <p>
+        <a href="https://worldbuildingpasta.blogspot.com/2020/01/an-apple-pie-from-scratch-part-vb.html"
+          >Worldbuilding Pasta’s survey</a
+        >
+        inspired the surface experiments. Compare the same conditions with and without inherited weak zones.
+        <a href="https://iopscience.iop.org/article/10.1088/0004-637X/755/2/132"
+          >Models show history dependence</a
+        >, and
+        <a href="https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2019GC008756"
+          >intrusions can promote distributed deformation</a
+        >. A deep envelope hides the solid surface.
+      </p>
+      <p>
+        The lid labels are hypotheses. Controls set stress relative to strength, intrusion share and tidal
+        heat. The conductive scale kΔT/q assumes a uniform conductivity of 3 W/(m·K), with ΔT of 1,200 K for
+        rock and 150 K for ice. Real shells also transport heat through convection and melt. The seeded relief
+        illustrates possible landforms and has no dimensional height scale.
+      </p>
+    </dialog>
+    <script>
+      (()=>{var t0={source:"https://github.com/VirtualPlanetaryLaboratory/vplanet/tree/v2.6.3/examples/MiniNeptuneEvap/Dynamic",initialStarAgeMyr:1,stellarMassSolar:1,orbitAU:.1,columns:["elapsedMyr","luminositySolar","xuvSolar","fluxXuvWm2","massEarth","hydrogenEarth","radiusEarth"],rows:[[0,1.933219,.001933,264.380605,2,.06,29.562809],[.1,1.806742,.001807,247.143522,1.996354,.056354,29.54489],[.2,1.695407,.001696,231.907638,1.993403,.053403,29.530313],[.3,1.602305,.001605,219.437082,1.990542,.050542,29.516503],[.4,1.521254,.001523,208.215686,1.98776,.04776,29.502604],[.5,1.449699,.001451,198.394292,1.985048,.045048,29.48915],[.6,1.386082,.001388,189.855782,1.9824,.0424,29.47631],[.7,1.325765,.001331,181.961609,1.979812,.039812,29.464146],[.8,1.274279,.001275,174.33066,1.97728,.03728,29.450557],[.9,1.227435,.001232,168.473615,1.974798,.034798,29.439327],[1,1.184636,.001186,162.181698,1.972362,.032362,29.426374],[1.1,1.145547,.001149,157.091634,1.969969,.029969,29.415075],[1.2,1.108292,.001109,151.647509,1.967617,.027617,29.40258],[1.3,1.074539,.001077,147.308588,1.965304,.025304,29.391764],[1.4,1.042026,.001043,142.670076,1.963028,.023028,29.379955],[1.5,1.013567,.001014,138.686218,1.960785,.020785,29.368525],[1.6,.986362,987e-6,134.951038,1.958575,.018575,29.357457],[1.7,.959228,96e-5,131.295438,1.956396,.016396,29.346734],[1.8,.935902,938e-6,128.212456,1.954246,.014246,29.336345],[1.9,.912969,913e-6,124.863425,1.952126,.012126,28.900441],[2,.892135,893e-6,122.185155,1.950466,.010466,22.378702],[2.1,.872511,874e-6,119.547198,1.949294,.009294,18.577272],[2.2,.85396,855e-6,116.869565,1.948386,.008386,15.948627],[2.3,.836351,837e-6,114.45267,1.947647,.007647,14.182564],[2.4,.818355,819e-6,112.065372,1.947025,.007025,12.841943],[2.5,.802226,804e-6,109.964359,1.94649,.00649,11.838936],[2.6,.787318,788e-6,107.817595,1.94602,.00602,10.948435],[2.7,.773097,774e-6,105.791625,1.9456,.0056,10.218269],[2.8,.759577,76e-5,103.88049,1.945222,.005222,9.606849],[2.9,.746619,748e-6,102.320355,1.944877,.004877,9.154841],[3,.734133,735e-6,100.57423,1.944562,.004562,8.692428],[3.1,.722456,723e-6,98.932644,1.944271,.004271,8.289836],[3.2,.711989,713e-6,97.49002,1.944,.004,7.947217],[3.3,.701092,702e-6,95.993833,1.943748,.003748,7.626601],[3.4,.691267,692e-6,94.641102,1.943511,.003511,7.345027],[3.5,.6811,682e-6,93.261102,1.943289,.003289,7.080668],[3.6,.671173,672e-6,91.895527,1.943081,.003081,6.835155],[3.7,.662158,663e-6,90.661648,1.942884,.002884,6.616166],[3.8,.65419,655e-6,89.581126,1.942697,.002697,6.42169],[3.9,.645227,646e-6,88.366146,1.94252,.00252,6.226927],[4,.63797,639e-6,87.373267,1.942351,.002351,6.05761],[4.1,.630887,631e-6,86.287793,1.942191,.002191,5.876265],[4.2,.62356,624e-6,85.312324,1.942037,.002037,5.722727],[4.3,.616104,617e-6,84.313723,1.941891,.001891,5.573437],[4.4,.60936,61e-5,83.410605,1.941751,.001751,5.435048],[4.5,.603014,604e-6,82.56725,1.941616,.001616,5.304273],[4.6,.596791,597e-6,81.641056,1.941488,.001488,5.162615],[4.7,.590725,591e-6,80.842882,1.941365,.001365,5.041334],[4.8,.584769,585e-6,79.972978,1.941247,.001247,4.910071],[4.9,.57906,579e-6,79.225824,1.941134,.001134,4.796235],[5,.574105,574e-6,78.515627,1.941025,.001025,4.677364],[5.1,.569048,569e-6,77.866623,1.940921,921e-6,4.57037],[5.2,.563557,564e-6,77.097878,1.940821,821e-6,4.451434],[5.3,.559284,559e-6,76.501377,1.940725,725e-6,4.339897],[5.4,.554923,555e-6,75.911864,1.940633,633e-6,4.228264],[5.5,.550264,551e-6,75.288897,1.940545,545e-6,4.114269],[5.6,.545564,546e-6,74.6318,1.940461,461e-6,3.991487],[5.7,.541005,541e-6,74.011937,1.940382,382e-6,3.867699],[5.8,.536743,537e-6,73.425183,1.940306,306e-6,3.735923],[5.9,.533058,533e-6,72.904702,1.940235,235e-6,3.59092],[6,.529563,53e-5,72.423616,1.940169,169e-6,3.430426],[6.1,.526108,526e-6,71.950888,1.940107,107e-6,3.23853],[6.2,.522709,523e-6,71.486474,1.940052,5165862e-11,2.978066],[6.3,.519368,519e-6,71.027392,1.940006,575634e-11,2.406328],[6.4,.51608,519e-6,70.947416,1.94,0,1.192654],[6.5,.51284,516e-6,70.57745,1.94,0,1.192654],[6.6,.509644,513e-6,70.13435,1.94,0,1.192654],[6.7,.506467,51e-5,69.697211,1.94,0,1.192654],[6.8,.50352,506e-6,69.262735,1.94,0,1.192654],[6.9,.500872,504e-6,68.859764,1.94,0,1.192654],[7,.498307,501e-6,68.497582,1.94,0,1.192654],[7.1,.495626,498e-6,68.146858,1.94,0,1.192654],[7.2,.492866,496e-6,67.780112,1.94,0,1.192654],[7.3,.490482,493e-6,67.402741,1.94,0,1.192654],[7.4,.487929,49e-5,67.076729,1.94,0,1.192654],[7.5,.485228,488e-6,66.727571,1.94,0,1.192654],[7.6,.483302,485e-6,66.358192,1.94,0,1.192654],[7.7,.481439,483e-6,66.094758,1.94,0,1.192654],[7.8,.479349,481e-6,65.839983,1.94,0,1.192654],[7.9,.477149,479e-6,65.554167,1.94,0,1.192654],[8,.474992,477e-6,65.253276,1.94,0,1.192654],[8.1,.473223,475e-6,64.958334,1.94,0,1.192654],[8.2,.471497,473e-6,64.716419,1.94,0,1.192654],[8.3,.469752,471e-6,64.4804,1.94,0,1.192654],[8.4,.468299,47e-5,64.241675,1.94,0,1.192654],[8.5,.467002,468e-6,64.043013,1.94,0,1.192654],[8.6,.465633,467e-6,63.865713,1.94,0,1.192654],[8.7,.464152,466e-6,63.678377,1.94,0,1.192654],[8.8,.462431,464e-6,63.475952,1.94,0,1.192654],[8.9,.461057,462e-6,63.24052,1.94,0,1.192654],[9,.460189,461e-6,63.052687,1.94,0,1.192654],[9.1,.459142,46e-5,62.933971,1.94,0,1.192654],[9.2,.457921,459e-6,62.790703,1.94,0,1.192654],[9.3,.456722,458e-6,62.623735,1.94,0,1.192654],[9.4,.455543,457e-6,62.459761,1.94,0,1.192654],[9.5,.454474,456e-6,62.298601,1.94,0,1.192654],[9.6,.453498,454e-6,62.1523,1.94,0,1.192654],[9.7,.452683,453e-6,62.018847,1.94,0,1.192654],[9.8,.451954,453e-6,61.907416,1.94,0,1.192654],[9.9,.451203,452e-6,61.807721,1.94,0,1.192654],[10,.45045,451e-6,61.705001,1.94,0,1.192654]]};var a=e=>document.getElementById(e),g=e=>e===0?"0":Math.abs(e)<.001||Math.abs(e)>=1e5?e.toExponential(1).replace("e+","e"):Number(e.toPrecision(3)).toLocaleString("en-US",{maximumSignificantDigits:4});function l0(e,t){a(e).innerHTML=Object.entries(t).map(([o,s])=>"<div><span>"+o+"</span><b>"+s+"</b></div>").join("")}function v0(e,t){let o=document.createElement("button");return o.textContent=e,o.onclick=t,o}function M0(e,t){let o=document.createElement("a");o.download=e,o.href=URL.createObjectURL(new Blob([JSON.stringify(t,null,2)],{type:"application/json"})),o.click(),setTimeout(()=>URL.revokeObjectURL(o.href),2e3)}function W0(e,t,o,s){a("guide").onclick=()=>a("notes").showModal(),a("save").onclick=()=>M0(e+"-"+a("seed").value+".json",{study:e,version:1,...t()}),a("open").onclick=()=>a("file").click(),a("file").onchange=async n=>{try{if(!n.target.files.length)return;let r=JSON.parse(await n.target.files[0].text());if(r.study!==e||r.version!==1||!D0(r.seed))throw Error();o(r),a("seed").value=r.seed,s()}catch{alert("Choose a valid saved "+e+" study.")}finally{n.target.value=""}},a("seed").onchange=()=>{(!D0(+a("seed").value)||!a("seed").value)&&(a("seed").value=1729),s()},a("roll").onclick=()=>{a("seed").value=crypto.getRandomValues(new Uint32Array(1))[0],s()}}var D0=e=>Number.isInteger(e)&&e>=0&&e<2**32;function c0(e,t){let o=a(e),s=Math.floor(o.getBoundingClientRect().width),n=Math.min(2,devicePixelRatio);o.width=s*n,o.height=t*n,o.style.height=t+"px";let r=o.getContext("2d");return r.scale(n,n),r.font="11px ui-monospace,monospace",r.lineCap="round",{ctx:r,w:s,h:t}}function O(e,t,o,s=1){e.beginPath(),e.strokeStyle=t,e.lineWidth=s;for(let[n,r]of o)e.lineTo(n,r);e.stroke()}var{rows:E}=t0;a("vplanet").innerHTML=`
+  <div class="pair">
+    <h2>How long does the hydrogen last?</h2>
+    <button id="vplSave">Export reference run</button>
+  </div>
+  <p class="summary">This fixed <a href="${t0.source}">VPLanet simulation</a> follows a planet of two Earth masses at 0.1 AU from a young solar-mass star. The controls above leave this run unchanged.</p>
+  <canvas id="vplGraph" class="plot" aria-label="Stellar XUV flux and remaining hydrogen as fractions of their starting values over ten million years"></canvas>
+  <label class="control"><output id="elapsed"></output>Time since start<input id="vplTime" type="range" min="0" max="${E.length-1}" value="20"></label>
+  <div id="vplStats" class="facts"></div>
+  <p class="summary">The first sample with no hydrogen envelope comes 6.4 Myr into this run. The initial radius reaches the Roche limit. This extreme starting condition and the escape model both affect the result.</p>`;function d0(){let e=+a("vplTime").value,[t,o,,s,n,r,d]=E[e];a("elapsed").textContent=t.toFixed(1)+" Myr",l0("vplStats",{"Stellar age":g(t0.initialStarAgeMyr+t)+" Myr",Luminosity:g(o)+" L\u2609","Incident XUV":g(s)+" W/m\xB2","Hydrogen left":g(r)+" M\u2295","Planet mass":n.toFixed(4)+" M\u2295","Planet radius":g(d)+" R\u2295"});let{ctx:i,w:f}=c0("vplGraph",192),u=l=>40+(f-62)*l/(E.length-1),h=l=>149-110*l;i.fillStyle="#101c29",i.fillRect(0,0,f,192),i.fillStyle="#cad4de",i.textAlign="right";for(let l of[0,.5,1])O(i,"#385064",[[u(0),h(l)],[u(E.length-1),h(l)]]),i.fillText(l*100+"%",35,h(l)+4);i.textAlign="center";for(let l=0;l<E.length;l+=20)i.fillText(E[l][0],u(l),166);i.fillText("Elapsed time (Myr)",f/2,184),i.textAlign="left";for(let[l,p,m,y]of[[3,"#ffbf72","XUV flux",40],[5,"#73e7cd","Hydrogen mass",125]])i.fillStyle=p,i.fillText(m,y,21),O(i,p,E.map((G,U)=>[u(U),h(G[l]/E[0][l])]),2),i.beginPath(),i.arc(u(e),h(E[e][l]/E[0][l]),4,0,Math.PI*2),i.fill();O(i,"#ffffffbb",[[u(e),32],[u(e),152]])}a("vplTime").oninput=d0;a("vplGraph").onclick=e=>{a("vplTime").value=Math.round((E.length-1)*(e.offsetX-40)/(e.target.clientWidth-62)),d0()};a("vplSave").onclick=()=>M0("vplanet-mini-neptune.json",{...t0,selectedRow:+a("vplTime").value});window.addEventListener("resize",d0);d0();var q0={solids:10,growth:1.5,clear:3,cooling:1,gas:360,ice:0,flux:1,loss:0,tidal:0,strength:.84,intrusion:40},k={solids:["Solid budget","M\u2295",[1e-12,.003,1,5,10,18]],clear:["Gas disk lifetime","Myr",[.4,1.5,3,5,9]],growth:["Growth time","Myr",[.1,.5,1.5,4,12]],cooling:["Cooling time","Myr",[.2,.5,1,2,5]],gas:["Gas available","M\u2295",[0,1,10,100,360,2400]],ice:["Volatiles in solids","%",[0,.5,5,20,50]],flux:["Stellar flux","S\u2295",[.005,.1,1,10,100,1e3]],loss:["Envelope loss","%",[0,25,75,99,100]],tidal:["Tidal heat","mW/m\xB2",[0,20,100,500,2e3]],strength:["Stress / strength","",[.3,.55,.75,.95,1.3]],intrusion:["Intrusive melt","%",[0,25,50,75,100]]},f0={"Growth paths":["solids","clear",{}],Remnants:["solids","ice",{gas:0,flux:.05},[1e-16,1e-12,1e-9,1e-6,1e-4,.01]],"Gas capture":["growth","clear",{solids:10}],"Giant planets":["gas","cooling",{solids:16,clear:5,flux:.05}],"Envelope loss":["flux","loss",{solids:6,growth:1,clear:3}],"Lid regimes":["strength","tidal",{solids:1,gas:0}],"Ice shells":["strength","tidal",{solids:.008,gas:0,ice:25,flux:.04}]},n0={R:"Rock",I:"Rock and ice",E:"Gas-rich terrestrial",N:"Rock\u2013ice giant",G:"Gas giant"},u0=[1e-12,1e-8,1e-4,.01,.3,2,10,50,1300],h0=[1500,900,500,350,250,180,120,80,40];function ae(e,t,o,s){let n=t>=.5?"G":t>=.01?"N":t>=1e-4?"E":o>=.002?"I":"R",r=u0.filter(i=>e>=i).length,d=h0.filter(i=>s<i).length;return{family:n,size:r,band:d,code:n+r+"\xB7T"+d}}function b0(e,t){let o=m=>e.solids*(-Math.expm1(-3*m/e.growth))**3,s=Math.min(t,e.clear),n=0,r=null,d=512;for(let m=0;m<d&&n<e.gas;m++){let y=m*e.clear/d;if(y>=s)break;let G=Math.min(s-y,e.clear/d),U=y+G/2,J=o(U),_=e.cooling*(10/J)**3,x0=J*(1+9*n/J)**2/(10*_);n=Math.min(e.gas,n+G*Math.min(x0,500)),r===null&&n>=o(U+G/2)&&(r=U+G/2)}let i=n;t>e.clear&&(n*=1-e.loss/100*Math.min(1,(t-e.clear)/500));let f=o(t),u=f+n,h=n/u,l=278.3*(e.flux*.7)**.25;return{...ae(u,h,e.ice/100*f/u,l),age:t,core:f,gas:n,captured:i,cross:r,mass:u,fraction:h,temp:l}}function w0(e,t,o){if(t.fraction>=.01)return{name:"Deep envelope",kind:"gas"};if(t.mass<1e-4)return{name:"Small body",kind:"clump"};if(t.temp>=1500)return{name:"Hot surface",kind:"lava"};let s=e.ice>=1&&t.temp<250,n=90*t.core**.3*Math.exp((4500-t.age)/4200)+e.tidal,r=e.strength/(o?.65:1),d,i;return s?(d="ice",i=r>=1?"Mobile ice shell":"Fractured ice"):n<24?(d="crater",i="Cold stagnant lid"):n>500&&e.intrusion<55?(d="lava",i="Heat pipes"):n>110&&e.intrusion>=65?(d="soft",i="Squishy lid"):r>=1?(d="plates",i="Mobile lid"):r>=.87?(d="soft",i="Regional mobility"):(d="plume",i="Stagnant lid"),{name:i,kind:d,heat:n,ratio:r,scale:3*(s?150:1200)/n}}function F0(e){let{x:t,y:o,age:s,base:n,weak:r,range:d}=e,i=d||k[t][2];return k[o][2].flatMap(u=>i.map(h=>{let l={...n,[t]:h,[o]:u},p=b0(l,s);return{p:l,body:p,shell:w0(l,p,r)}}))}var w=e=>Math.max(0,Math.min(1,e)),P=(e,t,o)=>e+(t-e)*o,R=(e,t,o)=>e.map((s,n)=>P(s,t[n],w(o)));function S0(e){let t=e>>>0;return()=>(t=Math.imul(t,1664525)+1013904223>>>0,t/4294967296)}function H0(e){let t=S0(e),o=Float32Array.from({length:65536},()=>t()*2-1);return function(n,r,d=0){let i=Math.floor(n),f=Math.floor(r),u=Math.floor(d),h=i+f*173+u*1987;n-=i,r-=f,d-=u,n*=n*(3-2*n),r*=r*(3-2*r),d*=d*(3-2*d);let l=h&65535,p=h+173&65535,m=h+1987&65535,y=h+2160&65535;return P(P(P(o[l],o[l+1&65535],n),P(o[p],o[p+1&65535],n),r),P(P(o[m],o[m+1&65535],n),P(o[y],o[y+1&65535],n),r),d)}}function V0(e,t,o){e.width=e.height=t;let s=e.getContext("2d"),n=s.createImageData(t,t),r=.96,d=t*r/2;for(let i=0;i<t;i++)for(let f=0;f<t;f++){let u=(f+.5-t/2)/d,h=(i+.5-t/2)/d,l=u*u+h*h;if(l>=1)continue;let p=o(u,h,Math.sqrt(1-l),f,i);if(!p)continue;let m=4*(i*t+f);n.data[m]=p[0],n.data[m+1]=p[1],n.data[m+2]=p[2],n.data[m+3]=255*w((1-l)*d*.65)}s.putImageData(n,0,0)}var I=(e,t)=>Math.exp(-(e*e)/(t*t));function X0(e,t,{body:o,shell:s,p:n},r,d=0){let i=H0(r),f=S0(r),u=s.kind==="gas",h=s.kind==="ice",l=s.kind==="clump",p=Math.cos(d),m=Math.sin(d),y=Array.from({length:32},()=>{let D=f()*6.283,W=2*f()-1,q=Math.sqrt(1-W*W);return[q*Math.cos(D),W,q*Math.sin(D),f()]}),G=Math.round(Math.log10(1+o.mass)*8)/8,U=w(Math.round((s.heat||0)/50)/13),J=w(G/3),_=n.ice>=1&&o.temp<260?[141,165,177]:o.temp>400?[158,93,57]:[156,120,92],x0=o.temp>450?[181,98,75]:o.fraction<.7?[69,161,182]:o.temp<95?[170,152,126]:[172,100,59],Z0=w(Math.log10(o.mass+1)/4),A0=new Float32Array(t),O0=0;V0(e,t,(D,W,q,I0)=>{let j=D*p+q*m,A=W,M=q*p-D*m,a0=i(3*j,3*A,3*M),H=i(8*j,8*A,8*M),F=i(24*j,24*A,24*M),Q=i(94*j,94*A,94*M),Y=a0+.48*H+.22*F+.1*Q,G0=j+.07*H+.02*F;if(l&&Math.hypot(D,W*1.12)>.83+.15*a0+.039*H+.008*F)return null;let x,v=0;if(u){let C=Math.hypot((j-.29)*.7,A-.32),V=Math.sin(C*88+1.6*a0)*I(C,.16)*w(M*3),T=A+.027*Y+.025*V+.016*i(j*6,A*15,M*6),Z=i(G0*1.8,T*22,M*1.8)+.55*i(j*4,T*67,M*4)+.14*F+.09*Q,k0=w(.5+.36*Z+.19*Math.cos(T*33));x=R(x0,[255,239,207],k0*(.48+Z0*.6)),x=R(x,[199,70,30],I(C,.077)*w(M*5)*J)}else{let C=-3,V=-3,T=0,Z=0,k0=s.kind==="soft"?28:14;for(let b=0;b<k0;b++){let e0=y[b],r0=e0[0]*G0+e0[1]*(A+.052*F)+e0[2]*(M+.07*H);r0>C?(V=C,Z=T,C=r0,T=b):r0>V&&(V=r0,Z=b)}let P0=C-V,oe=Math.sqrt(Math.max(0,2-2*(y[T][0]*j+y[T][1]*A+y[T][2]*M))),N0=y[T][3],i0=oe/(.06+.16*N0),z=I(i0,.55),X=I(i0-1,.14),U0=I(P0,.026);if(v=Y*.24+.025*Q,x=_,s.kind==="plates"||s.kind==="soft"){let b=Math.sin((T+Z)*8.47),e0=s.kind==="plates"?.035:.085;v+=.55*I(P0,e0)*b*(.8+.6*F)+.12*N0,x=R([37,70,78],[204,152,90],w((v+.05)*3)),x=R(x,[249,225,176],(v-.25)*3.6),s.kind==="soft"&&(v+=.25*X+.2*z)}else if(h){let b=U0*(s.ratio>=1?1:.34)+.55*I(i(2*j,2*A,2*M)+.05*H,.038);v=.38*v-.16*b,x=R([200,225,226],[83,46,36],b)}else if(s.kind==="lava"){let b=w((Y-.13)*1.6+.9*X+z+.23*U0);x=R([63,52,52],[248,177,65],.45+F*.22+Y*.3),x=R(x,[255,74,12],b),v+=.13*X-.12*z}else s.kind==="plume"?(v+=.48*z+.21*X-.34*I(i0,.13),x=R(_,[247,185,92],.7*X+z+U*.2)):(v+=.09*X-.17*I(i0,.84)+.02*Q,x=R(_,[95,91,93],.4-a0*.5));o.family==="E"&&(x=R(x,[223,195,155],.31+.21*H))}let z0=u?1:Math.min(1.65,Math.max(.43,1+(A0[I0]-v+O0-v)*t*.016));A0[I0]=O0=v;let ee=w(.85*q-.45*D-.39*W),te=l?0:Math.pow(1-q,3)*.25,ne=(.18+.87*ee**.64)*z0*(1+.18*Y+.09*Q);return x.map(C=>C*ne+te*C)})}var o0=new Map,C0=new Set,p0=[];if(typeof OffscreenCanvas<"u"&&typeof Worker<"u"){let e=URL.createObjectURL(new Blob([`(()=>{var h=o=>Math.max(0,Math.min(1,o)),A=(o,t,n)=>o+(t-o)*n,g=(o,t,n)=>o.map((s,a)=>A(s,t[a],h(n)));function S(o){let t=o>>>0;return()=>(t=Math.imul(t,1664525)+1013904223>>>0,t/4294967296)}function $(o){let t=S(o),n=Float32Array.from({length:65536},()=>t()*2-1);return function(a,d,r=0){let c=Math.floor(a),f=Math.floor(d),q=Math.floor(r),u=c+f*173+q*1987;a-=c,d-=f,r-=q,a*=a*(3-2*a),d*=d*(3-2*d),r*=r*(3-2*r);let w=u&65535,k=u+173&65535,x=u+1987&65535,F=u+2160&65535;return A(A(A(n[w],n[w+1&65535],a),A(n[k],n[k+1&65535],a),d),A(A(n[x],n[x+1&65535],a),A(n[F],n[F+1&65535],a),d),r)}}function z(o,t,n){o.width=o.height=t;let s=o.getContext("2d"),a=s.createImageData(t,t),d=.96,r=t*d/2;for(let c=0;c<t;c++)for(let f=0;f<t;f++){let q=(f+.5-t/2)/r,u=(c+.5-t/2)/r,w=q*q+u*u;if(w>=1)continue;let k=n(q,u,Math.sqrt(1-w),f,c);if(!k)continue;let x=4*(c*t+f);a.data[x]=k[0],a.data[x+1]=k[1],a.data[x+2]=k[2],a.data[x+3]=255*h((1-w)*r*.65)}s.putImageData(a,0,0)}var D=(o,t)=>Math.exp(-(o*o)/(t*t));function tt(o,t,{body:n,shell:s,p:a},d,r=0){let c=$(d),f=S(d),q=s.kind==="gas",u=s.kind==="ice",w=s.kind==="clump",k=Math.cos(r),x=Math.sin(r),F=Array.from({length:32},()=>{let I=f()*6.283,j=2*f()-1,B=Math.sqrt(1-j*j);return[B*Math.cos(I),j,B*Math.sin(I),f()]}),ot=Math.round(Math.log10(1+n.mass)*8)/8,at=h(Math.round((s.heat||0)/50)/13),st=h(ot/3),Q=a.ice>=1&&n.temp<260?[141,165,177]:n.temp>400?[158,93,57]:[156,120,92],ct=n.temp>450?[181,98,75]:n.fraction<.7?[69,161,182]:n.temp<95?[170,152,126]:[172,100,59],et=h(Math.log10(n.mass+1)/4),U=new Float32Array(t),V=0;z(o,t,(I,j,B,W)=>{let y=I*k+B*x,b=j,m=B*k-I*x,L=c(3*y,3*b,3*m),v=c(8*y,8*b,8*m),C=c(24*y,24*b,24*m),T=c(94*y,94*b,94*m),G=L+.48*v+.22*C+.1*T,X=y+.07*v+.02*C;if(w&&Math.hypot(I,j*1.12)>.83+.15*L+.039*v+.008*C)return null;let e,i=0;if(q){let l=Math.hypot((y-.29)*.7,b-.32),E=Math.sin(l*88+1.6*L)*D(l,.16)*h(m*3),M=b+.027*G+.025*E+.016*c(y*6,b*15,m*6),H=c(X*1.8,M*22,m*1.8)+.55*c(y*4,M*67,m*4)+.14*C+.09*T,R=h(.5+.36*H+.19*Math.cos(M*33));e=g(ct,[255,239,207],R*(.48+et*.6)),e=g(e,[199,70,30],D(l,.077)*h(m*5)*st)}else{let l=-3,E=-3,M=0,H=0,R=s.kind==="soft"?28:14;for(let p=0;p<R;p++){let K=F[p],P=K[0]*X+K[1]*(b+.052*C)+K[2]*(m+.07*v);P>l?(E=l,H=M,l=P,M=p):P>E&&(E=P,H=p)}let Y=l-E,mt=Math.sqrt(Math.max(0,2-2*(F[M][0]*y+F[M][1]*b+F[M][2]*m))),Z=F[M][3],N=mt/(.06+.16*Z),J=D(N,.55),O=D(N-1,.14),_=D(Y,.026);if(i=G*.24+.025*T,e=Q,s.kind==="plates"||s.kind==="soft"){let p=Math.sin((M+H)*8.47),K=s.kind==="plates"?.035:.085;i+=.55*D(Y,K)*p*(.8+.6*C)+.12*Z,e=g([37,70,78],[204,152,90],h((i+.05)*3)),e=g(e,[249,225,176],(i-.25)*3.6),s.kind==="soft"&&(i+=.25*O+.2*J)}else if(u){let p=_*(s.ratio>=1?1:.34)+.55*D(c(2*y,2*b,2*m)+.05*v,.038);i=.38*i-.16*p,e=g([200,225,226],[83,46,36],p)}else if(s.kind==="lava"){let p=h((G-.13)*1.6+.9*O+J+.23*_);e=g([63,52,52],[248,177,65],.45+C*.22+G*.3),e=g(e,[255,74,12],p),i+=.13*O-.12*J}else s.kind==="plume"?(i+=.48*J+.21*O-.34*D(N,.13),e=g(Q,[247,185,92],.7*O+J+at*.2)):(i+=.09*O-.17*D(N,.84)+.02*T,e=g(Q,[95,91,93],.4-L*.5));n.family==="E"&&(e=g(e,[223,195,155],.31+.21*v))}let rt=q?1:Math.min(1.65,Math.max(.43,1+(U[W]-i+V-i)*t*.016));U[W]=V=i;let it=h(.85*B-.45*I-.39*j),dt=w?0:Math.pow(1-B,3)*.25,ft=(.18+.87*it**.64)*rt*(1+.18*G+.09*T);return e.map(l=>l*ft+dt*l)})}var nt=new OffscreenCanvas(1,1);self.onmessage=({data:o})=>{tt(nt,...o);let t=nt.transferToImageBitmap();self.postMessage(t,[t])};})();
+`],{type:"text/javascript"}));for(let t=0;t<2;t++)p0.push(new Worker(e));URL.revokeObjectURL(e)}function B0(){for(;p0.length&&o0.size;){let e=Array.from(o0.keys()).filter(n=>!C0.has(n));if(!e.length)return;let t=e.find(n=>n.id==="portrait")||e[0],o=o0.get(t);if(o0.delete(t),!t.isConnected)continue;C0.add(t);let s=p0.pop();s.onmessage=({data:n})=>{t.isConnected&&(t.width=t.height=n.width,t.getContext("2d").drawImage(n,0,0),t.dataset.done="true"),C0.delete(t),n.close(),p0.push(s),B0()},s.postMessage(o)}}function T0(e,...t){if(typeof OffscreenCanvas>"u"||typeof Worker>"u"){X0(e,...t),e.dataset.done="true";return}o0.set(e,t),B0()}var B=(e,t)=>g(t)+" "+k[e][1],s0=e=>e<1?g(e*1e3)+" kyr":e>=1e3?g(e/1e3)+" Gyr":g(e)+" Myr",_0={solids:[-16,1.48,.01],growth:[.1,30,.1],clear:[.1,12,.1],cooling:[.1,10,.1],gas:[0,3e3,1],ice:[0,80,.1],flux:[-3,3,.01],loss:[0,100,1],tidal:[0,2200,5],strength:[.1,2,.01],intrusion:[0,100,1]},g0=e=>e==="solids"||e==="flux",c,S,L,K=0,y0=null,m0=[],K0="";function $(){clearInterval(y0),y0=null,a("play").textContent="\u25B6 Evolve"}function Q0(e){$();let[t,o,s,n]=f0[e];c={mode:e,x:t,y:o,base:{...q0,...s},range:n,age:4500,weak:!1,lock:e==="Lid regimes"||e==="Ice shells"},L=Math.floor(k[o][2].length/2)*(n||k[t][2]).length+(e==="Growth paths"?4:2),K=0,E0()}for(let e in f0)a("experiments").append(v0(e,()=>Q0(e)));for(let[e,[t,o]]of Object.entries(k)){for(let u of["x","y"])a(u).add(new Option(t+(o?" \xB7 "+o:""),e));let s=document.createElement("label"),n=document.createElement("input"),r=document.createElement("output"),[d,i,f]=_0[e];s.className="control",s.id="row-"+e,Object.assign(n,{type:"range",id:e,min:d,max:i,step:f}),n.oninput=()=>{c.base[e]=g0(e)?10**+n.value:+n.value,r.textContent=B(e,c.base[e]),N()},s.append(r,t,n),a("settings").append(s)}for(let e of["x","y"])a(e).onchange=()=>{let t=e==="x"?"y":"x";c[t]===a(e).value&&(c[t]=c[e]),c[e]=a(e).value,c.mode="",c.range=void 0,L=0,E0()};for(let[e,t]of Object.entries(n0))a("key").insertAdjacentHTML("beforeend","<span><b>"+e+"</b> "+t+"</span>");function E0(){for(let n of a("experiments").children)n.setAttribute("aria-pressed",n.textContent===c.mode);for(let n of["x","y"])a(n).value=c[n];for(let n of["weak","lock"])a(n).checked=c[n];for(let n in k){let r=a("row-"+n);r.style.display=n===c.x||n===c.y?"none":"",a(n).value=g0(n)?Math.log10(c.base[n]):c.base[n],r.querySelector("output").textContent=B(n,c.base[n])}let e=c.range||k[c.x][2],t=k[c.y][2],o=a("matrix");o.replaceChildren(),o.style.setProperty("--cols",e.length);let s=n=>{let r=document.createElement("small");r.textContent=n,o.append(r)};s("\u2193 / \u2192"),e.forEach(n=>s(g(n))),m0=[];for(let n of t){s(g(n));for(let r of e){let d=m0.length,i=v0("",()=>{L=d,N(),innerWidth<970&&a("inspect").scrollIntoView({block:"start"})}),f=document.createElement("canvas"),u=document.createTextNode(""),h=document.createElement("span");i.append(f,u,h),m0.push({canvas:f,code:u,mass:h,b:i}),o.append(i)}}N()}function Y0(e){let{body:t,shell:o}=S[e];return[R0(e),o.kind,o.ratio>=1,t.family,o.kind==="gas"?Math.round(Math.log10(1+t.mass)*8):0,t.fraction>=.7,o.kind==="plume"?Math.round(o.heat/50):0,t.temp>450,t.temp<95,t.temp<260,t.temp>400,S[e].p.ice].join("|")}function R0(e){return+a("seed").value+(c.lock?0:Math.imul(e,7919))>>>0}function N(){S=F0(c),a("age").value=Math.log10(c.age),a("ageRead").textContent=s0(c.age),a("readout").textContent=S.length+" histories",S.forEach(({body:e,shell:t},o)=>{let s=m0[o],n=Y0(o);s.b.setAttribute("aria-pressed",o===L),s.code.nodeValue=e.code,s.mass.textContent=g(e.mass)+" M\u2295",s.b.title=B(c.x,S[o].p[c.x])+" / "+B(c.y,S[o].p[c.y])+" \xB7 "+n0[e.family]+" \xB7 "+t.name+" \xB7 "+g(e.fraction*100)+"% gas",s.key!==n&&(s.key=n,T0(s.canvas,124,S[o],R0(o)))}),ie()}function L0(e=340){T0(a("portrait"),e,S[L],R0(L),K)}function ie(){let{body:e,shell:t,p:o}=S[L],s=Y0(L)+K;K0!==s&&(L0(),K0=s),a("class").textContent=e.code,a("location").textContent=B(c.x,o[c.x])+" / "+B(c.y,o[c.y]),a("family").textContent=n0[e.family],a("shell").textContent=t.name,l0("facts",{"Total mass":g(e.mass)+" M\u2295","Solid inventory":g(e.core)+" M\u2295","H/He fraction":g(100*e.fraction)+"%",Equilibrium:g(e.temp)+" K","Disk clears":s0(o.clear),Crossover:e.cross?s0(e.cross):e.age<o.clear?"Pending":"None"}),a("caption").textContent=(e.age<o.clear?"Disk present. ":"Disk dispersed. ")+(e.cross?"Gas reached parity with solids at "+s0(e.cross)+". ":e.age>=o.clear?"Gas capture ended before parity. ":"The core and its envelope can still grow. ")+(e.captured>e.gas?"Lost "+g(e.captured-e.gas)+" M\u2295 of gas.":"");let n=w0(o,e,!c.weak);a("geo").textContent=t.heat?g(t.heat)+" mW/m\xB2 of modeled heat flow gives a conductive scale of "+g(t.scale)+" km. "+(c.weak?"An intact lid":"Inherited weak zones")+" would give "+n.name.toLowerCase()+".":"The lid experiment is outside its domain for this body.",a("history").hidden=!t.heat,a("history").textContent=c.weak?"Try an intact shell":"Try inherited weakness";let r=(u0[e.size-1]||0)+" \u2013 "+(u0[e.size]??"\u221E");a("explain").textContent=e.code+" \xB7 "+n0[e.family]+", "+r+" M\u2295, "+(h0[e.band]||0)+" \u2013 "+(h0[e.band-1]??"\u221E")+" K. The code is local to this study.",j0()}var $0,J0;function j0(){let{p:e}=S[L],{ctx:t,w:o,h:s}=c0("track",152),n=getComputedStyle(document.body).color,r=l=>40+(o-48)*(Math.log10(l)+2)/6,d=JSON.stringify(e);d!==J0&&(J0=d,$0=Array.from({length:121},(l,p)=>b0(e,10**(p/20-2))));let i=$0,f=Math.log10(i.reduce((l,p)=>Math.max(l,p.mass),0))+.25,u=Math.max(f-7,Math.min(f-2,Math.log10(i[0].core))),h=l=>20+(s-43)*(f-Math.log10(l))/(f-u);for(let l=0;l<=3;l++){let p=10**(l*2-2),m=r(p);t.textAlign=l===0?"left":l===3?"right":"center",t.fillStyle=n,t.fillText(s0(p),m,s-4),O(t,"#77889944",[[m,19],[m,s-21]])}t.textAlign="right";for(let l=Math.ceil(u);l<=f;l+=Math.max(1,Math.floor((f-u)/3)))t.fillText("1e"+l,34,h(10**l)+3);t.textAlign="left",t.save(),t.beginPath(),t.rect(0,18,o,s-37),t.clip(),t.setLineDash([3,4]),O(t,n,[[r(e.clear),18],[r(e.clear),s-17]]),t.setLineDash([]);for(let[l,p,m]of[["mass","#239e9c",4],["core","#e39a52",1.8]])O(t,p,i.map(y=>[r(y.age),h(y[l])]),m);O(t,n,[[r(c.age),18],[r(c.age),s-19]],1.6),t.restore(),t.fillStyle=n,t.fillText("M\u2295",8,12),t.fillStyle="#239e9c",t.fillText("\u2501 Total",60,12),t.fillStyle="#dc9044",t.fillText("\u2501 Solids",130,12)}a("track").onclick=e=>{$(),c.age=10**(6*Math.max(0,Math.min(1,(e.offsetX-40)/(a("track").clientWidth-48)))-2),N()};a("portrait").onpointerdown=e=>a("portrait").setPointerCapture(e.pointerId);a("portrait").onpointermove=e=>{a("portrait").hasPointerCapture(e.pointerId)&&(K+=e.movementX*.012,L0(150))};a("portrait").onlostpointercapture=()=>L0();a("weak").onchange=()=>{c.weak=a("weak").checked,N()};a("history").onclick=()=>a("weak").click();a("lock").onchange=()=>{c.lock=a("lock").checked,N()};a("age").oninput=()=>{$(),c.age=10**+a("age").value,N()};a("play").onclick=()=>{if(y0){$();return}c.age>=4e3&&(c.age=.01),a("play").textContent="\u2161 Pause",y0=setInterval(()=>{c.age=Math.min(1e4,c.age*1.025),c.age>=1e4&&$(),N()},32)};a("decode").onclick=()=>a("notes").showModal();window.addEventListener("resize",j0);window.addEventListener("themechange",j0);W0("orbis",()=>({seed:+a("seed").value,spec:c,index:L,angle:K,items:S}),e=>{let{x:t,y:o,age:s,base:n,weak:r,lock:d,mode:i}=e.spec;if(!Object.hasOwn(k,t)||!Object.hasOwn(k,o)||t===o||!Number.isFinite(s)||s<.01||s>1e4||!Number.isFinite(e.angle))throw Error();let f={};for(let[h,[l,p]]of Object.entries(_0)){let m=n[h];if(!Number.isFinite(m)||m<(g0(h)?10**l:l)||m>(g0(h)?10**p:p))throw Error();f[h]=m}let u=i==="Remnants"&&t==="solids"?f0.Remnants[3]:void 0;if(!Number.isInteger(e.index)||e.index<0||e.index>=(u||k[t][2]).length*k[o][2].length)throw Error();$(),L=e.index,K=e.angle,c={x:t,y:o,age:s,base:f,weak:!!r,lock:!!d,range:u,mode:String(i)}},E0);Q0("Growth paths");})();
+
+    </script>
+  </body>
+</html>

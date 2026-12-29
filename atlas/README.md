@@ -1,0 +1,61 @@
+# Atlas rendering and exchange
+
+[Orbis](../orbis/) and [Astra](../astra/) use seeded procedural discs. [Nebulae](../nebulae/) and [Cosmos](../cosmos/) build continuous three-dimensional Gaussian distributions. Every atlas is a standalone HTML file and runs without a server. Shared code is embedded at build time.
+
+## Relighting a field
+
+**Save study** stores a small recipe for the browser. **Relightable field** writes a separate JSON document for a renderer. The `gaussian-field` version 1 document carries the generator settings, length conversion, light list, broad shadow lobes, row schema, component names and full unlit mixture. This is an experimental interchange format.
+
+Coordinates are right-handed, Y up. Two scene units span the nominal diameter. Multiply a position by `coordinates.unitsPerCoordinate` to get physical coordinates in `lengthUnit`. Covariance and integrated extinction weight scale with the square of that factor. For uncalibrated stellar maps the weights describe relative brightness. Changing the units of distance in an inverse-square calculation also requires rescaling the relative power by the square of that factor.
+
+| Row offsets | Contents |
+| --- | --- |
+| 0–2 | Center x, y, z |
+| 3–8 | Symmetric covariance xx, xy, xz, yy, yz, zz in scene units squared |
+| 9 | Integrated relative weight W |
+| 10–12 | Intrinsic linear RGB response |
+| 13 | Component index. 0 medium, 1 luminous tracer, 2 embedded source |
+| 14–17 | Unobscured incident flux from each of up to four emitters |
+| 18–21 | Optical depth to each emitter at unit obscuration |
+
+These first ten values follow the layout of the [Atmos Gaussian rows](../atmos/STUDY.md). The new values use local scene units. For volume density N(x; μ, C) normalized to integrate to one, the weighted field is Σ Wᵢ Nᵢ. Emissive rows give the visible stellar core and halo. Each light records its position, color, relative power, softening radius and the first row and number of rows of its visible representation. Include its power once when lighting other components.
+
+[The lighting pass](field.js) caches for emitter j at distance d
+
+```text
+Fⱼ = powerⱼ / (4π (d² + radiusⱼ²))
+τⱼ = ∫ from star to splat Σ Wₗ Nₗ(x) ds
+RGB = intrinsic × (0.085 + Σ colorⱼ × Fⱼ × powerControl × exp(−opacityControl × τⱼ))
+```
+
+The ambient term applies to a medium with embedded sources. With no sources the response is intrinsic. The solo control starts at one and zero means all stars. The light list and row data retain every star regardless of selection. Power, solo and obscuration changes reuse both caches. Moving a light requires recomputing F and τ. For each isotropic shadow lobe the perpendicular Gaussian factor multiplies a difference of error functions evaluated at the two segment endpoints. The approximation truncates distant tails. The parent mixture is a coarse shadow model of finer detail.
+
+## Real-time projection
+
+[The vertex shader](gaussian.js) projects C into the two orthonormal camera axes U. The footprint has covariance B = U C Uᵀ plus an antialiasing variance of 0.38 square pixels. A two-dimensional Cholesky factor maps a quad to the ellipse. Each fragment contributes W exp(−r²/2) / (2π √det B) times linear color, truncated at 3.3 standard deviations. Contributions add in a half-float buffer where available. The lower precision fallback can clip highlights. The final pass compresses brightness. View slices keep centers within a chosen depth of the camera plane through the origin.
+
+The implementation uses WebGL 2 instancing. Projection references include the [Gaussian splatting paper](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) and the MIT-licensed [GaussianSplats3D](https://github.com/mkkellogg/GaussianSplats3D) implementation. These atlases use their own shaders. In browsers reporting software WebGL the [CPU rasterizer](software.js) evaluates the same projected covariance by scanline during motion. It limits height to 270 pixels, keeps all splats and restores full detail when stationary. Without WebGL, CPU rendering handles both views.
+
+**Benchmark** rotates the active field and reports median and 95th-percentile frame intervals following warmup. The separate build measurement covers procedural generation and light preparation. The benchmark includes the browser’s frame scheduling. Inspect the reported renderer, resolution and budget before comparing runs. The small reference gallery builds progressively with a fixed seed and 2,000 samples per class.
+
+## Static 3DGS PLY
+
+[The exporter](export.js) writes the binary little-endian degree-zero 3D Gaussian splat format. Its axisymmetric kernels have C = vI + kuuᵀ. The exporter recovers the long axis, writes a scalar-first quaternion and three log standard deviations, and converts linear color to the DC spherical harmonic coefficient. Opacity uses a view-independent characteristic projected area. This is a lossy representation of a relightable volume. Camera slice and display overlays do not crop the exported population.
+
+The JSON field retains the information needed to try other compositing and shadow methods. Neither export estimates radiometric units from photographs.
+
+## Mini-Neptune reference run
+
+Orbis and Astra include the first 10 million years from [MiniNeptuneEvap](https://github.com/VirtualPlanetaryLaboratory/vplanet/tree/v2.6.3/examples/MiniNeptuneEvap) by Rory Barnes and Diego McDonald. [VPLanet](https://github.com/VirtualPlanetaryLaboratory/vplanet/blob/v2.6.3/LICENSE) is MIT-licensed. The pages embed numerical output from its Dynamic example. The simulator runs separately.
+
+The star starts at 1 Myr with one solar mass. At 0.1 AU a two-Earth-mass planet begins with 0.06 Earth masses of hydrogen. VPLanet evolves stellar luminosity and atmospheric escape together. The graph shows incident X-ray and extreme ultraviolet flux and hydrogen mass, each divided by its own initial value. Read the absolute values under the slider. The model caps the initial radius at the Roche limit. This example describes one highly irradiated planet. It does not establish a universal survival time.
+
+To regenerate the table, build the command-line version of VPLanet v2.6.3 and run it in a fresh copy of its example directory. Replace the two paths below. Run the last command from the studies checkout.
+
+```sh
+example=/path/to/vplanet/examples/MiniNeptuneEvap/Dynamic
+(cd "$example" && /path/to/vplanet/bin/vplanet vpl.in)
+node atlas/sample-vplanet.mjs "$example" > atlas/escape.json
+```
+
+[The sampler](sample-vplanet.mjs) joins the first 101 stellar and planetary outputs at equal times, spaced 0.1 Myr apart. The first reported zero envelope mass falls at 6.4 Myr elapsed, when the star is 7.4 Myr old. **Export reference run** includes all samples, their units and the selected row. The reference run is independent of the seeded models and their saved controls.

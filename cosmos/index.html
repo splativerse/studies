@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Cosmos · Large-scale structure</title>
+    <script src="../theme.js"></script>
+    <style>
+      /* STYLE */
+    </style>
+    <link rel="stylesheet" href="../theme.css">
+  </head>
+  <body class="cosmos">
+    <nav id="study-nav" aria-label="Planetary studies" data-current="cosmos"></nav>
+    <script src="../studies.js"></script>
+    <header>
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="20" cy="20" r="14" />
+          <circle cx="20" cy="20" r="7" />
+          <path d="M2 20H38 M20 2V38" transform="rotate(35 20 20)" />
+          <circle cx="31.5" cy="28" r="3" fill="currentColor" /></svg
+        >Cosmos
+      </div>
+      <span class="tag">Large-scale structure</span>
+      <div id="theme" role="group" aria-label="Color theme"></div>
+      <nav>
+        <button id="guide">Field notes</button><button id="open">Open</button
+        ><input id="file" type="file" accept=".json" hidden /><button id="save" class="primary">
+          Save study
+        </button>
+      </nav>
+    </header>
+    <main>
+      <style>
+        #stage {
+          position: relative;
+          overflow: hidden;
+          border-radius: 12px;
+          background: #05080f;
+          color: white;
+        }
+        #view {
+          display: block;
+          width: 100%;
+          height: clamp(400px, 54vw, 720px);
+          touch-action: none;
+          cursor: grab;
+        }
+        #view:active {
+          cursor: grabbing;
+        }
+        #stage .top,
+        #stage .bottom {
+          position: absolute;
+          right: 20px;
+          left: 20px;
+          pointer-events: none;
+          font:
+            12px ui-monospace,
+            monospace;
+          color: #d4e2ed;
+        }
+        #stage .top {
+          top: 16px;
+        }
+        #stage .bottom {
+          bottom: 16px;
+        }
+        #rule {
+          border: solid #ddeafa;
+          border-width: 0 1px 1px;
+          height: 7px;
+          margin-top: 4px;
+        }
+        #speed {
+          color: #c3daed;
+        }
+        #message {
+          position: absolute;
+          inset: 35% 6%;
+          text-align: center;
+        }
+        #meter {
+          text-align: center;
+        }
+        .controls {
+          margin: 10px 0;
+        }
+        .panel select {
+          max-width: 152px;
+        }
+        #caption {
+          max-width: 75ch;
+        }
+        #stage + .row {
+          justify-content: space-between;
+          margin: 12px 0;
+        }
+        #shelf {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+          gap: 6px;
+        }
+        #shelf button {
+          font-size: 12px;
+          line-height: 1.3;
+          padding: 6px;
+        }
+        #shelf canvas {
+          display: block;
+          width: 100%;
+          height: auto;
+          border-radius: 4px;
+          margin-bottom: 6px;
+        }
+        #shelf small {
+          display: block;
+          opacity: 0.8;
+          margin-top: 4px;
+        }
+        body.nebulae {
+          --accent: light-dark(#914332, #ffbfa7);
+          --tint: light-dark(#f3e2dc, #432722);
+          accent-color: var(--accent);
+        }
+        body.cosmos {
+          --accent: light-dark(#2a5385, #98caff);
+          --tint: light-dark(#dfeaf7, #20324c);
+          accent-color: var(--accent);
+        }
+        @media (max-width: 660px) {
+          #view {
+            height: 390px;
+          }
+          #stage .top,
+          #stage .bottom {
+            font-size: 10px;
+            left: 10px;
+            right: 10px;
+          }
+          #shelf {
+            grid-template-columns: repeat(3, 1fr);
+          }
+        }
+      </style>
+      <div class="pair">
+        <div>
+          <div class="kicker">Large-scale structure</div>
+          <h1>From stars to the cosmic web</h1>
+        </div>
+        <div class="row">
+          <label for="seed">Seed</label
+          ><input id="seed" type="number" value="1729" min="0" max="4294967295" /><button id="roll">
+            Shuffle
+          </button>
+        </div>
+      </div>
+      <p class="intro">
+        Drag to turn the field. Scroll to zoom. Select a class to change the physical scale.
+      </p>
+      <div class="row tabs" id="classes"></div>
+      <div class="grid">
+        <div>
+          <div id="stage">
+            <canvas
+              id="view"
+              tabindex="0"
+              aria-label="Splat field, use arrows to rotate and plus or minus to zoom"
+            ></canvas>
+            <div class="pair top"><span id="title"></span><span id="speed"></span></div>
+            <div class="pair bottom">
+              <div id="meter">
+                <span id="scale"></span>
+                <div id="rule"></div>
+              </div>
+              <span id="count"></span>
+            </div>
+            <span id="message" hidden></span>
+          </div>
+          <div class="row">
+            <div class="row">
+              <button id="spin">↻ Orbit</button><button id="reset">Reset view</button
+              ><button id="benchmark">Benchmark</button>
+            </div>
+            <div class="row">
+              <button id="field">Relightable field ↓</button><button id="ply">3DGS PLY ↓</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="pair">
+              <h2 id="name"></h2>
+              <span id="size" class="mono"></span>
+            </div>
+            <p id="caption" class="summary"></p>
+            <p class="summary" id="bench" role="status"></p>
+          </div>
+        </div>
+        <aside>
+          <div class="panel">
+            <h3>Projection</h3>
+            <div class="pair read">
+              <label for="mode">View</label
+              ><select id="mode">
+                <option value="0">Illuminated</option>
+                <option value="1">Column weight</option>
+                <option value="2">Splat outlines</option>
+              </select>
+            </div>
+            <div id="look"></div>
+            <div id="light">
+              <hr />
+              <h3>Internal light</h3>
+              <label class="pair read" id="sourceLabel"
+                >Illuminate with<select id="solo">
+                  <option value="0">All stars</option>
+                  <option value="1">Star 1 · amber</option>
+                  <option value="2">Star 2 · blue</option>
+                  <option value="3">Star 3 · white</option>
+                  <option value="4">Star 4 · red</option>
+                </select></label
+              >
+              <div id="powerControls"></div>
+              <p class="summary" id="lightInfo"></p>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Structure</h3>
+            <div id="shape"></div>
+            <div class="pair read">
+              <label for="budget">Detail</label
+              ><select id="budget">
+                <option value="2000">2,000</option>
+                <option value="8000" selected>8,000</option>
+                <option value="24000">24,000</option>
+                <option value="64000">64,000</option>
+              </select>
+            </div>
+            <p class="summary" id="material"></p>
+          </div>
+          <div class="panel">
+            <h3>Export</h3>
+            <p class="summary">
+              The field stores unlit 3D Gaussians, light sources and attenuation. PLY bakes the current
+              lighting into color. Save study keeps the compact recipe.
+            </p>
+          </div>
+        </aside>
+      </div>
+      <div class="panel read">
+        <div class="pair">
+          <h2>Scale atlas</h2>
+          <small>Each example fits its own frame</small>
+        </div>
+        <div class="read" id="shelf"></div>
+      </div>
+    </main>
+    <dialog id="notes">
+      <form method="dialog"><button>Close</button></form>
+      <h2>Cosmos field notes</h2>
+      <h3>Structure by scale</h3>
+      <p>
+        Start with a
+        <a
+          href="https://science.nasa.gov/universe/stars/star-clusters-inside-the-universes-stellar-collections/"
+          >cluster of stars</a
+        >
+        and work up to a <a href="https://science.nasa.gov/universe/galaxies/">cluster of galaxies</a>. A
+        parsec is about 3.26 light-years. A kiloparsec is a thousand parsecs, and a megaparsec a million. Disk
+        arms highlight young populations. Elliptical systems use a smooth spheroidal distribution. Interacting
+        tails are illustrative.
+      </p>
+      <p>
+        The
+        <a
+          href="https://www.esa.int/articles/about-us/directorates/science/planck/the-cosmic-microwave-background-and-the-distribution-of-matter-in-the-universe"
+          >cosmic web</a
+        >
+        developed from small initial density fluctuations through gravitational growth. This geometric
+        analogue uses
+        <a href="https://iopscience.iop.org/article/10.1088/0004-637X/723/1/364">Voronoi foam</a>. Points
+        project toward the planes between nearby void centers, the filaments at their intersections, and the
+        nodes where filaments meet. Lower the slice thickness to expose the cells. Superclusters need not be
+        gravitationally bound.
+      </p>
+      <p>
+        This atlas describes shapes at one time. It does not compute gravity, cosmic expansion, redshift or
+        the evolution of a particular galaxy.
+      </p>
+      <h3>Gaussian representation</h3>
+      <p>
+        Each element has a 3D center, full covariance, integrated weight and intrinsic color. The GPU projects
+        the covariance and integrates along an orthographic line of sight. Elongated kernels follow local
+        directions. Column weight ignores lights. Outlines show the two-sigma ellipses. A small pixel filter
+        preserves unresolved splats.
+      </p>
+      <p>
+        Brightness is relative. These examples use additive projections and illustrative palettes. Scales are
+        chosen fields of view, and particles represent populations. The graphics do not measure masses,
+        population counts or absolute luminosities. The detail budget changes the sample count. The field is
+        deterministic for a fixed recipe.
+      </p>
+      <h3>Exporting to a renderer</h3>
+      <p>
+        Save study writes the settings. The larger field JSON keeps emitter positions, softening radii, unit
+        optical depths and an explicit coordinate scale. PLY contains linear degree-zero color, log scales, a
+        scalar-first quaternion and an approximate opacity for each splat. A standard alpha compositor and the
+        additive preview will differ. Open restores a saved study.
+      </p>
+      <p>
+        Projection references include
+        <a href="https://github.com/mkkellogg/GaussianSplats3D">GaussianSplats3D</a> and
+        <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">Kerbl et al.</a> This study
+        generates the field directly. The renderer uses WebGL 2 where available and includes a CPU projection
+        path.
+      </p>
+    </dialog>
+    <script>
+      /* APP */
+    </script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+# Nebulae
+
+[Open the diffuse structure atlas](https://splativerse.github.io/studies/nebulae/dist/nebulae.html). In **Stellar nursery**, isolate a star and move **Obscuration** from zero to five. Change to **Column weight** to recover the same underlying material. Drag to rotate. The wheel zooms and the arrow keys turn the field.
+
+Compare a [debris belt](https://splativerse.github.io/studies/nebulae/dist/nebulae.html#belt), the [Oort cloud](https://splativerse.github.io/studies/nebulae/dist/nebulae.html#oort) and a [supernova remnant](https://splativerse.github.io/studies/nebulae/dist/nebulae.html#remnant). Each example has its own physical scale. The small reference gallery always uses seed 1729.
+
+**Save study** preserves the settings. **Relightable field** includes every unlit covariance, source and extinction term. **3DGS PLY** bakes direct lighting into color. [Field format and rendering](../atlas/) · [Field notes](STUDY.md)
+
+Open `dist/nebulae.html` offline, or run `npm ci`, `npm test` and `npm run build` here.

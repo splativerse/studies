@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Orbis · Planetary evolution</title>
+    <script src="../theme.js"></script>
+    <style>
+      /* STYLE */
+    </style>
+    <link rel="stylesheet" href="../theme.css">
+  </head>
+  <body class="orbis">
+    <nav id="study-nav" aria-label="Planetary studies" data-current="orbis"></nav>
+    <script src="../studies.js"></script>
+    <header>
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="20" cy="20" r="14" />
+          <circle cx="20" cy="20" r="7" />
+          <path d="M2 20H38 M20 2V38" transform="rotate(35 20 20)" />
+          <circle cx="31.5" cy="28" r="3" fill="currentColor" /></svg
+        >Orbis
+      </div>
+      <span class="tag">Planetary evolution</span>
+      <div id="theme" role="group" aria-label="Color theme"></div>
+      <nav>
+        <button id="guide">Field notes</button><button id="open">Open</button
+        ><input id="file" type="file" accept=".json" hidden /><button id="save" class="primary">
+          Save study
+        </button>
+      </nav>
+    </header>
+    <main>
+      <style>
+        #matrix {
+          display: grid;
+          grid-template-columns: 54px repeat(var(--cols), minmax(0, 1fr));
+          gap: 5px;
+          align-items: center;
+          margin: 12px 0;
+        }
+        #matrix small {
+          color: #bfced9;
+          text-align: center;
+          font:
+            12px ui-monospace,
+            monospace;
+        }
+        #matrix button {
+          background: #ffffff05;
+          border: 1px solid #ffffff12;
+          color: #c8d8e6;
+          padding: 4px 2px 7px;
+          font:
+            12px ui-monospace,
+            monospace;
+        }
+        #matrix button[aria-pressed='true'],
+        #matrix button:hover {
+          border-color: #86e5cf;
+          background: #84ead719;
+          color: white;
+        }
+        #matrix canvas {
+          aspect-ratio: 1;
+          display: block;
+          width: 86%;
+          max-width: 115px;
+          margin: 0 auto 3px;
+        }
+        #matrix button span {
+          display: block;
+          font:
+            11px system-ui,
+            sans-serif;
+          color: #a6b6c3;
+        }
+        .matrixTop label {
+          display: flex;
+          gap: 6px;
+          align-items: center;
+          font:
+            12px ui-monospace,
+            monospace;
+          color: #90dbcc;
+        }
+        .matrixTop select {
+          background: #233345;
+          color: #dee8f1;
+          border-color: #405367;
+          max-width: 185px;
+        }
+        #key {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px 15px;
+          font-size: 12px;
+          color: #c3d3df;
+        }
+        #key b {
+          color: #91e4cd;
+        }
+        #age {
+          flex: 1;
+          min-width: 130px;
+          margin: 0;
+        }
+        #ageRead {
+          font-size: 15px;
+          min-width: 82px;
+          text-align: right;
+        }
+        #settings {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+          gap: 0 24px;
+        }
+        #epoch {
+          width: 100%;
+        }
+        #portrait {
+          aspect-ratio: 1;
+          max-width: 210px;
+          cursor: ew-resize;
+          touch-action: pan-y;
+        }
+        #class {
+          font:
+            600 15px ui-monospace,
+            monospace;
+          color: #8de1ce;
+        }
+        #track {
+          cursor: crosshair;
+        }
+        .matrixTop {
+          gap: 10px;
+        }
+        #readout {
+          font:
+            12px ui-monospace,
+            monospace;
+          color: #bdced9;
+        }
+        @media (max-width: 620px) {
+          #matrix {
+            gap: 3px;
+            grid-template-columns: 37px repeat(var(--cols), minmax(0, 1fr));
+          }
+          #matrix button {
+            font-size: 9px;
+            padding: 4px 0;
+          }
+          #matrix small {
+            font-size: 9px;
+          }
+          #matrix button span {
+            display: none;
+          }
+          #matrix canvas {
+            width: 100%;
+          }
+          .matrixTop label {
+            width: 100%;
+          }
+          .matrixTop select {
+            flex: 1;
+            max-width: none;
+            font-size: 12px;
+            padding: 5px;
+          }
+          #readout {
+            display: none;
+          }
+          #age {
+            min-width: 65px;
+          }
+          #ageRead {
+            min-width: 65px;
+          }
+        }
+      </style>
+      <div class="pair">
+        <div>
+          <div class="kicker">Formation atlas</div>
+          <h1>From dust to giants</h1>
+        </div>
+        <div class="row">
+          <label for="seed">Seed</label
+          ><input id="seed" type="number" value="1729" min="0" max="4294967295" /><button id="roll">
+            Shuffle
+          </button>
+        </div>
+      </div>
+      <p class="intro">
+        Follow a population through time. Each column and row changes one condition. Select a world to trace
+        its history.
+        <a href="#vplanet">Follow a mini-Neptune in VPLanet ↓</a>
+      </p>
+      <div class="tabs row" id="experiments"></div>
+      <div class="grid">
+        <div>
+          <div class="panel">
+            <div class="row">
+              <button id="play">▶ Evolve</button><label for="age">Age</label
+              ><input type="range" id="age" min="-2" max="4" step="0.001" /><output id="ageRead"></output>
+            </div>
+            <div id="epoch" class="pair muted"><small>Logarithmic time · 10,000 yr to 10 Gyr</small></div>
+          </div>
+          <div class="space read">
+            <div class="pair matrixTop">
+              <label
+                >→
+                <select id="x" aria-label="Column variable"></select></label
+              ><span id="readout"></span
+              ><label
+                >↓
+                <select id="y" aria-label="Row variable"></select
+              ></label>
+            </div>
+            <div id="matrix"></div>
+            <div id="key"></div>
+            <p class="summary">Equal display sizes · masses in Earth units · illustrative outcomes</p>
+          </div>
+          <details class="settings read" open>
+            <summary>Shared conditions</summary>
+            <div class="pair read">
+              <label><input type="checkbox" id="weak" /> Inherited weak zones</label
+              ><label><input type="checkbox" id="lock" /> Same texture seed</label>
+            </div>
+            <div id="settings"></div>
+            <p class="summary">
+              The grid sets the two axis variables. Change either axis to adjust its former value here.
+            </p>
+          </details>
+        </div>
+        <aside id="inspect">
+          <div class="panel">
+            <div class="space">
+              <div class="pair"><span id="class"></span><small id="location"></small></div>
+              <canvas id="portrait" class="sphere" aria-label="Selected body, drag to rotate"></canvas>
+              <h2 id="family"></h2>
+              <p id="shell"></p>
+            </div>
+            <div class="facts" id="facts"></div>
+            <p id="caption" class="summary"></p>
+            <hr />
+            <h3>Mass through time</h3>
+            <canvas
+              id="track"
+              class="plot"
+              aria-label="Mass history in Earth masses. Select an age to inspect."
+            ></canvas>
+            <p class="summary">
+              Solid mass and total mass on log scales. The dashed line marks disk dispersal.
+            </p>
+          </div>
+          <div class="panel">
+            <h3>Surface history</h3>
+            <p class="summary" id="geo"></p>
+            <button class="read" id="history">Compare inherited weakness</button>
+            <hr />
+            <h3>Class key</h3>
+            <p class="summary" id="explain"></p>
+            <button class="read" id="decode">Read the classification</button>
+          </div>
+        </aside>
+      </div>
+      <section class="panel" style="margin-top: 16px" id="vplanet"></section>
+    </main>
+    <dialog id="notes">
+      <form method="dialog"><button>Close</button></form>
+      <h2>Orbis field notes</h2>
+      <h3>Reading the code</h3>
+      <p>
+        This study adapts
+        <a href="https://arxiv.org/abs/2108.03343">David Russell’s proposed composition classes</a>. R denotes
+        rock, I rock and ice, E gas-rich terrestrial, N rock–ice giant and G gas giant. H/He mass fractions of
+        0.01%, 1% and 50% start E, N and G. Below those bands, a volatile inventory of at least 0.2% of total
+        mass gives I. “Ice” means material delivered as volatiles, whatever its current phase. We extend the
+        labels to small bodies and use inclusive lower bounds.
+      </p>
+      <p>
+        The digits are local to Orbis. Mass bins 0–9 increase at 10⁻¹², 10⁻⁸, 10⁻⁴, 0.01, 0.3, 2, 10, 50 and
+        1,300 Earth masses. Thermal bands T0–T9 run from hot to cold, changing below 1,500, 900, 500, 350,
+        250, 180, 120, 80 and 40 K. T is equilibrium temperature at 0.3 Bond albedo with full redistribution.
+        It excludes greenhouse and internal heating.
+      </p>
+      <h3>How a core becomes a giant</h3>
+      <p>
+        In <a href="https://science.nasa.gov/exoplanets/how-do-planets-form/">core accretion</a>, a growing
+        solid body can capture disk gas. As the envelope radiates energy it contracts, which lets more gas
+        arrive. <a href="https://arxiv.org/abs/1203.6271">Crossover</a> marks equal gas and solid masses. The
+        <a href="https://arxiv.org/abs/1311.0011">core mass needed</a> depends on the disk and cooling
+        conditions.
+      </p>
+      <p>
+        Orbis prescribes solid growth and speeds up capture with core mass and envelope fraction. Cooling time
+        is the modeled time to crossover for a fixed ten-Earth-mass core with ample gas. The disk supplies at
+        most 500 Earth masses per Myr until clearing. Envelope loss removes the selected share over the next
+        500 Myr. This control lets you explore
+        <a href="https://science.nasa.gov/missions/hubble/puffy-planets-lose-atmospheres-become-super-earths/"
+          >atmospheric escape</a
+        >
+        without solving the high-energy radiation field.
+      </p>
+      <p>
+        These are controlled scenarios. They omit migration, collisions,
+        <a href="https://science.nasa.gov/exoplanets/resources/life-and-death/chapter-3/"
+          >direct disk fragmentation</a
+        >, gas chemistry and stellar evolution. The grid samples independent systems. Frequencies in it have
+        no statistical meaning.
+      </p>
+      <h3>Shell behavior</h3>
+      <p>
+        <a href="https://worldbuildingpasta.blogspot.com/2020/01/an-apple-pie-from-scratch-part-vb.html"
+          >Worldbuilding Pasta’s survey</a
+        >
+        inspired the surface experiments. Compare the same conditions with and without inherited weak zones.
+        <a href="https://iopscience.iop.org/article/10.1088/0004-637X/755/2/132"
+          >Models show history dependence</a
+        >, and
+        <a href="https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2019GC008756"
+          >intrusions can promote distributed deformation</a
+        >. A deep envelope hides the solid surface.
+      </p>
+      <p>
+        The lid labels are hypotheses. Controls set stress relative to strength, intrusion share and tidal
+        heat. The conductive scale kΔT/q assumes a uniform conductivity of 3 W/(m·K), with ΔT of 1,200 K for
+        rock and 150 K for ice. Real shells also transport heat through convection and melt. The seeded relief
+        illustrates possible landforms and has no dimensional height scale.
+      </p>
+    </dialog>
+    <script>
+      /* APP */
+    </script>
+  </body>
+</html>

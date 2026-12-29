@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Astra · Stellar atlas</title>
+    <script src="../theme.js"></script>
+    <style>
+      /* STYLE */
+    </style>
+    <link rel="stylesheet" href="../theme.css">
+  </head>
+  <body class="astra">
+    <nav id="study-nav" aria-label="Planetary studies" data-current="astra"></nav>
+    <script src="../studies.js"></script>
+    <header>
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="20" cy="20" r="14" />
+          <circle cx="20" cy="20" r="7" />
+          <path d="M2 20H38 M20 2V38" transform="rotate(35 20 20)" />
+          <circle cx="31.5" cy="28" r="3" fill="currentColor" /></svg
+        >Astra
+      </div>
+      <span class="tag">Stellar atlas</span>
+      <div id="theme" role="group" aria-label="Color theme"></div>
+      <nav>
+        <button id="guide">Field notes</button><button id="open">Open</button
+        ><input id="file" type="file" accept=".json" hidden /><button id="save" class="primary">
+          Save study
+        </button>
+      </nav>
+    </header>
+    <main>
+      <style>
+        #rack {
+          display: grid;
+          grid-template-columns: repeat(7, minmax(0, 1fr));
+          gap: 5px;
+          margin: 12px 0 16px;
+        }
+        #rack button {
+          background: #ffffff06;
+          color: #c5c6dd;
+          border: 1px solid #ffffff0e;
+          font:
+            12px ui-monospace,
+            monospace;
+          padding: 6px 0;
+        }
+        #rack button:hover,
+        #rack button[aria-pressed='true'] {
+          border-color: #afaef1;
+          background: #8588e52d;
+          color: white;
+        }
+        #rack canvas {
+          display: block;
+          width: 76%;
+          max-width: 72px;
+          margin: 1px auto 4px;
+        }
+        #others {
+          gap: 5px;
+          margin: 8px 0;
+        }
+        #others button {
+          font-size: 12px;
+        }
+        #hr {
+          cursor: crosshair;
+        }
+        #star {
+          max-width: 220px;
+        }
+        .space .kicker {
+          color: #c2bdff;
+        }
+        #family {
+          margin-top: 8px;
+        }
+        #type {
+          color: #c8c2e4;
+        }
+        #equal {
+          margin-top: 13px;
+        }
+        #spectral {
+          margin-top: 13px;
+        }
+        @media (max-width: 580px) {
+          #rack {
+            gap: 2px;
+          }
+          #rack button {
+            font-size: 10px;
+          }
+        }
+      </style>
+      <div class="pair">
+        <div>
+          <div class="kicker">Stellar atlas</div>
+          <h1>Light across the sequence</h1>
+        </div>
+        <div class="row">
+          <label for="seed">Seed</label
+          ><input id="seed" type="number" value="1729" min="0" max="4294967295" /><button id="roll">
+            Shuffle
+          </button>
+        </div>
+      </div>
+      <p class="intro">
+        Choose a star and follow its light to an orbit. Hotter stars sit on the left of the diagram.
+        <a href="#vplanet">Follow a mini-Neptune in VPLanet ↓</a>
+      </p>
+      <div id="others" class="row"></div>
+      <div class="grid">
+        <div>
+          <div class="space">
+            <div class="pair">
+              <h3>Hertzsprung–Russell diagram</h3>
+              <small>Luminosity in L☉</small>
+            </div>
+            <canvas
+              id="hr"
+              class="plot"
+              aria-label="Temperature versus luminosity. Choose points here or use the type buttons below."
+            ></canvas>
+            <div class="pair">
+              <h3>Main sequence · V</h3>
+              <small>Equal display sizes</small>
+            </div>
+            <div id="rack"></div>
+            <p class="summary">
+              Each column is a spectral class. Numbers increase toward its cooler end. Each button represents
+              a different stellar type.
+            </p>
+          </div>
+          <div class="panel">
+            <div class="pair">
+              <h3>Blackbody spectrum</h3>
+              <span class="mono" id="peak"></span>
+            </div>
+            <canvas
+              class="plot"
+              id="spectrum"
+              aria-label="Normalized spectral radiance against wavelength"
+            ></canvas>
+            <p class="summary">
+              The shaded band spans 380–750 nm. Both curves are normalized to their own peaks. The dashed
+              curve is the Sun.
+            </p>
+          </div>
+        </div>
+        <aside>
+          <div class="panel">
+            <div class="space">
+              <canvas class="sphere" id="star" aria-label="Procedural stellar disc"></canvas>
+              <h2 id="family"></h2>
+              <p id="type"></p>
+            </div>
+            <div class="facts" id="facts"></div>
+            <h3>Surface illustration</h3>
+            <label class="control"
+              ><output id="spotsRead"></output>Spot coverage index<input
+                id="spots"
+                type="range"
+                min="0"
+                max="100"
+                value="24"
+            /></label>
+            <p class="summary">Shuffle changes surface detail only.</p>
+          </div>
+          <div class="panel">
+            <h3>Light at an orbit</h3>
+            <label class="control"
+              ><output id="au"></output>Orbital distance<input
+                id="distance"
+                type="range"
+                min="-2.5"
+                max="3.5"
+                step="0.001"
+                value="0"
+            /></label>
+            <label class="control"
+              ><output id="reflect"></output>Bond albedo<input
+                id="albedo"
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value="0.3"
+            /></label>
+            <button id="equal">Match Earth’s incident flux</button>
+            <div class="facts" id="orbit"></div>
+            <p id="warning" class="summary"></p>
+          </div>
+        </aside>
+      </div>
+      <section class="panel" style="margin-top: 16px" id="vplanet"></section>
+    </main>
+    <dialog id="notes">
+      <form method="dialog"><button>Close</button></form>
+      <h2>Astra field notes</h2>
+      <h3>Reading the sequence</h3>
+      <p>
+        The <a href="https://science.nasa.gov/exoplanets/stars/">O B A F G K M sequence</a> orders stellar
+        spectra from hot to cool. The Roman numeral gives luminosity class. V is main sequence, III giant and
+        I supergiant. More than one radius and luminosity can occur at a given temperature. The
+        <a href="https://www.chandra.cfa.harvard.edu/edu/formal/variable_stars/bg_info.html">H–R diagram</a>
+        makes the difference visible.
+      </p>
+      <p>
+        Selected main-sequence temperatures, radii and masses come from
+        <a href="https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt"
+          >Eric Mamajek’s dwarf sequence</a
+        >, drawing on Pecaut &amp; Mamajek (2013). Values are type averages. The Sun has its own reference
+        point. The other objects illustrate possible parameters. A brown dwarf is substellar. A white dwarf is
+        a compact stellar remnant.
+      </p>
+      <h3>Energy and appearance</h3>
+      <p>
+        Luminosity scales with radius squared and effective temperature to the fourth power. Flux falls with
+        distance squared. The equilibrium estimate assumes complete heat redistribution and excludes internal
+        heat, atmospheric absorption and greenhouse warming. Matching incident power alone cannot ensure
+        similar climates.
+      </p>
+      <p>
+        Planck’s law gives the continuum per unit wavelength. The peak follows Wien’s law. The disc samples
+        three wavelengths against a solar white point with procedural granulation, dark spots and limb
+        darkening. These are illustrative colors. The model omits spectral lines, metallicity, flares and
+        stellar evolution. The seed controls the texture.
+      </p>
+    </dialog>
+    <script>
+      /* APP */
+    </script>
+  </body>
+</html>

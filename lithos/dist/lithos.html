@@ -836,9 +836,29 @@ a {
       description: 'Track individual calls and hear which frequencies reach a distant listener.',
       paper: 'light-dark(#f1d8d1, #513039)', ink: 'light-dark(#923f4b, #ffc8b6)',
     },
+    {
+      id: 'orbis', title: 'Orbis', field: 'Planetary evolution',
+      description: 'Follow a population from small clumps to giant planets and compare the histories of their shells.',
+      paper: 'light-dark(#c6dfd9, #1d4243)', ink: 'light-dark(#144d47, #acf2db)',
+    },
+    {
+      id: 'astra', title: 'Astra', field: 'Stars',
+      description: 'Compare stellar spectra, luminosities and the energy reaching a planet’s orbit.',
+      paper: 'light-dark(#d5ddf2, #2c3254)', ink: 'light-dark(#414785, #c8ceff)',
+    },
+    {
+      id: 'nebulae', title: 'Nebulae', field: 'Diffuse structures',
+      description: 'Turn a ring edge-on or follow the light from embedded stars through a stellar nursery.',
+      paper: 'light-dark(#f4dbcd, #492b36)', ink: 'light-dark(#7d3727, #ffd9c1)',
+    },
+    {
+      id: 'cosmos', title: 'Cosmos', field: 'Large-scale structure',
+      description: 'Trace spiral arms, galaxy clusters and the filaments surrounding cosmic voids.',
+      paper: 'light-dark(#d2e1ec, #222e46)', ink: 'light-dark(#254875, #bcdfff)',
+    },
   ]
   const path = id => id + '/dist/' + id + '.html'
-  const href = id => path(id) + '?v=4'
+  const href = id => path(id) + '?v=6'
   const number = n => String(n).padStart(2, '0')
   const catalog = document.getElementById('catalog')
   if (catalog) {
