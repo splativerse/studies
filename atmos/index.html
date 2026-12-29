@@ -4,13 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atmos · Cloud physics</title>
+<script src="../theme.js"></script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../theme.css">
 </head>
 <body>
 <header>
-<svg viewBox="0 0 44 44" width="43" height="43" fill="none" stroke="#096c9e" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 19q0-6 7-6Q20-1 31 12Q40 11 41 20M2 24Q12 24 18 21T37 18M5 31Q15 31 21 28T41 25M11 37Q18 37 24 34T35 32"/></svg>
+<svg viewBox="0 0 44 44" width="43" height="43" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 19q0-6 7-6Q20-1 31 12Q40 11 41 20M2 24Q12 24 18 21T37 18M5 31Q15 31 21 28T41 25M11 37Q18 37 24 34T35 32"/></svg>
 <strong>Atmos</strong><span>Cloud physics</span>
-<div class="switch" id="tabs"><button id="singleTab" aria-pressed="true">Cloud atlas</button><button id="groupTab" aria-pressed="false">Systems</button></div><nav>
+<div class="switch" id="tabs"><button id="singleTab" aria-pressed="true">Cloud atlas</button><button id="groupTab" aria-pressed="false">Systems</button></div>
+<div id="theme" role="group" aria-label="Color theme"></div>
+<nav>
 <button id="guide">Field notes</button>
 <button id="open">Open</button>
 <input type="file" id="file" accept=".json" hidden>

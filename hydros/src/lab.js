@@ -114,7 +114,7 @@ function plot(node, series, index) {
     }
   }
   if (index != null) {
-    ctx.fillStyle = '#193c46'
+    ctx.fillStyle = document.documentElement.style.colorScheme === 'dark' ? '#d6eaed' : '#193c46'
     ctx.fillRect((index * w) / 95, 0, 2, h)
   }
 }
@@ -129,12 +129,13 @@ export function display(f) {
     row = col[at]
   const local = bands[3].cells[at]
   $('probeRead').value = num((at + 0.5) * m.dx) + ' m  /  ' + num(row.depth) + ' m deep'
+  const dark = document.documentElement.style.colorScheme === 'dark'
   plot(
     $('fetchPlot'),
     [
-      [col.map((r) => r.power), '#047376', true],
-      [col.map((r) => r.hs), '#5266a0'],
-      [col.map((r) => r.break), '#ce632d', true],
+      [col.map((r) => r.power), dark ? '#6ae0d8' : '#047376', true],
+      [col.map((r) => r.hs), dark ? '#acbfff' : '#5266a0'],
+      [col.map((r) => r.break), dark ? '#ffab76' : '#ce632d', true],
     ],
     at,
   )

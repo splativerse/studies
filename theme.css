@@ -1,0 +1,63 @@
+:root {
+  color-scheme: light dark;
+}
+#theme {
+  display: flex;
+  flex: none;
+  min-width: 102px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: light-dark(#00000006, #00000030);
+}
+#theme button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 30px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+}
+#theme svg {
+  width: 17px;
+  height: 17px;
+}
+#theme button:hover {
+  background: light-dark(#00000009, #ffffff14);
+  color: inherit;
+}
+#theme button[aria-pressed='true'] {
+  background: light-dark(white, #ffffff30);
+  box-shadow: 0 1px 3px #0002;
+  color: inherit;
+}
+#theme button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+#theme + nav {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    row-gap: 9px;
+  }
+  #theme button {
+    width: 36px;
+    height: 34px;
+  }
+  #theme + nav {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}

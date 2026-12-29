@@ -4,15 +4,78 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plantae · Growth atlas</title>
+<script>// Run in the head so the first paint uses the saved choice.
+;(() => {
+  const key = 'splativerse.studies.theme'
+  const system = matchMedia('(prefers-color-scheme: dark)')
+  const root = document.documentElement
+  let preference = 'system'
+
+  function apply() {
+    const scheme = preference === 'system' ? (system.matches ? 'dark' : 'light') : preference
+    if (root.style.colorScheme !== scheme) {
+      root.style.colorScheme = scheme
+      window.dispatchEvent(new Event('themechange'))
+    }
+    for (const button of document.querySelectorAll('#theme button'))
+      button.setAttribute('aria-pressed', String(button.value === preference))
+  }
+
+  function restore() {
+    try {
+      const saved = localStorage.getItem(key)
+      preference = saved === 'light' || saved === 'dark' ? saved : 'system'
+    } catch {
+      // Storage may be disabled, especially for a standalone file.
+    }
+    apply()
+  }
+
+  restore()
+  system.addEventListener('change', apply)
+  window.addEventListener('storage', (event) => {
+    if (event.key === key || event.key === null) restore()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) restore()
+  })
+  document.addEventListener('DOMContentLoaded', () => {
+    const group = document.getElementById('theme')
+    for (const [value, label, icon] of [
+      ['system', 'Follow system', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>'],
+      ['light', 'Light mode', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'],
+      ['dark', 'Dark mode', '<path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>'],
+    ]) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.value = value
+      button.title = label
+      button.setAttribute('aria-label', label)
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">' + icon + '</svg>'
+      button.onclick = () => {
+        preference = value
+        try {
+          localStorage.setItem(key, value)
+        } catch {
+          // Still apply the choice for this page.
+        }
+        apply()
+      }
+      group.append(button)
+    }
+    apply()
+  })
+})()
+</script>
 <style>* {
   box-sizing: border-box;
 }
 :root {
-  --paper: #f9f9f4;
-  --line: #d9ddd2;
-  --ink: #1c382e;
-  --muted: #647268;
-  --active: #215742;
+  --paper: light-dark(#f9f9f4, #111b18);
+  --line: light-dark(#d9ddd2, #34463e);
+  --ink: light-dark(#1c382e, #e1eee5);
+  --muted: light-dark(#647268, #aabeb1);
+  --active: light-dark(#215742, #93d9b3);
   --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
   --serif: Georgia, 'Times New Roman', serif;
 }
@@ -36,7 +99,7 @@ select,
 input[type='number'] {
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fffefa;
+  background: light-dark(#fffefa, #202f29);
   padding: 0 11px;
   height: 36px;
   min-width: 0;
@@ -71,8 +134,8 @@ button {
 }
 button:hover,
 select:hover {
-  background-color: #e9eee5;
-  border-color: #aabcb0;
+  background-color: light-dark(#e9eee5, #2b4036);
+  border-color: light-dark(#aabcb0, #61856f);
 }
 button:active {
   transform: translateY(1px);
@@ -83,11 +146,11 @@ i svg {
 }
 button.primary {
   background: var(--active);
-  color: #fff;
+  color: light-dark(#fff, #10281a);
   border-color: var(--active);
 }
 button.primary:hover {
-  background: #103b2c;
+  background: light-dark(#103b2c, #b5edcb);
 }
 header {
   height: 70px;
@@ -99,7 +162,7 @@ header strong {
   letter-spacing: -1.5px;
 }
 .subtitle {
-  border-left: 1px solid #ccd4cc;
+  border-left: 1px solid light-dark(#ccd4cc, #34463e);
   padding: 2px 0 2px 18px;
   margin-left: 12px;
   color: var(--muted);
@@ -118,14 +181,14 @@ nav,
 }
 #theory:hover,
 .close:hover {
-  background: #e5ebe1;
+  background: light-dark(#e5ebe1, #2b4036);
 }
 .workspace {
   display: grid;
   grid-template-columns: 268px minmax(0, 1fr);
 }
 aside {
-  background: #f0f2eb;
+  background: light-dark(#f0f2eb, #17231f);
   border-right: 1px solid var(--line);
   height: calc(100dvh - 70px);
   overflow: auto;
@@ -155,11 +218,7 @@ aside select,
 }
 select {
   font-size: 13px;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23365543' stroke-width='1.5'/%3E%3C/svg%3E");
-  background-position: right 9px center;
-  background-repeat: no-repeat;
-  padding-right: 29px;
+  padding-right: 6px;
 }
 #study {
   font-size: 15px;
@@ -174,11 +233,11 @@ select {
   font-family: var(--mono);
 }
 #inspect {
-  background: #e1eadf;
-  border: 1px solid #cbd9cc;
+  background: light-dark(#e1eadf, #254536);
+  border: 1px solid light-dark(#cbd9cc, #416650);
 }
 #inspect:hover {
-  background: #d2e2d0;
+  background: light-dark(#d2e2d0, #315b45);
 }
 #axes {
   display: grid;
@@ -188,19 +247,19 @@ select {
   font: 600 12px var(--mono);
   display: inline-grid;
   place-items: center;
-  background: #e1e8db;
-  color: #325337;
+  background: light-dark(#e1e8db, #2f4e39);
+  color: light-dark(#325337, #b8e7bd);
   min-width: 24px;
   height: 24px;
   border-radius: 4px;
 }
 .b1 {
-  background: #f2e4cd;
-  color: #87571b;
+  background: light-dark(#f2e4cd, #503820);
+  color: light-dark(#87571b, #ffcf91);
 }
 .b2 {
-  background: #e1e6ed;
-  color: #375572;
+  background: light-dark(#e1e6ed, #283e58);
+  color: light-dark(#375572, #b3d9ff);
 }
 summary {
   display: flex;
@@ -232,7 +291,7 @@ input[type='range'] {
   width: 100%;
   height: 13px;
   margin: 7px 0;
-  accent-color: #316447;
+  accent-color: light-dark(#316447, #93d9b3);
 }
 main {
   padding: 22px 3vw 12px;
@@ -270,7 +329,7 @@ h2 {
   border-radius: 6px;
   gap: 0;
   padding: 2px;
-  background: #edefe9;
+  background: light-dark(#edefe9, #101a16);
 }
 .toggle button {
   border: 0;
@@ -281,7 +340,7 @@ h2 {
   color: var(--muted);
 }
 .toggle button[aria-pressed='true'] {
-  background: white;
+  background: light-dark(white, #344b40);
   color: var(--ink);
   box-shadow: 0 1px 3px #0002;
   border-radius: 4px;
@@ -301,8 +360,8 @@ h2 {
   display: grid;
   grid-template-columns: repeat(var(--n), 1fr);
   gap: 1px;
-  background: #e2e5db;
-  border: 1px solid #d8ded3;
+  background: light-dark(#e2e5db, #37473f);
+  border: 1px solid light-dark(#d8ded3, #37473f);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -312,13 +371,13 @@ h2 {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  background: #edf0e8;
+  background: light-dark(#edf0e8, #1a2722);
   padding: 8px 12px;
-  color: #385547;
+  color: light-dark(#385547, #d1e5d8);
   letter-spacing: 0.6px;
 }
 .slice-title small {
-  color: #68796f;
+  color: light-dark(#68796f, #adc3b6);
   font: 11px var(--mono);
   letter-spacing: 1px;
 }
@@ -327,13 +386,13 @@ h2 {
   border: 0;
   border-radius: 0;
   height: var(--height);
-  background: #fffefa;
+  background: light-dark(#fffefa, #202f29);
   padding: 0;
 }
 .tile:hover,
 .tile:focus-visible {
-  background-color: #f0f5ea;
-  box-shadow: inset 0 0 0 2px #4b775d;
+  background-color: light-dark(#f0f5ea, #33493c);
+  box-shadow: inset 0 0 0 2px light-dark(#4b775d, #9ad5ac);
 }
 .tile canvas {
   width: 100%;
@@ -346,7 +405,7 @@ h2 {
   top: 5px;
   left: 7px;
   font: 10px var(--mono);
-  color: #849286;
+  color: light-dark(#849286, #a3b6aa);
 }
 .tile:hover:before {
   color: var(--active);
@@ -388,7 +447,7 @@ dialog::backdrop {
 }
 #stage {
   position: relative;
-  background: #f5f5eb;
+  background: light-dark(#f5f5eb, #24352d);
   min-width: 0;
   min-height: 0;
 }
@@ -433,7 +492,7 @@ h2 {
 }
 #metrics,
 #response {
-  background: #ecf0e7;
+  background: light-dark(#ecf0e7, #1d3026);
   border-radius: 7px;
   padding: 12px;
   margin-bottom: 12px;
@@ -453,7 +512,7 @@ h2 {
 }
 #params .row {
   padding: 4px 0;
-  border-bottom: 1px solid #e8ebe3;
+  border-bottom: 1px solid light-dark(#e8ebe3, #34463e);
 }
 #params .row span + span {
   font: 12px var(--mono);
@@ -652,6 +711,70 @@ a {
   width: 100%;
 }
 </style>
+<style>:root {
+  color-scheme: light dark;
+}
+#theme {
+  display: flex;
+  flex: none;
+  min-width: 102px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: light-dark(#00000006, #00000030);
+}
+#theme button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 30px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+}
+#theme svg {
+  width: 17px;
+  height: 17px;
+}
+#theme button:hover {
+  background: light-dark(#00000009, #ffffff14);
+  color: inherit;
+}
+#theme button[aria-pressed='true'] {
+  background: light-dark(white, #ffffff30);
+  box-shadow: 0 1px 3px #0002;
+  color: inherit;
+}
+#theme button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+#theme + nav {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    row-gap: 9px;
+  }
+  #theme button {
+    width: 36px;
+    height: 34px;
+  }
+  #theme + nav {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
+</style>
 </head>
 <body>
 <header>
@@ -660,6 +783,7 @@ a {
     <g fill="currentColor" stroke="none"><path d="M20 15Q13 8 21 1Q27 10 20 15M25 20Q25 8 37 7Q36 17 25 20M16 17Q5 16 5 5Q14 6 16 17M15 27Q4 28 2 16Q13 17 15 27M20 34Q24 22 36 22Q34 32 20 34"/></g>
   </svg>
   <strong>Plantae</strong><span class="subtitle">Morphology lab</span>
+  <div id="theme" role="group" aria-label="Color theme"></div>
   <nav>
     <button id="theory"><i data-icon="book"></i>Field notes</button>
     <button id="load"><i data-icon="folder"></i>Open</button>

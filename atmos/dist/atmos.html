@@ -4,15 +4,81 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atmos · Cloud physics</title>
+<script>// Run in the head so the first paint uses the saved choice.
+;(() => {
+  const key = 'splativerse.studies.theme'
+  const system = matchMedia('(prefers-color-scheme: dark)')
+  const root = document.documentElement
+  let preference = 'system'
+
+  function apply() {
+    const scheme = preference === 'system' ? (system.matches ? 'dark' : 'light') : preference
+    if (root.style.colorScheme !== scheme) {
+      root.style.colorScheme = scheme
+      window.dispatchEvent(new Event('themechange'))
+    }
+    for (const button of document.querySelectorAll('#theme button'))
+      button.setAttribute('aria-pressed', String(button.value === preference))
+  }
+
+  function restore() {
+    try {
+      const saved = localStorage.getItem(key)
+      preference = saved === 'light' || saved === 'dark' ? saved : 'system'
+    } catch {
+      // Storage may be disabled, especially for a standalone file.
+    }
+    apply()
+  }
+
+  restore()
+  system.addEventListener('change', apply)
+  window.addEventListener('storage', (event) => {
+    if (event.key === key || event.key === null) restore()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) restore()
+  })
+  document.addEventListener('DOMContentLoaded', () => {
+    const group = document.getElementById('theme')
+    for (const [value, label, icon] of [
+      ['system', 'Follow system', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>'],
+      ['light', 'Light mode', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'],
+      ['dark', 'Dark mode', '<path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>'],
+    ]) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.value = value
+      button.title = label
+      button.setAttribute('aria-label', label)
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">' + icon + '</svg>'
+      button.onclick = () => {
+        preference = value
+        try {
+          localStorage.setItem(key, value)
+        } catch {
+          // Still apply the choice for this page.
+        }
+        apply()
+      }
+      group.append(button)
+    }
+    apply()
+  })
+})()
+</script>
 <style>* {
   box-sizing: border-box;
 }
 :root {
-  --paper: #f6f8f9;
-  --ink: #122d43;
-  --line: #d2dee6;
-  --muted: #526a7a;
-  --accent: #00699e;
+  --paper: light-dark(#f6f8f9, #101a24);
+  --ink: light-dark(#122d43, #e1effc);
+  --line: light-dark(#d2dee6, #324758);
+  --muted: light-dark(#526a7a, #adc4d6);
+  --parcel: light-dark(#09699e, #83d4ff);
+  --ambient: light-dark(#b25227, #ffb78d);
+  --band: light-dark(#cbe5f5, #26455b);
+  --accent: light-dark(#00699e, #82ceff);
   --mono: 'IBM Plex Mono', Consolas, monospace;
   --serif: Georgia, 'Times New Roman', serif;
 }
@@ -49,7 +115,7 @@ header strong {
 header span {
   margin-left: 12px;
   padding-left: 18px;
-  border-left: 1px solid #bdccd6;
+  border-left: 1px solid light-dark(#bdccd6, #324758);
   color: var(--muted);
 }
 nav,
@@ -63,13 +129,13 @@ select,
 input[type='number'] {
   color: inherit;
   height: 36px;
-  background: #ffffff;
+  background: light-dark(#ffffff, #203343);
   padding: 0 12px;
   font:
     500 13px 'IBM Plex Sans',
     Arial,
     sans-serif;
-  border: 1px solid #c2d0db;
+  border: 1px solid light-dark(#c2d0db, #3c5367);
   border-radius: 6px;
   min-width: 0;
 }
@@ -87,16 +153,16 @@ button {
 }
 button:hover,
 select:hover {
-  background-color: #e5f0f5;
-  border-color: #699ec3;
+  background-color: light-dark(#e5f0f5, #2c4760);
+  border-color: light-dark(#699ec3, #70abd4);
 }
 button.primary {
-  color: white;
+  color: light-dark(white, var(--paper));
   background: var(--ink);
   border-color: var(--ink);
 }
 button.primary:hover {
-  background: #164c6d;
+  background: light-dark(#164c6d, #afe0ff);
 }
 button:disabled {
   opacity: 0.55;
@@ -111,14 +177,10 @@ button:disabled {
 }
 .close:hover,
 #guide:hover {
-  background: #e5f0f5;
+  background: light-dark(#e5f0f5, #2c4760);
 }
 select {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23645647' stroke-width='1.5'/%3E%3C/svg%3E");
-  background-position: right 9px center;
-  background-repeat: no-repeat;
-  padding-right: 28px;
+  padding-right: 6px;
 }
 .desk {
   display: grid;
@@ -135,7 +197,7 @@ section {
   scrollbar-width: thin;
 }
 aside {
-  background: #eaf0f4;
+  background: light-dark(#eaf0f4, #152534);
   border-right: 1px solid var(--line);
 }
 .block,
@@ -170,12 +232,12 @@ aside select,
   font-size: 14px;
 }
 #inspect {
-  background: #d5eafa;
-  border-color: #9fc7e5;
-  color: #00568a;
+  background: light-dark(#d5eafa, #1d415c);
+  border-color: light-dark(#9fc7e5, #395f7e);
+  color: light-dark(#00568a, #b2dfff);
 }
 #inspect:hover {
-  background: #c3e3fa;
+  background: light-dark(#c3e3fa, #295573);
 }
 #axes {
   display: grid;
@@ -183,8 +245,8 @@ aside select,
 }
 .badge {
   font: 600 12px var(--mono);
-  background: #cce6fc;
-  color: #065689;
+  background: light-dark(#cce6fc, #264964);
+  color: light-dark(#065689, #9cd6ff);
   display: grid;
   place-items: center;
   min-width: 24px;
@@ -192,12 +254,12 @@ aside select,
   border-radius: 4px;
 }
 .b1 {
-  background: #ccece8;
-  color: #155e5a;
+  background: light-dark(#ccece8, #194943);
+  color: light-dark(#155e5a, #a5ece0);
 }
 .b2 {
-  background: #e3dbf9;
-  color: #54458c;
+  background: light-dark(#e3dbf9, #3e365c);
+  color: light-dark(#54458c, #d5c5ff);
 }
 .subtle {
   color: var(--muted);
@@ -227,7 +289,7 @@ details select {
 }
 output {
   float: right;
-  color: #065689;
+  color: light-dark(#065689, #9cd6ff);
   font: 12px/19px var(--mono);
 }
 input[type='range'] {
@@ -274,7 +336,7 @@ h2 {
   gap: 0;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #e3ebf1;
+  background: light-dark(#e3ebf1, #0d1821);
 }
 .switch button {
   background: transparent;
@@ -285,7 +347,7 @@ h2 {
   font-size: 12px;
 }
 .switch button[aria-pressed='true'] {
-  background: #ffffff;
+  background: light-dark(#ffffff, #203343);
   border-radius: 4px;
   color: var(--ink);
   box-shadow: 0 1px 3px #30261722;
@@ -304,12 +366,12 @@ h2 {
   gap: 1px;
   border-radius: 8px;
   overflow: hidden;
-  background: #f6f8f9;
-  border: 1px solid #c2d0db;
+  background: light-dark(#f6f8f9, #101a24);
+  border: 1px solid light-dark(#c2d0db, #3c5367);
 }
 .panel h3,
 .column {
-  background: #e6edf3;
+  background: light-dark(#e6edf3, #1b2c3c);
   font-size: 12px;
   line-height: 1.15;
   margin: 0;
@@ -377,7 +439,7 @@ h2 {
   margin: 14px 0 18px;
 }
 #stats div {
-  background: #e4eef4;
+  background: light-dark(#e4eef4, #1a2e40);
   border-radius: 5px;
   padding: 11px 3px;
   text-align: center;
@@ -408,7 +470,7 @@ h2 {
   margin-top: 8px;
 }
 #description {
-  color: #435b71;
+  color: light-dark(#435b71, #b0cadf);
   font-size: 13px;
 }
 section details {
@@ -438,8 +500,7 @@ a {
   details {
     padding: 13px;
   }
-  #count,
-  header span {
+  #count {
     display: none;
   }
   .caption,
@@ -795,7 +856,7 @@ section .line label {
     display: none;
   }
 }
-@media (max-width: 810px) {
+@media (max-width: 900px) {
   header {
     flex-wrap: wrap;
     height: auto;
@@ -912,7 +973,7 @@ section .line label {
   margin-top: 14px;
 }
 #gasError {
-  color: #98300c;
+  color: light-dark(#98300c, #ffac88);
 }
 .gasTools select:first-child {
   flex: 1;
@@ -932,7 +993,7 @@ section .line label {
 #bodyTools {
   margin: 0 0 16px;
   padding: 8px 12px;
-  background: #e4eff5;
+  background: light-dark(#e4eff5, #1a2e40);
   border-radius: 7px;
 }
 #bodyTools .line {
@@ -955,8 +1016,8 @@ section .line label {
 .precip {
   margin: 12px 0;
   padding: 12px;
-  background: #edf5f7;
-  border: 1px solid #cbdfe7;
+  background: light-dark(#edf5f7, #192f3d);
+  border: 1px solid light-dark(#cbdfe7, #33546a);
   border-radius: 8px;
 }
 .precip canvas {
@@ -972,13 +1033,85 @@ section .line label {
 .precip .cap {
   margin-bottom: 7px;
 }
+
+@media (max-width: 1060px) {
+  header span {
+    display: none;
+  }
+}
+</style>
+<style>:root {
+  color-scheme: light dark;
+}
+#theme {
+  display: flex;
+  flex: none;
+  min-width: 102px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: light-dark(#00000006, #00000030);
+}
+#theme button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 30px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+}
+#theme svg {
+  width: 17px;
+  height: 17px;
+}
+#theme button:hover {
+  background: light-dark(#00000009, #ffffff14);
+  color: inherit;
+}
+#theme button[aria-pressed='true'] {
+  background: light-dark(white, #ffffff30);
+  box-shadow: 0 1px 3px #0002;
+  color: inherit;
+}
+#theme button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+#theme + nav {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    row-gap: 9px;
+  }
+  #theme button {
+    width: 36px;
+    height: 34px;
+  }
+  #theme + nav {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
 </style>
 </head>
 <body>
 <header>
-<svg viewBox="0 0 44 44" width="43" height="43" fill="none" stroke="#096c9e" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 19q0-6 7-6Q20-1 31 12Q40 11 41 20M2 24Q12 24 18 21T37 18M5 31Q15 31 21 28T41 25M11 37Q18 37 24 34T35 32"/></svg>
+<svg viewBox="0 0 44 44" width="43" height="43" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 19q0-6 7-6Q20-1 31 12Q40 11 41 20M2 24Q12 24 18 21T37 18M5 31Q15 31 21 28T41 25M11 37Q18 37 24 34T35 32"/></svg>
 <strong>Atmos</strong><span>Cloud physics</span>
-<div class="switch" id="tabs"><button id="singleTab" aria-pressed="true">Cloud atlas</button><button id="groupTab" aria-pressed="false">Systems</button></div><nav>
+<div class="switch" id="tabs"><button id="singleTab" aria-pressed="true">Cloud atlas</button><button id="groupTab" aria-pressed="false">Systems</button></div>
+<div id="theme" role="group" aria-label="Color theme"></div>
+<nav>
 <button id="guide">Field notes</button>
 <button id="open">Open</button>
 <input type="file" id="file" accept=".json" hidden>
@@ -1123,7 +1256,7 @@ section .line label {
 `)+`
 `),"extinction.f32":$e(t.sigma),...e.cells?{"blocks.u16":$e(e.cells)}:{},"gaussians.f32":$e(e.rows)};e.sizes&&(u["sizes.u16"]=$e(e.sizes));let s=re(t,e),f=wt(t),m=wt(s),c=[];for(let p=0;p<12;p++){await n(p,12);let h=ke(t,p*Math.PI/6,[.08,.35,-.22][p%3]),d=zt(t,f,h,o),g=zt(s,m,h,o),M=String(p).padStart(2,"0")+".png",x="reference/"+M,l="gaussian/"+M;c.push({file_path:x,comparison:l,transform_matrix:h.matrix,camera_angle_x:h.fov,alpha_mae:Ce(d,g)}),u[x]=ko(d,o),u[l]=ko(g,o)}return u["manifest.json"]=Sn({...dr(t,e),diagnostics:i,atmosphere:te(t.params),inventory:{reference:oe(t),reconstructed:oe(s)},fit:e.block<0?"Free 3D Gaussian mixture with overlapping responsibilities":e.sizes?"Adaptive. Block 0 uses sizes.u16 xyz dimensions per block with blocks.u16 minimum indices.":"Uniform",transmission_mae:Ke(t,f,m),images:"Straight-alpha sRGB PNG. Centered pinhole, square pixels. OpenGL camera-to-world rows, local -Z forward, +Y up, angles in radians. Light from (-cos(sun), sin(sun), 0) with sun in degrees. Gaussian mixture resampled on grid before rendering.",width:o,height:o,frames:c}),Xe(u,{level:4,mtime:new Date(2e3,0,1)})}function gr(t,e){let n=p=>new TextEncoder().encode(p),o=p=>n(JSON.stringify(p,null,2)),{parts:r,recipe:i,cells:a,evolution:u}=t,s=e.site!=null||i.type===0?Ge(t,e.site??0):null,f={};if(s){let p=We(s,e);f["precipitation.json"]=o(we(s).event),f["extinction.f32"]=new Uint8Array(s.sigma.buffer),f["cell.json"]=o({site:s.site,n:s.n,origin:s.origin,step:s.step,heading:s.heading,layout:"Reference extinction in inverse metres, x + n*(y + n*z), centers at origin + step*(index+.5), metres Y up.",profile:e.profile??"reference",hardness:e.hardness,bodies:p.fitted??s.bodies,bands:p.bands,gain:p.gain,fit:"Body coordinates and radii in metres. Add signed weighted kernels, clamp extinction at zero, then apply gain (default 1). See BODIES.md."}),p!==s&&(f["approximation.f32"]=new Uint8Array(p.sigma.buffer))}let m=new Float32Array(r.length*10);r.forEach(({x:p,y:h,z:d,a:g,b:M,c:x,mass:l},v)=>m.set([p*1e3,h*1e3,d*1e3,g*g*1e6,0,0,M*M*1e6,0,x*x*1e6,l],v*10));let c=ne(i,e.x,e.z);return Xe({"recipe.json":o(i),...f,...m.length?{"gaussians.f32":new Uint8Array(m.buffer)}:{},"cells.json":o(a),"exchange.json":o(u),"sounding.json":o(c),"manifest.json":o({split:jn(i.seed),atmosphere:te(i.params,i.layers),spanKm:t.span,view:e,count:r.length,format:"Float32 LE x,y,z metres, Cxx,Cxy,Cxz,Cyy,Cyz,Czz m\xB2, integrated extinction m\xB2. Y up, X east, Z south.",units:"View, cells and sites use km and hPa. first and count index contiguous Gaussian rows. Vapor and liquid in kg/kg dry air. Temperature offsets in K. Sounding density kg/m\xB3, vertical gradient hPa/km."})},{level:4,mtime:new Date(2e3,0,1)})}var L=t=>document.getElementById(t),ht=(t,e=1)=>t.toFixed(e);function Ao(t,e){L(t).replaceChildren();for(let[n,o]of e){let r=document.createElement("div");r.className="values";for(let i of[n,o]){let a=document.createElement("span");a.textContent=i,r.append(a)}L(t).append(r)}}function Fo(t,e,n){let o=3,r={...yo},i,a=0,u,s={x:0,z:0,cx:0,cz:0,span:600,level:2,plane:!1,tilt:0,nodes:!1,contours:!0},f=()=>({tool:"Atmos systems",version:1,type:o,layers:{...r},params:{...t().base},seed:t().seed,minutes:+L("minutes").value,coupled:L("coupled").checked});function m(){L("systemType").value=o,L("systemFields").replaceChildren();for(let[l,v]of[["Wind & terrain",["wind","relief"]],["Layers & pressure",["mixed","aloft","trop","gradient","low"]]]){let y=document.createElement("details");y.open=!0;let z=document.createElement("summary");z.textContent=l,y.append(z);for(let k of v){let[C,w,b,F,A]=Cn[k],q=document.createElement("label"),I=document.createElement("output"),O=document.createElement("input");Object.assign(O,{type:"range",min:b,max:F,step:A,value:r[k]}),O.oninput=()=>{r[k]=+O.value,I.value=O.value+" "+w},O.oninput(),O.onchange=n,q.append(C,I,O),y.append(q)}L("systemFields").append(y)}}function c(){s.site=o===0?0:null,s.profile="reference",L("bodyProfile").value="reference",L("quality").hidden=!0,L("hardLabel").hidden=!0,Object.assign(s,{x:0,z:0,cx:0,cz:0,span:At[o][1]})}At.forEach(([l,v],y)=>L("systemType").add(new Option(l+" \xB7 "+v+" km",y))),L("systemType").onchange=l=>{o=+l.target.value,r.low=At[o][3],c(),m(),n()},s.quality=0,L("quality").onchange=l=>{s.quality=+l.target.value,x()},s.profile="reference",s.hardness=2,s.lamp=.55,L("internal").onchange=l=>{s.internal=l.target.checked,L("lampLabel").hidden=!s.internal,x()},L("lamp").onchange=l=>{s.lamp=l.target.value/100,x()},L("bodyProfile").onchange=l=>{s.profile=l.target.value,L("quality").hidden=s.profile==="reference",L("hardLabel").hidden=s.profile!=="compact",x()},L("hardness").oninput=l=>L("hardOut").value=l.target.value,L("hardness").onchange=l=>{s.hardness=+l.target.value,x()},L("fitSystem").onclick=()=>{c(),x()},L("minutes").oninput=()=>L("when").value=L("minutes").value+" min",L("minutes").onchange=L("coupled").onchange=n,L("alt").oninput=()=>{s.level=+L("alt").value,x()};function p(){s.tilt=+L("tilt").value,L("tiltOut").value=s.tilt+"\xB0",L("isobars").disabled=L("nodes").disabled=s.tilt>0&&!s.plane,L("tilt").disabled=s.plane,L("mapHint").textContent=s.tilt&&!s.plane?"Oblique view \xB7 Click to sample at mid-height \xB7 Return to 0\xB0 for isobars":"Click to move the section \xB7 Scroll to zoom \xB7 Arrow shows wind direction",x()}L("tilt").oninput=p,L("nodes").onchange=l=>{s.nodes=l.target.checked,x()},L("isobars").onchange=l=>{s.contours=l.target.checked,x()};for(let l of["over","levelView"])L(l).onclick=()=>{s.plane=l==="levelView",p(),L("over").setAttribute("aria-pressed",!s.plane),L("levelView").setAttribute("aria-pressed",s.plane),x()};function h(l){s.span=Z(s.span*l,8,i.span);let v=(i.span-s.span)/2;s.cx=Z(s.x,-v,v),s.cz=Z(s.z,-v,v),x()}L("zoomIn").onclick=()=>h(.5),L("zoomOut").onclick=()=>h(2);function d(l,v){if(!i.cells.length)return;a=(l+i.cells.length)%i.cells.length;let y=i.cells[a];s.x=y.x,s.z=y.z,(v||s.site!=null)&&(s.site=y.site),h(v?Math.max(14,y.top*1.68)/s.span:1)}L("previous").onclick=()=>d(a-1,!1),L("next").onclick=()=>d(a+1,!1),L("zoomCell").onclick=()=>d(a,!0);function g(l){let v=L("plan").getBoundingClientRect();s.x=s.cx+s.span*((l.clientX-v.left)/v.width-.5),s.z=Z(s.cz+s.span*((l.clientY-v.top)/v.height-.5)/(s.plane?1:Math.cos(s.tilt*Math.PI/180)),-i.span/2,i.span/2)}L("plan").onclick=l=>{g(l),x()},L("plan").onwheel=l=>{l.preventDefault(),g(l),h(l.deltaY>0?1.5:1/1.5)},L("section").onclick=l=>{let v=L("section").getBoundingClientRect();s.x=s.cx+s.span*((l.clientX-v.left)/v.width-.5),L("alt").value=16*(1-(l.clientY-v.top)/v.height),L("alt").oninput()},L("exportSystem").onclick=()=>e("atmos-group-"+i.recipe.seed+".zip",gr(i,s));function M(l){let v=1/0,y=0;return l.forEach(({x:z,z:k},C)=>{let w=(s.x-z)**2+(s.z-k)**2;w<v&&(v=w,y=C)}),y}function x(){i&&(cancelAnimationFrame(u),u=requestAnimationFrame(()=>{let l=i.recipe;o===0&&(s.site=0),s.site!=null&&s.site>=i.evolution.sites.length&&(s.site=null);let v=s.site??M(i.evolution.sites);if(a=s.site==null?M(i.cells):Math.max(0,i.cells.findIndex(I=>I.site===s.site)),L("cellRain").hidden=s.site==null,L("bodyTools").hidden=s.site==null,L("fitSystem").textContent=s.site!=null&&o!==0?"Full system":"Fit system",s.site!=null){let I=Ge(i,s.site);He(L("cellRain"),I,e);let O=We(I,s);L("fitNote").textContent=O===I?"160\xB3 reference":O.fitted.length+" weighted bodies"}let y=i.evolution.sites[v],z=Math.round(s.level*10),k=(I,O)=>ne(l,I,O)[z],C=k(s.x,s.z),w=k(s.x+.5,s.z).hPa-k(s.x-.5,s.z).hPa,b=k(s.x,s.z+.5).hPa-k(s.x,s.z-.5).hPa,F=Fn(l,s.x,s.z),A=be(l.params);L("footprint").textContent=ht(s.span,s.span<50?1:0)+" km",L("altText").value=ht(s.level)+" km",L("site").textContent="Site "+(v+1)+" / "+i.evolution.sites.length,L("systemCount").textContent=s.site!=null?"Cell volume \xB7 "+(v+1):i.cells.length.toLocaleString()+" cloudy \xB7 "+i.parts.length.toLocaleString()+" overview splats";for(let I of["previous","next","zoomCell"])L(I).disabled=!i.cells.length;let q=s.level<F.ground;Ao("weather",[["Pressure at cursor",q?"Below ground":ht(C.hPa)+" hPa"],["Vertical gradient",q?"\u2014":ht(C.vertical,2)+" hPa/km"],["Horizontal gradient",q?"\u2014":ht(Math.hypot(w,b)*100,2)+" hPa/100 km"],["Air temperature \xB7 density",q?"\u2014":ht(C.kelvin)+" K \xB7 "+ht(C.rho,2)+" kg/m\xB3"],["Surface \xB7 terrain lift",ht(F.ground,2)+" \xB7 "+ht(F.orographic,2)+" km"],["Stellar + other heat",ht(A.stellar)+" + "+l.params.heat+" W/m\xB2"]]),Ao("exchange",[["Local lift",ht(y.lift,2)+" km"],["Cloud base \u2192 top",y.depth?ht(y.ground+y.base)+" \u2192 "+ht(y.cloudTop)+" km":"Clear"],["Upper warming",ht(y.upper,3)+" K"],["Lower cooling",ht(-y.lower,3)+" K"],["Condensed \xB7 evaporated",ht(1e3*y.condensed,2)+" \xB7 "+ht(1e3*y.evaporated,2)+" g/kg"],["Neighbor links in group",i.evolution.edges.toLocaleString()]]),L("systemNotice").textContent="Prescribed layout \xB7 "+(l.params.liquid==="methane"?"liquid methane":"liquid water")+" only. Background pressure uses hydrostatic balance. Cuts show extinction on a vertically exaggerated section.",qn(L("plan"),i,s),qn(L("section"),i,s,!0)}))}return m(),{render(){L("minutes").oninput(),i=Mo(f()),x()},recipe:f,restore(l){An(l),o=l.type,r={...l.layers},L("minutes").value=l.minutes,L("coupled").checked=l.coupled,c(),m()}}}function Te(t){return t.length===8?[2]:t.length===6?[2,3]:t.length===2?[2,3,4,6,8]:[2,3,4,5,6]}function en({axes:t,seed:e,base:n,n:o}){if(Mt(e,n),!Array.isArray(t)||![2,3,6,8].includes(t.length)||t.some(s=>!qt.includes(s))||new Set(t).size!==t.length||!Te(t).includes(o))throw Error("Invalid axes or sample count");let r=o**(t.length-2),i=Math.ceil(Math.sqrt(r)),a=Array.from({length:Math.ceil(r/i)*o},()=>Array(i*o).fill(null)),u=[];for(let s=0;s<r;s++){let f=s%i,m=Math.floor(s/i),c=[];for(let p=0;p<o;p++)for(let h=0;h<o;h++){let d=m*o+p,g=f*o+h,M={...n};for(let[x,l]of t.entries()){let v=t.length===3&&x===2?s:Math.floor((x%2?d:g)/o**Math.floor(x/2))%o;M[l]=Le(l,v/(o-1),n)}a[d][g]=M,c.push({row:d,col:g,params:M})}u.push(c)}return{rows:a,panels:u,across:i}}function qo(t){return{tool:"Atmos",version:1,...t,rows:en(t).rows}}function So(t){if(t?.tool!=="Atmos"||t.version!==1)throw Error("Choose an Atmos v1 file.");let{seed:e,params:n,base:o,axes:r,n:i}=t;if(n){if(Mt(e,n),t.resolution!==96)throw Error("Inspector requires 96\xB3 samples");if(![-2,-1,0,2,4,8].includes(t.block))throw Error("Invalid Gaussian block");return{seed:e,params:n,block:t.block}}let a={seed:e,base:o,axes:r,n:i};return en(a),a}var S=t=>document.getElementById(t),_=(t,e,n,o)=>{let r=document.createElement(t);return n&&(r.className=n),o!=null&&(r.textContent=o),e.append(r),r},In=(t,e,n)=>{t.replaceChildren(...e.map(([o,r])=>new Option(r,o))),t.value=n},ie,Kt=(t,e)=>un(t,e,Y.base),Eo=(t,e)=>Le(t,e,Y.base),Pn="XYZUVWAB",nn=t=>t===null?"\u2014":(t/1e3).toFixed(2)+" km";function on(t,e,n,o=n){t.width=n,t.height=o,t.getContext("2d").putImageData(new ImageData(e,n,o),0,0)}function se(t,e){let n=document.createElement("a");n.href=URL.createObjectURL(new Blob([e],{type:t.endsWith("zip")?"application/zip":"application/json"})),n.download=t,n.click(),setTimeout(()=>URL.revokeObjectURL(n.href),3e4)}var Y,je=!1,To=0,sn=Fo(()=>Y,se,Zt),Wt=!1;Yn(()=>({base:Y.base,layers:Wt?sn.recipe().layers:null}),t=>{Y.base=t,S("study").value="custom",Pt()});function Ie(t){Wt=t;for(let e of["systems","systemFields","typeLabel","systemType","timeBox"])S(e).hidden=!t;for(let e of["single","study","studyTitle","sweeps","inspect"])S(e).hidden=t;S("singleTab").setAttribute("aria-pressed",!t),S("groupTab").setAttribute("aria-pressed",t),S("save").textContent=t?"Save group":"Save array",S("tip").hidden=!0,document.querySelector("aside").scrollTop=0,Pt()}S("singleTab").onclick=()=>Ie(!1);S("groupTab").onclick=()=>Ie(!0);function Io(t,e=1729){let[n,o]=Me[t];Y={seed:e,axes:[...o],base:{...vt,solar:30,...n},n:o.length===3?3:4},Pt()}function Pt(){let{axes:t,base:e,n}=Y;ie=Ft(e),S("medium").value=e.blend?"blend":e.carrier??e.liquid,S("makeMix").textContent=e.blend?"Edit "+Object.keys(dt(e)).map(o=>ct[o][1]).join(" \xB7 ")+" \u2197":"Edit atmosphere \u2197",S("mode").value=t.length,S("seed").value=Y.seed,In(S("n"),Te(t).map(o=>[o,o+" per axis"]),n),S("axes").replaceChildren(),S("legend").replaceChildren(),t.forEach((o,r)=>{let i=_("label",S("axes")),a=_("span",S("legend"));for(let s of[i,a])_("b",s,"badge b"+r%3,Pn[r]);a.append(ie[o].label+" "+Eo(o,0)+"\u2013"+Kt(o,Eo(o,1)));let u=_("select",i);In(u,qt.map(s=>[s,ie[s].label]),o),u.onchange=()=>{let s=t.indexOf(u.value);s!==-1&&(t[s]=o),t[r]=u.value,Pt()}}),S("scope").textContent="Sweeps replace base values in the array. X runs right, Y runs down.",S("fields").replaceChildren();for(let[o,r]of[["Wind direction",["bearing","vertical"]],["Air parcel",qt.slice(0,4)],["Environment",qt.slice(4,8)],["Atmosphere & heat",["mix","heat","flux","solar","albedo"]],["Cloud & light",["radius","width","sun","texture","exposure"]]]){let i=_("details",S("fields"));i.open=!0,_("summary",i,"",o);for(let a of r){let{label:u,hint:s,min:f,max:m,step:c}=ie[a],p=_("label",i,"",u+(!Wt&&t.includes(a)?" \xB7 "+Pn[t.indexOf(a)]:""));p.title=s;let h=_("output",p,"",Kt(a,e[a])),d=_("input",p);Object.assign(d,{type:"range",min:f,max:m,step:c,value:e[a]}),d.oninput=()=>{e[a]=+d.value,h.value=Kt(a,e[a])},d.onchange=()=>{(Wt||!t.includes(a))&&Zt()}}}Zt()}In(S("study"),[...Object.keys(Me).map(t=>[t,t]),["custom","Custom study"]],Object.keys(Me)[0]);S("study").lastChild.disabled=!0;S("study").onchange=t=>Io(t.target.value,Y.seed);S("medium").onchange=t=>{let e=t.target.value==="methane"?"Methane over Titan":t.target.value==="hydrogen"?"custom":"Cloud onset";S("study").value=e,Y.base={...vt,solar:30,...e==="custom"?ye:Me[e][0]},Pt()};S("roll").onclick=()=>{Y.seed=crypto.getRandomValues(new Uint32Array(1))[0],S("seed").value=Y.seed,Zt()};S("seed").onchange=t=>{t.target.value&&t.target.validity.valid&&(Y.seed=+t.target.value),t.target.value=Y.seed,Zt()};S("mode").onchange=t=>{Y.axes=[...new Set([...Y.axes,"lift","cap","width","shear","temp","rh","gravity",...qt])].slice(0,+t.target.value),Te(Y.axes).includes(Y.n)||(Y.n=Te(Y.axes)[0]),Pt()};S("n").onchange=t=>{Y.n=+t.target.value,Zt()};for(let t of["fit","scale"])S(t).onclick=()=>{je=t==="scale",S("fit").setAttribute("aria-pressed",!je),S("scale").setAttribute("aria-pressed",je),Zt()};S("save").onclick=()=>Wt?se("atmos-system-"+Y.seed+".json",JSON.stringify(sn.recipe(),null,2)):se("atmos-array-"+Y.seed+".json",JSON.stringify(qo(Y),null,2));S("open").onclick=()=>S("file").click();S("file").onchange=async t=>{try{let e=JSON.parse(await t.target.files[0].text());if(e.tool==="Atmos systems"){sn.restore(e),Y.base={...vt,...e.params},Y.seed=e.seed,S("study").value="custom",Ie(!0),t.target.value="";return}let n=So(e);n.params?n.params={...vt,...n.params}:n.base={...vt,...n.base},Wt&&Ie(!1),n.params?Yt(n.params,n.seed,n.block):(Y=n,S("study").value="custom",Pt())}catch(e){alert(e.message)}t.target.value=""};S("guide").onclick=()=>S("notes").showModal();for(let t of document.querySelectorAll(".close"))t.onclick=()=>t.closest("dialog").close();S("inspect").onclick=()=>Yt(Y.base,Y.seed);function Zt(){let t=++To;if(Wt){sn.render();return}let{n:e,axes:n,seed:o}=Y;document.body.classList.toggle("methane",Y.base.liquid==="methane");let{panels:r,across:i}=en(Y),a=e**n.length;S("count").textContent=a+" samples";let u=S("atlas");u.replaceChildren();for(let[g,M]of Object.entries({n:e,across:i,min:e*(a>64?82:110)+"px"}))u.style.setProperty("--"+g,M);let s=[],f=0,m=0;for(let g of r){let M=_("div",u,"panel");n.length>2&&_("h3",M,"",n.slice(2).map((x,l)=>(n.length===3?ie[x].label:Pn[l+2])+" "+Kt(x,g[0].params[x])).join(" \xB7 "));for(let{params:x}of g){let l=_("button",M,"cell"),v=jt(x),y=n.map(w=>ie[w].label+"  "+Kt(w,x[w])).join(`
 `)+`
-`+v.kind+"  \xB7  "+nn(v.depth);l.setAttribute("aria-label",y);let z=S("tip");if(l.onpointermove=w=>{w.pointerType==="mouse"&&(z.textContent=y,z.hidden=!1,z.style.left=Math.min(w.clientX+15,innerWidth-z.offsetWidth-8)+"px",z.style.top=Math.min(w.clientY+15,innerHeight-z.offsetHeight-8)+"px")},l.onpointerleave=()=>z.hidden=!0,l.onclick=()=>{z.hidden=!0,Yt(x,o)},a<=64&&(_("span",l,"",Kt(n[0],x[n[0]])),_("small",l,"",Kt(n[1],x[n[1]]))),!v.depth){_("em",l,"","Clear"),m++;continue}let k=_("canvas",l),C=x.shear*v.depth*.1;f=Math.max(f,x.width*1480+Math.abs(C)+.38*v.depth,1.08*v.depth),s.push({params:x,canvas:k})}}let c=a>100?22:a>36?30:40,p=a>100?86:a>36?125:192,h=0;function d(){if(t!==To)return;let g=performance.now();for(;h<s.length&&performance.now()-g<16;){let{params:M,canvas:x}=s[h++],l=mn(o,M,c),v=ke(l,.2,.24,je?1:1.05,je?f:0);on(x,zt(l,wt(l),v,p,Math.round(p/1.35),.8),p,Math.round(p/1.35))}S("status").textContent=h<s.length?"Generating "+(h+m)+" / "+a:"Seed "+o+"  \xB7  "+s.length+" cloudy  \xB7  "+m+" clear  \xB7  Select a sample to inspect",h<s.length&&requestAnimationFrame(d)}requestAnimationFrame(d)}var V,Bt,Gt,rn,an,ln,le,ce,ae,On,Nn;function vr(t){let e=t.profile.at(-1).z,n=u=>V.params.liquid==="methane"?u.toFixed(1)+" K":Math.round(u-273.15)+"\xB0C",o=Math.min(...t.profile.map(u=>Math.min(u.T,u.ambient))),r=Math.max(...t.profile.map(u=>Math.max(u.T,u.ambient))),i=u=>130-110*u/e,a=(u,s)=>'<polyline fill="none" stroke="'+s+'" stroke-width="2" points="'+t.profile.map(f=>49+235*(f[u]-o)/(r-o)+","+i(f.z)).join(" ")+'"/>';S("profile").innerHTML='<div class="values"><b style="color:#09699e">Parcel</b><b style="color:#b25227">Environment</b></div><svg viewBox="0 0 300 155" role="img" aria-label="Air temperatures with altitude. Blue band shows cloud depth."><rect x="44" width="246" y="'+i(t.top)+'" height="'+110*t.depth/e+'" fill="#cbe5f5"/><path stroke="#9caebe" fill="none" d="M44 14V130H290"/><g fill="currentColor"><text x="0" y="17">'+(e/1e3).toFixed(1)+'km</text><text x="30" y="130">0</text><text x="43" y="148">'+n(o)+'</text><text x="290" y="148" text-anchor="end">'+n(r)+"</text></g>"+a("ambient","#b25227")+a("T","#09699e")+"</svg>"}function Yt(t,e,n=-1,o=!1){V=mn(e,t,96);let r=V.state,i=t.liquid==="methane";S("modal").classList.toggle("cold",i),S("thermo").replaceChildren();for(let[a,u]of[["Dry carrier",t.blend?"Custom mixture":t.carrier?"Hydrogen + helium":i?"Nitrogen + argon":"Air + CO\u2082"],["Condensate",i?"Liquid methane":"Liquid water"],["Stellar flux",t.flux+" W/m\xB2"],["Camera exposure",t.exposure+" EV"],["Gas density",r.density.toFixed(2)+" kg/m\xB3"],["Stellar heating",r.power.stellar.toFixed(1)+" W/m\xB2"],["Other heat",t.heat+" W/m\xB2"],["Surface input",r.energy.toFixed(1)+" J/kg"],["Parcel warming",r.deltaT.toFixed(r.deltaT<.01?4:2)+" K"],["Positive buoyancy work",r.work.toFixed(1)+" J/kg"]]){let s=_("div",S("thermo"),"values");_("span",s,"",a),_("span",s,"",u)}S("sample").textContent="Seed "+e+" / 96\xB3",S("name").textContent=r.kind,S("source").textContent=r.stop+" at "+nn(r.top),S("clear").textContent=r.depth?"":"Clear air",S("stats").replaceChildren();for(let[a,u]of[["Dew point",i&&r.dew<90.67?"Below limit":r.dew.toFixed(1)+(i?" K":" \xB0C")],["Saturation",nn(r.base)],["Depth",nn(r.depth)]]){let s=_("div",S("stats"));_("b",s,"",u),s.append(a)}if(S("description").textContent=r.depth?"The shaded band runs from saturation to the modeled top. The undiluted column gives an optical depth of "+r.tau.toFixed(2)+" with 24% of condensate retained. The 3D field thins toward the edges.":"The parcel stops before a liquid layer develops. The volume contains no droplets. Try more forced lift or humidity.",vr(r),S("budget").value=n,S("sun").value=t.sun,o){Dn();return}S("modal").showModal(),S("modal").scrollTop=document.querySelector("section").scrollTop=0,Rn(!1),Dn(),Po()}function Dn(){let t=+S("budget").value;Bt=t<0?zo(V,t===-2):t?Je(V,t):wo(V),Gt=re(V,Bt);let[e,n,o]=Wn(V,Gt);S("bandsY").textContent=n.toFixed(3),S("bandsXZ").textContent=e.toFixed(3)+" \xB7 "+o.toFixed(3),S("primitives").textContent=Bt.count.toLocaleString()+(Bt.fixed?" vs "+Bt.fixed.toLocaleString()+" (4\xB3)":"");let r=oe(V),i=oe(Gt),a=u=>u.warm_conversion_kg===null?"n/a":(100*u.warm_conversion_kg/(u.liquid_kg||1)).toFixed(2)+"%";He(S("fallout"),V,se),S("rain").replaceChildren(),_("div",S("rain"),"cap","Original \u2192 fitted");for(let[u,s]of[["Peak liquid",r.peak_g_m3.toFixed(2)+" \u2192 "+i.peak_g_m3.toFixed(2)+" g/m\xB3"],["Warm conversion",a(r)+" \u2192 "+a(i)]]){let f=_("div",S("rain"),"values");_("span",f,"",u),_("span",f,"",s)}_("p",S("rain"),"subtle",r.warm_conversion_kg===null?"The warm-air baseline excludes this mixture.":"Share of condensate converted to warm rain drops in 15 min. See precipitation for modeled delivery."),Ln()}function Ln(){let t=+S("sun").value;V.params.sun=t,Oo(),S("angle").value=t+"\xB0";let e=S("probeLamp").checked,n=[V.n/2,Math.round((V.n-1)*.55),V.n/2];rn=e?ze(V,n):wt(V),an=e?ze(Gt,n):wt(Gt),S("transmission").textContent=(100*Ke(V,rn,an)).toFixed(3)+"%",Xt()}var gt=!1;function Rn(t){gt=t,S("full").setAttribute("aria-pressed",!gt),S("cut").setAttribute("aria-pressed",gt),S("sliceLabel").hidden=!gt,document.querySelector(".hint").textContent=gt?"X\u2013Y slice \xB7 gold traces scattered light":"Drag to orbit \xB7 Scroll to zoom",S("reset").hidden=gt,It.classList.toggle("inside",gt),Xt()}S("full").onclick=()=>Rn(!1);S("cut").onclick=()=>Rn(!0);S("slice").oninput=()=>Xt();function jo(t){if(gt){let i=+S("slice").value;S("sliceOut").textContent=(V.origin[2]+V.step[2]*(i+.5)).toFixed(0)+" m";let a=gn(V,rn,i),u=gn(Gt,an,i),s=580,f=580,m=Math.max(1,Math.round(s*Math.min(1,a.ratio))),c=Math.max(1,Math.round(f*Math.min(1,1/a.ratio)));for(let[p,h]of[["reference",a],["approx",u]]){let d=document.createElement("canvas");on(d,h.pixels,V.n);let g=S(p);g.width=s,g.height=f,g.getContext("2d").drawImage(d,(s-m)/2,(f-c)/2,m,c)}S("mae").textContent=(100*Ce(a.pixels,u.pixels)).toFixed(2)+"%";return}let e=ke(V,ln,le,ce),n=t?190:570,o=zt(V,rn,e,n),r=zt(Gt,an,e,n);on(S("reference"),o,n),on(S("approx"),r,n),S("mae").textContent=(100*Ce(o,r)).toFixed(2)+"%"}function Xt(){cancelAnimationFrame(On),clearTimeout(Nn),On=requestAnimationFrame(()=>{jo(!0),Nn=setTimeout(()=>jo(!1),160)})}function Po(){ln=.18,le=.21,ce=1.05,Xt()}S("budget").onchange=Dn;S("probeLamp").onchange=Ln;S("sun").oninput=()=>{V.params.solar?S("angle").value=S("sun").value+"\xB0":Ln()};S("sun").onchange=()=>{V.params.solar&&Yt({...V.params,sun:+S("sun").value},V.seed,+S("budget").value,!0)};S("reset").onclick=Po;var It=S("stage");S("split").oninput=t=>It.style.setProperty("--cut",t.target.value+"%");It.onpointerdown=t=>{gt||t.target.closest("button")||(ae=[t.clientX,t.clientY],It.setPointerCapture(t.pointerId))};It.onpointermove=t=>{ae&&(ln-=(t.clientX-ae[0])*.012,le=Z(le+(t.clientY-ae[1])*.009,-1.56,1.56),ae=[t.clientX,t.clientY],Xt())};It.onlostpointercapture=()=>ae=null;It.onwheel=t=>{gt||(t.preventDefault(),ce=Z(ce*Math.exp(-.001*t.deltaY),.4,4),Xt())};It.onkeydown=t=>{if(gt)return;let e=["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","+","-"].indexOf(t.key);e<0||(t.preventDefault(),ln+=[-.1,.1,0,0,0,0][e],le=Z(le+[0,0,.1,-.1,0,0][e],-1.56,1.56),ce=Z(ce+[0,0,0,0,.1,-.1][e],.4,4),Xt())};S("modal").onclose=()=>{cancelAnimationFrame(On),clearTimeout(Nn)};S("promote").onclick=()=>{Y.base={...V.params},Y.seed=V.seed,S("study").value="custom",S("modal").close(),Pt()};S("json").onclick=()=>se("atmos-"+V.seed+".json",JSON.stringify(tn(V,Bt),null,2));S("zip").onclick=async()=>{let t=S("zip");t.disabled=!0;let e={...V,params:{...V.params}};try{let n=await Co(e,Bt,async(o,r)=>{t.textContent="Rendering "+(o+1)+" / "+r,await new Promise(i=>setTimeout(i,5))});se("atmos-"+e.seed+".zip",n)}catch(n){alert(n.message)}finally{t.textContent="Export study \u2193",t.disabled=!1}};S("data").parentElement.ontoggle=()=>{S("data").parentElement.open&&Oo()};function Oo(){if(S("data").replaceChildren(),V.params.blend)for(let[t,e]of Object.entries(dt(V.params))){let n=_("div",S("data"),"values");_("span",n,"",ct[t][0]),_("span",n,"",(100*e).toFixed(4)+" mol%")}for(let t of qt){let e=_("div",S("data"),"values");_("span",e,"",Ft(V.params)[t].label),_("span",e,"",un(t,V.params[t],V.params))}}Io("Cloud onset");["#systems","#isolated","#front"].includes(location.hash)&&(Ie(!0),location.hash!=="#systems"&&(S("systemType").value=location.hash==="#isolated"?"0":"5",S("systemType").dispatchEvent(new Event("change")),location.hash==="#isolated"&&(S("tilt").value=65,S("tilt").dispatchEvent(new Event("input")))));location.hash==="#lift35"&&Yt({...Y.base,rh:35,lapse:9.5,lift:4},Y.seed);location.hash==="#atmosphere"&&S("makeMix").click();location.hash==="#rain"&&Yt({...Y.base,rh:94,lapse:8,lift:3,temp:29},Y.seed);location.hash==="#methaneRain"&&Yt({...Y.base,..._t,rh:100,lift:4,temp:100},Y.seed);["#rain","#methaneRain"].includes(location.hash)&&requestAnimationFrame(()=>S("fallout").scrollIntoView({block:"center"}));})();
+`+v.kind+"  \xB7  "+nn(v.depth);l.setAttribute("aria-label",y);let z=S("tip");if(l.onpointermove=w=>{w.pointerType==="mouse"&&(z.textContent=y,z.hidden=!1,z.style.left=Math.min(w.clientX+15,innerWidth-z.offsetWidth-8)+"px",z.style.top=Math.min(w.clientY+15,innerHeight-z.offsetHeight-8)+"px")},l.onpointerleave=()=>z.hidden=!0,l.onclick=()=>{z.hidden=!0,Yt(x,o)},a<=64&&(_("span",l,"",Kt(n[0],x[n[0]])),_("small",l,"",Kt(n[1],x[n[1]]))),!v.depth){_("em",l,"","Clear"),m++;continue}let k=_("canvas",l),C=x.shear*v.depth*.1;f=Math.max(f,x.width*1480+Math.abs(C)+.38*v.depth,1.08*v.depth),s.push({params:x,canvas:k})}}let c=a>100?22:a>36?30:40,p=a>100?86:a>36?125:192,h=0;function d(){if(t!==To)return;let g=performance.now();for(;h<s.length&&performance.now()-g<16;){let{params:M,canvas:x}=s[h++],l=mn(o,M,c),v=ke(l,.2,.24,je?1:1.05,je?f:0);on(x,zt(l,wt(l),v,p,Math.round(p/1.35),.8),p,Math.round(p/1.35))}S("status").textContent=h<s.length?"Generating "+(h+m)+" / "+a:"Seed "+o+"  \xB7  "+s.length+" cloudy  \xB7  "+m+" clear  \xB7  Select a sample to inspect",h<s.length&&requestAnimationFrame(d)}requestAnimationFrame(d)}var V,Bt,Gt,rn,an,ln,le,ce,ae,On,Nn;function vr(t){let e=t.profile.at(-1).z,n=u=>V.params.liquid==="methane"?u.toFixed(1)+" K":Math.round(u-273.15)+"\xB0C",o=Math.min(...t.profile.map(u=>Math.min(u.T,u.ambient))),r=Math.max(...t.profile.map(u=>Math.max(u.T,u.ambient))),i=u=>130-110*u/e,a=(u,s)=>'<polyline fill="none" stroke="'+s+'" stroke-width="2" points="'+t.profile.map(f=>49+235*(f[u]-o)/(r-o)+","+i(f.z)).join(" ")+'"/>';S("profile").innerHTML='<div class="values"><b style="color:var(--parcel)">Parcel</b><b style="color:var(--ambient)">Environment</b></div><svg viewBox="0 0 300 155" role="img" aria-label="Air temperatures with altitude. Blue band shows cloud depth."><rect x="44" width="246" y="'+i(t.top)+'" height="'+110*t.depth/e+'" fill="var(--band)"/><path stroke="#9caebe" fill="none" d="M44 14V130H290"/><g fill="currentColor"><text x="0" y="17">'+(e/1e3).toFixed(1)+'km</text><text x="30" y="130">0</text><text x="43" y="148">'+n(o)+'</text><text x="290" y="148" text-anchor="end">'+n(r)+"</text></g>"+a("ambient","var(--ambient)")+a("T","var(--parcel)")+"</svg>"}function Yt(t,e,n=-1,o=!1){V=mn(e,t,96);let r=V.state,i=t.liquid==="methane";S("modal").classList.toggle("cold",i),S("thermo").replaceChildren();for(let[a,u]of[["Dry carrier",t.blend?"Custom mixture":t.carrier?"Hydrogen + helium":i?"Nitrogen + argon":"Air + CO\u2082"],["Condensate",i?"Liquid methane":"Liquid water"],["Stellar flux",t.flux+" W/m\xB2"],["Camera exposure",t.exposure+" EV"],["Gas density",r.density.toFixed(2)+" kg/m\xB3"],["Stellar heating",r.power.stellar.toFixed(1)+" W/m\xB2"],["Other heat",t.heat+" W/m\xB2"],["Surface input",r.energy.toFixed(1)+" J/kg"],["Parcel warming",r.deltaT.toFixed(r.deltaT<.01?4:2)+" K"],["Positive buoyancy work",r.work.toFixed(1)+" J/kg"]]){let s=_("div",S("thermo"),"values");_("span",s,"",a),_("span",s,"",u)}S("sample").textContent="Seed "+e+" / 96\xB3",S("name").textContent=r.kind,S("source").textContent=r.stop+" at "+nn(r.top),S("clear").textContent=r.depth?"":"Clear air",S("stats").replaceChildren();for(let[a,u]of[["Dew point",i&&r.dew<90.67?"Below limit":r.dew.toFixed(1)+(i?" K":" \xB0C")],["Saturation",nn(r.base)],["Depth",nn(r.depth)]]){let s=_("div",S("stats"));_("b",s,"",u),s.append(a)}if(S("description").textContent=r.depth?"The shaded band runs from saturation to the modeled top. The undiluted column gives an optical depth of "+r.tau.toFixed(2)+" with 24% of condensate retained. The 3D field thins toward the edges.":"The parcel stops before a liquid layer develops. The volume contains no droplets. Try more forced lift or humidity.",vr(r),S("budget").value=n,S("sun").value=t.sun,o){Dn();return}S("modal").showModal(),S("modal").scrollTop=document.querySelector("section").scrollTop=0,Rn(!1),Dn(),Po()}function Dn(){let t=+S("budget").value;Bt=t<0?zo(V,t===-2):t?Je(V,t):wo(V),Gt=re(V,Bt);let[e,n,o]=Wn(V,Gt);S("bandsY").textContent=n.toFixed(3),S("bandsXZ").textContent=e.toFixed(3)+" \xB7 "+o.toFixed(3),S("primitives").textContent=Bt.count.toLocaleString()+(Bt.fixed?" vs "+Bt.fixed.toLocaleString()+" (4\xB3)":"");let r=oe(V),i=oe(Gt),a=u=>u.warm_conversion_kg===null?"n/a":(100*u.warm_conversion_kg/(u.liquid_kg||1)).toFixed(2)+"%";He(S("fallout"),V,se),S("rain").replaceChildren(),_("div",S("rain"),"cap","Original \u2192 fitted");for(let[u,s]of[["Peak liquid",r.peak_g_m3.toFixed(2)+" \u2192 "+i.peak_g_m3.toFixed(2)+" g/m\xB3"],["Warm conversion",a(r)+" \u2192 "+a(i)]]){let f=_("div",S("rain"),"values");_("span",f,"",u),_("span",f,"",s)}_("p",S("rain"),"subtle",r.warm_conversion_kg===null?"The warm-air baseline excludes this mixture.":"Share of condensate converted to warm rain drops in 15 min. See precipitation for modeled delivery."),Ln()}function Ln(){let t=+S("sun").value;V.params.sun=t,Oo(),S("angle").value=t+"\xB0";let e=S("probeLamp").checked,n=[V.n/2,Math.round((V.n-1)*.55),V.n/2];rn=e?ze(V,n):wt(V),an=e?ze(Gt,n):wt(Gt),S("transmission").textContent=(100*Ke(V,rn,an)).toFixed(3)+"%",Xt()}var gt=!1;function Rn(t){gt=t,S("full").setAttribute("aria-pressed",!gt),S("cut").setAttribute("aria-pressed",gt),S("sliceLabel").hidden=!gt,document.querySelector(".hint").textContent=gt?"X\u2013Y slice \xB7 gold traces scattered light":"Drag to orbit \xB7 Scroll to zoom",S("reset").hidden=gt,It.classList.toggle("inside",gt),Xt()}S("full").onclick=()=>Rn(!1);S("cut").onclick=()=>Rn(!0);S("slice").oninput=()=>Xt();function jo(t){if(gt){let i=+S("slice").value;S("sliceOut").textContent=(V.origin[2]+V.step[2]*(i+.5)).toFixed(0)+" m";let a=gn(V,rn,i),u=gn(Gt,an,i),s=580,f=580,m=Math.max(1,Math.round(s*Math.min(1,a.ratio))),c=Math.max(1,Math.round(f*Math.min(1,1/a.ratio)));for(let[p,h]of[["reference",a],["approx",u]]){let d=document.createElement("canvas");on(d,h.pixels,V.n);let g=S(p);g.width=s,g.height=f,g.getContext("2d").drawImage(d,(s-m)/2,(f-c)/2,m,c)}S("mae").textContent=(100*Ce(a.pixels,u.pixels)).toFixed(2)+"%";return}let e=ke(V,ln,le,ce),n=t?190:570,o=zt(V,rn,e,n),r=zt(Gt,an,e,n);on(S("reference"),o,n),on(S("approx"),r,n),S("mae").textContent=(100*Ce(o,r)).toFixed(2)+"%"}function Xt(){cancelAnimationFrame(On),clearTimeout(Nn),On=requestAnimationFrame(()=>{jo(!0),Nn=setTimeout(()=>jo(!1),160)})}function Po(){ln=.18,le=.21,ce=1.05,Xt()}S("budget").onchange=Dn;S("probeLamp").onchange=Ln;S("sun").oninput=()=>{V.params.solar?S("angle").value=S("sun").value+"\xB0":Ln()};S("sun").onchange=()=>{V.params.solar&&Yt({...V.params,sun:+S("sun").value},V.seed,+S("budget").value,!0)};S("reset").onclick=Po;var It=S("stage");S("split").oninput=t=>It.style.setProperty("--cut",t.target.value+"%");It.onpointerdown=t=>{gt||t.target.closest("button")||(ae=[t.clientX,t.clientY],It.setPointerCapture(t.pointerId))};It.onpointermove=t=>{ae&&(ln-=(t.clientX-ae[0])*.012,le=Z(le+(t.clientY-ae[1])*.009,-1.56,1.56),ae=[t.clientX,t.clientY],Xt())};It.onlostpointercapture=()=>ae=null;It.onwheel=t=>{gt||(t.preventDefault(),ce=Z(ce*Math.exp(-.001*t.deltaY),.4,4),Xt())};It.onkeydown=t=>{if(gt)return;let e=["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","+","-"].indexOf(t.key);e<0||(t.preventDefault(),ln+=[-.1,.1,0,0,0,0][e],le=Z(le+[0,0,.1,-.1,0,0][e],-1.56,1.56),ce=Z(ce+[0,0,0,0,.1,-.1][e],.4,4),Xt())};S("modal").onclose=()=>{cancelAnimationFrame(On),clearTimeout(Nn)};S("promote").onclick=()=>{Y.base={...V.params},Y.seed=V.seed,S("study").value="custom",S("modal").close(),Pt()};S("json").onclick=()=>se("atmos-"+V.seed+".json",JSON.stringify(tn(V,Bt),null,2));S("zip").onclick=async()=>{let t=S("zip");t.disabled=!0;let e={...V,params:{...V.params}};try{let n=await Co(e,Bt,async(o,r)=>{t.textContent="Rendering "+(o+1)+" / "+r,await new Promise(i=>setTimeout(i,5))});se("atmos-"+e.seed+".zip",n)}catch(n){alert(n.message)}finally{t.textContent="Export study \u2193",t.disabled=!1}};S("data").parentElement.ontoggle=()=>{S("data").parentElement.open&&Oo()};function Oo(){if(S("data").replaceChildren(),V.params.blend)for(let[t,e]of Object.entries(dt(V.params))){let n=_("div",S("data"),"values");_("span",n,"",ct[t][0]),_("span",n,"",(100*e).toFixed(4)+" mol%")}for(let t of qt){let e=_("div",S("data"),"values");_("span",e,"",Ft(V.params)[t].label),_("span",e,"",un(t,V.params[t],V.params))}}Io("Cloud onset");["#systems","#isolated","#front"].includes(location.hash)&&(Ie(!0),location.hash!=="#systems"&&(S("systemType").value=location.hash==="#isolated"?"0":"5",S("systemType").dispatchEvent(new Event("change")),location.hash==="#isolated"&&(S("tilt").value=65,S("tilt").dispatchEvent(new Event("input")))));location.hash==="#lift35"&&Yt({...Y.base,rh:35,lapse:9.5,lift:4},Y.seed);location.hash==="#atmosphere"&&S("makeMix").click();location.hash==="#rain"&&Yt({...Y.base,rh:94,lapse:8,lift:3,temp:29},Y.seed);location.hash==="#methaneRain"&&Yt({...Y.base,..._t,rh:100,lift:4,temp:100},Y.seed);["#rain","#methaneRain"].includes(location.hash)&&requestAnimationFrame(()=>S("fallout").scrollIntoView({block:"center"}));})();
 </script>
 </body></html>
 

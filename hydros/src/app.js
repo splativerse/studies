@@ -176,7 +176,11 @@ $('roll').onclick = () => {
   sync()
   draw()
 }
+window.addEventListener('themechange', () => {
+  if (latest && !many) section(latest)
+})
 function section(f) {
+  const dark = document.documentElement.style.colorScheme === 'dark'
   latest = f
   display(f)
   const canvas = $('cross'),
@@ -187,16 +191,16 @@ function section(f) {
   ctx.beginPath()
   ctx.moveTo(0, h / 2)
   ctx.lineTo(w, h / 2)
-  ctx.strokeStyle = '#bed5d4'
+  ctx.strokeStyle = dark ? '#4b6971' : '#bed5d4'
   ctx.stroke()
   ctx.beginPath()
   for (let x = 0; x <= f.n; x++) ctx.lineTo((w * x) / f.n, h / 2 - f.h[x + (f.n / 2) * (f.n + 1)] * scale)
-  ctx.strokeStyle = '#007776'
+  ctx.strokeStyle = dark ? '#6ae0d8' : '#007776'
   ctx.lineWidth = 3
   ctx.stroke()
   ctx.lineTo(w, h)
   ctx.lineTo(0, h)
-  ctx.fillStyle = '#108d8c1c'
+  ctx.fillStyle = dark ? '#6ae0d82b' : '#108d8c1c'
   ctx.fill()
   $('relief').value = num(f.min) + ' … ' + num(f.max) + ' m'
   $('now').value = s.time.toFixed(3) + ' s'

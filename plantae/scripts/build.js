@@ -9,7 +9,11 @@ const result = await build({
   legalComments: 'none',
 })
 const css = await read('style.css')
+const theme = await read('../theme.js')
+const themeCSS = await read('../theme.css')
 const output = (await read('index.html'))
+  .replace('<script src="../theme.js"></script>', () => '<script>' + theme + '</script>')
+  .replace('<link rel="stylesheet" href="../theme.css">', () => '<style>' + themeCSS + '</style>')
   .replace(/<script type="importmap">[\s\S]*?<\/script>/, '')
   .replace('<link rel="stylesheet" href="style.css">', () => '<style>' + css + '</style>')
   .replace(

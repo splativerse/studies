@@ -2,11 +2,11 @@
   box-sizing: border-box;
 }
 :root {
-  --paper: #f8f6f1;
-  --ink: #292824;
-  --line: #dcd8cf;
-  --muted: #746e64;
-  --accent: #ad4823;
+  --paper: light-dark(#f8f6f1, #1a1917);
+  --ink: light-dark(#292824, #f4ede4);
+  --line: light-dark(#dcd8cf, #474039);
+  --muted: light-dark(#746e64, #c1b6a9);
+  --accent: light-dark(#ad4823, #ffad7d);
   --mono: 'IBM Plex Mono', Consolas, monospace;
   --serif: Georgia, 'Times New Roman', serif;
 }
@@ -43,7 +43,7 @@ header strong {
 header span {
   margin-left: 12px;
   padding-left: 18px;
-  border-left: 1px solid #c6c1b7;
+  border-left: 1px solid light-dark(#c6c1b7, #474039);
   color: var(--muted);
 }
 nav,
@@ -57,13 +57,13 @@ select,
 input[type='number'] {
   color: inherit;
   height: 36px;
-  background: #fffdf8;
+  background: light-dark(#fffdf8, #302c28);
   padding: 0 12px;
   font:
     500 13px 'IBM Plex Sans',
     Arial,
     sans-serif;
-  border: 1px solid #d3cec4;
+  border: 1px solid light-dark(#d3cec4, #534a41);
   border-radius: 6px;
   min-width: 0;
 }
@@ -81,16 +81,16 @@ button {
 }
 button:hover,
 select:hover {
-  background-color: #eee8dd;
-  border-color: #b5a997;
+  background-color: light-dark(#eee8dd, #403830);
+  border-color: light-dark(#b5a997, #927964);
 }
 button.primary {
-  color: white;
+  color: light-dark(white, var(--paper));
   background: var(--ink);
   border-color: var(--ink);
 }
 button.primary:hover {
-  background: #504b42;
+  background: light-dark(#504b42, #ffcca4);
 }
 button:disabled {
   opacity: 0.55;
@@ -105,14 +105,10 @@ button:disabled {
 }
 .close:hover,
 #guide:hover {
-  background: #eae5db;
+  background: light-dark(#eae5db, #403830);
 }
 select {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23645647' stroke-width='1.5'/%3E%3C/svg%3E");
-  background-position: right 9px center;
-  background-repeat: no-repeat;
-  padding-right: 28px;
+  padding-right: 6px;
 }
 .desk {
   display: grid;
@@ -129,7 +125,7 @@ section {
   scrollbar-width: thin;
 }
 aside {
-  background: #efede6;
+  background: light-dark(#efede6, #231f1c);
   border-right: 1px solid var(--line);
 }
 .block,
@@ -164,12 +160,12 @@ aside select,
   font-size: 14px;
 }
 #inspect {
-  background: #f2e1d4;
-  border-color: #dbbda5;
-  color: #883d20;
+  background: light-dark(#f2e1d4, #4c3124);
+  border-color: light-dark(#dbbda5, #81533d);
+  color: light-dark(#883d20, #ffbe96);
 }
 #inspect:hover {
-  background: #eed5c1;
+  background: light-dark(#eed5c1, #684330);
 }
 #axes {
   display: grid;
@@ -177,8 +173,8 @@ aside select,
 }
 .badge {
   font: 600 12px var(--mono);
-  background: #f2dfcd;
-  color: #95461d;
+  background: light-dark(#f2dfcd, #583923);
+  color: light-dark(#95461d, #ffb784);
   display: grid;
   place-items: center;
   min-width: 24px;
@@ -186,12 +182,12 @@ aside select,
   border-radius: 4px;
 }
 .b1 {
-  background: #e0e6e8;
-  color: #45616b;
+  background: light-dark(#e0e6e8, #2b434b);
+  color: light-dark(#45616b, #b5dce9);
 }
 .b2 {
-  background: #e2e6d7;
-  color: #4d5e39;
+  background: light-dark(#e2e6d7, #35442a);
+  color: light-dark(#4d5e39, #cce6ad);
 }
 .subtle {
   color: var(--muted);
@@ -221,7 +217,7 @@ details select {
 }
 output {
   float: right;
-  color: #95461d;
+  color: light-dark(#95461d, #ffb784);
   font: 12px/19px var(--mono);
 }
 input[type='range'] {
@@ -268,7 +264,7 @@ h2 {
   gap: 0;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #edeae3;
+  background: light-dark(#edeae3, #1a1816);
 }
 .switch button {
   background: transparent;
@@ -279,7 +275,7 @@ h2 {
   font-size: 12px;
 }
 .switch button[aria-pressed='true'] {
-  background: #fffdfa;
+  background: light-dark(#fffdfa, #4a4139);
   border-radius: 4px;
   color: var(--ink);
   box-shadow: 0 1px 3px #30261722;
@@ -298,12 +294,12 @@ h2 {
   gap: 1px;
   border-radius: 8px;
   overflow: hidden;
-  background: #e7e3dc;
-  border: 1px solid #dcd6cd;
+  background: light-dark(#e7e3dc, #483f36);
+  border: 1px solid light-dark(#dcd6cd, #483f36);
 }
 .panel h3,
 .column {
-  background: #eae7df;
+  background: light-dark(#eae7df, #231f1c);
   font-size: 12px;
   line-height: 1.15;
   margin: 0;
@@ -324,13 +320,13 @@ h2 {
   border: 0;
   border-radius: 0;
   height: var(--height);
-  background: #fefdf9;
+  background: light-dark(#fefdf9, #2c2926);
 }
 .cell:hover,
 .cell:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px #b75a31;
-  background: #f8f1e7;
+  box-shadow: inset 0 0 0 2px light-dark(#b75a31, #ffad7d);
+  background: light-dark(#f8f1e7, #40362f);
 }
 .cell:before {
   content: attr(data-id);
@@ -338,7 +334,7 @@ h2 {
   left: 7px;
   top: 5px;
   font: 10px var(--mono);
-  color: #8b857d;
+  color: light-dark(#8b857d, #baafa2);
 }
 .cell canvas {
   width: 100%;
@@ -382,8 +378,8 @@ dialog::backdrop {
   position: relative;
   min-height: 0;
   background:
-    radial-gradient(#cfc9bd 0.6px, transparent 0.9px) 0 0/21px 21px,
-    #f0ede5;
+    radial-gradient(light-dark(#cfc9bd, #554d45) 0.6px, transparent 0.9px) 0 0/21px 21px,
+    light-dark(#f0ede5, #2c2825);
 }
 #stage canvas {
   display: block;
@@ -398,7 +394,7 @@ dialog::backdrop {
 }
 #fresh[aria-pressed='true'] {
   background: var(--ink);
-  color: white;
+  color: light-dark(white, var(--paper));
 }
 #bar,
 .hint {
@@ -437,7 +433,7 @@ h2 {
   margin: 14px 0 18px;
 }
 #stats div {
-  background: #ebe7df;
+  background: light-dark(#ebe7df, #2c2825);
   border-radius: 5px;
   padding: 11px 3px;
   text-align: center;
@@ -480,7 +476,7 @@ meter::-webkit-meter-optimum-value {
   margin-top: 8px;
 }
 #description {
-  color: #645c52;
+  color: light-dark(#645c52, #c7b9a9);
   font-size: 13px;
 }
 section details {

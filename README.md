@@ -13,13 +13,17 @@ Explore how plants grow, rocks weather, clouds form and waves travel on differen
 
 The studies run locally in your browser. Plantae, Lithos and Hydros use WebGL 2. The field notes explain the models, assumptions and limits of each experiment.
 
+## Appearance
+
+The monitor button follows your system theme. Choose the sun for light mode or the moon for dark mode. The website remembers the setting across all four studies when browser storage is available.
+
 ## Run offline
 
 [Download the repository](https://github.com/splativerse/studies/archive/refs/heads/main.zip), extract it and open the top-level `index.html`. Each study also works on its own as a single HTML file in its `dist/` directory. No server or installation is needed.
 
 ## Develop a study
 
-Each folder has its own source, dependencies, examples and tests. With Node.js and npm installed (tested with Node.js 26), run these commands inside the study you want to change.
+Each folder has its own source, dependencies, examples and tests. Keep the repository layout intact when building. Each build embeds the shared `theme.js` and `theme.css` files from the root into its standalone HTML. With Node.js and npm installed (tested with Node.js 26), run these commands inside the study you want to change.
 
 ```sh
 cd hydros

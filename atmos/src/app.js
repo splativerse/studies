@@ -354,12 +354,12 @@ function profile(s) {
     s.profile.map((a) => 49 + (235 * (a[key] - lo)) / (hi - lo) + ',' + y(a.z)).join(' ') +
     '"/>'
   $('profile').innerHTML =
-    '<div class="values"><b style="color:#09699e">Parcel</b><b style="color:#b25227">Environment</b></div><svg viewBox="0 0 300 155" role="img" aria-label="Air temperatures with altitude. Blue band shows cloud depth.">' +
+    '<div class="values"><b style="color:var(--parcel)">Parcel</b><b style="color:var(--ambient)">Environment</b></div><svg viewBox="0 0 300 155" role="img" aria-label="Air temperatures with altitude. Blue band shows cloud depth.">' +
     '<rect x="44" width="246" y="' +
     y(s.top) +
     '" height="' +
     (110 * s.depth) / top +
-    '" fill="#cbe5f5"/>' +
+    '" fill="var(--band)"/>' +
     '<path stroke="#9caebe" fill="none" d="M44 14V130H290"/>' +
     '<g fill="currentColor"><text x="0" y="17">' +
     (top / 1000).toFixed(1) +
@@ -368,8 +368,8 @@ function profile(s) {
     '</text><text x="290" y="148" text-anchor="end">' +
     tempLabel(hi) +
     '</text></g>' +
-    line('ambient', '#b25227') +
-    line('T', '#09699e') +
+    line('ambient', 'var(--ambient)') +
+    line('T', 'var(--parcel)') +
     '</svg>'
 }
 function inspect(params, seed, block = -1, keep = false) {
