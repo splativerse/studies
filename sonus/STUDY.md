@@ -6,6 +6,20 @@ Generate an environmental signal once, then vary the path to a listener. A seed 
 
 Choose the pulse train to measure separate arrivals, or the 70 Hz to 9.5 kHz sweep to hear frequency loss. The **Probe** slider reads the equations at one frequency. The pulse source has its own frequency control.
 
+## Separate the rain layers
+
+The **Environment mixer** uses the environmental generators from [Nature sounds](https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/engine.js). **After the rain** starts with wind at 45%, leaf impacts at 25% and water plinks at 22%. Humt’s leaf generator scatters short filtered noise bursts with up to two softer taps 12–45 ms later. A bed of many unresolved impacts lies underneath. Water plinks use short ringing tones. The **Distant rain** fader starts at zero in this scene. Raise it to add a broader layer of hiss and scattered impacts.
+
+Use **In the tent**, **Under the roof** and **Summer storm** to compare surfaces. For a controlled comparison, stay in one scene, mute all but one surface and match the fader levels. The original blackbirds and other animals have a [separate mixer](../animalia/).
+
+## Precipitation and propagation
+
+- [Mars today](https://science.nasa.gov/mars/facts/) has little atmospheric pressure to sustain surface liquid water. The example uses wind. A saved water-rain experiment on Mars still plays.
+- [Titan](https://science.nasa.gov/saturn/moons/titan/facts/) has methane rain and hydrocarbon lakes. The airborne rain uses a lower, longer tap than the water example as a sound design choice. The liquid probe puts both endpoints in pure methane.
+- [Jupiter](https://science.nasa.gov/jupiter/jupiter-facts/) has no solid surface. In the [Juno team’s proposal](https://www.jpl.nasa.gov/images/pia24042-a-mushball-and-shallow-lightning-factory-illustration/), updrafts carry ice into a cold region where ammonia helps form slushy hail. The storm example ties the rate of imagined collisions to an updraft envelope. The pure ammonia probe is a separate liquid experiment.
+
+These are synthesized interpretations. The three pulse presets isolate travel time over 800 m. The high-pressure seawater probe lets you change pressure directly without converting depth through an assumed gravity.
+
 ## Surf along a shore
 
 The Beach simulation links a crest’s visible break to the point that emits its sound. See its `src/waves/seaState.js`, `src/waves/breakerSections.js` and `src/audio/surfAudio.js` at revision `8739b4b`. Beach solves travel over bathymetry, tracks breaking sections and moves whitewater toward the listener. Sonus reduces this to a small set of events to separate crest timing from acoustic travel time.

@@ -17,7 +17,8 @@
 <nav><button id="guide">Field notes</button><button id="open">Open</button><input type="file" hidden id="file" accept=".json"><button id="save">Save study</button><button class="primary" id="audio" disabled>WAV ↓</button></nav>
 </header>
 <div class="workspace">
-<aside>
+<button id="options" aria-controls="parameters" aria-expanded="false">Source, medium &amp; reflections</button>
+<aside id="parameters">
 <section>
 <label class="cap" for="source">Signal source</label>
 <select id="source"></select>
@@ -35,12 +36,22 @@
 <main>
 <div class="row heading"><h1>LAB_NAME</h1><span id="status" role="status" class="mono">Rendering…</span></div>
 <div id="examples" class="row"></div>
+<p id="context" hidden></p>
 <div id="transport" class="row">
 <button class="primary" id="play" disabled>▶ Play</button><button id="restart" title="Rewind to the start" aria-label="Rewind to start">↤</button>
 <div class="switch" aria-label="Monitor signal" role="group"><button id="dry" aria-pressed="false">Source</button><button id="wet" aria-pressed="true">Listener</button></div>
 <label><input type="checkbox" id="match" checked> Match peaks</label>
 <label><input type="checkbox" id="repeat"> Loop</label>
 <label class="vol">Volume <input aria-label="Monitor volume" id="volume" type="range" min="0" max="100" value="30"></label>
+</div>
+<div id="mixer" hidden>
+<div class="row mixTools">
+<label for="scene" id="sceneTitle" class="cap"></label>
+<select id="scene"><option value="" disabled>Custom mix</option></select>
+<button id="unmute">Reset mute &amp; solo</button><button id="clearMix">Clear</button>
+</div>
+<div id="layers"></div>
+<div class="row mixFoot"><span>M · Mute &nbsp; S · Solo</span><a href="https://github.com/hummat/nature-sounds" target="_blank" rel="noopener">Nature sounds by Matthias Humt ↗</a></div>
 </div>
 <div class="instrument">
 <div class="row strip"><b>01 &nbsp; Source</b><span id="sourceLabel"></span><span class="clock" id="clock">0.00 s</span></div>
@@ -56,11 +67,14 @@
 <div class="row tools"><div class="switch" aria-label="Analysis" role="group"><button id="atlas" aria-pressed="true">Media atlas</button><button id="log" aria-pressed="false">EVENT_NAME</button><button id="rays" aria-pressed="false">Echo paths</button></div><label class="meter">Probe <input id="hz" type="range" min="1" max="100" value="55"><output id="readHz" for="hz"></output></label></div>
 <p id="detail"></p>
 <canvas id="diagram" hidden aria-label="Reflected paths in a two-dimensional slice"></canvas><div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
-<p class="credit">Spectral data from <a href="https://github.com/hummat/nature-sounds">Nature sounds</a> by Matthias Humt · <button id="notesLink">Methods and credits</button></p>
+<p class="credit">Synthesis and measurements from <a href="https://github.com/hummat/nature-sounds">Nature sounds</a> by Matthias Humt · <button id="notesLink">Methods and credits</button></p>
 </main></div>
 <dialog id="notes"><form method="dialog"><button>Close</button></form>
 <h1>Field notes</h1>
 <!-- SPECIFIC -->
+<h2>Mix a soundscape</h2>
+<p>Choose a scene above the faders. Each scene keeps this study’s part of <a href="https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/presets.js">Matthias Humt’s original mix</a>. Raise any other fader to add that layer. M mutes one layer. S solos one or more layers together. Soloing a silent layer brings it up to 35%. Clear starts an empty mix. Save study preserves the levels, mutes and solos.</p>
+<p>Each layer runs an independent, seeded adaptation of the <a href="https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/engine.js">Nature sounds engine</a>. It synthesizes 12 seconds at 48 kHz. The study filters and downsamples to 24 kHz, then sends the stereo mix through one additional path. The generators supply the original sense of distance and space. Use a range of 1 m and open reflections to hear the mix with minimal extra processing.</p>
 <h2>Compare one signal</h2>
 <p>Play the source, switch to Listener, then change the transmission medium. The source stays fixed for the same seed and source controls. These are signal experiments. A synthesized surf signal can be transmitted through rock without assuming a beach exists there.</p>
 <p>The top plot shows emission. The lower plot includes travel time, spreading and absorption. Brighter marks indicate stronger frequency bands. Click either plot to seek. Match peaks raises the listener for comparison by up to 100 dB. Turn it off for the model’s relative level. Monitor volume never changes the WAV file. WAV exports the selected signal with the selected peak setting.</p>
@@ -73,7 +87,9 @@
 <li>Earth air uses dry ideal-gas speed and <a href="https://www.iso.org/standard/17426.html">ISO 9613-1</a> atmospheric absorption, including humidity and pressure.</li>
 <li>Seawater uses <a href="https://resource.npl.co.uk/acoustics/techguides/soundseawater/underlying-phys.html">Mackenzie</a> speed and <a href="https://resource.npl.co.uk/acoustics/techguides/seaabsorption/">Ainslie–McColm</a> absorption. Values below 100 Hz are extrapolations.</li>
 <li><a href="https://www.nature.com/articles/s41586-022-04679-0">Mars observations</a> motivate a two-speed approximation split at 240 Hz. Loss interpolates three measured bands, with an illustrative low-frequency extrapolation. Try short ranges.</li>
-<li>Custom gas uses ideal-gas speed and a user-set quadratic loss law. Rock uses a bulk longitudinal wave with constant Q. Vacuum has no acoustic path.</li>
+<li>Liquid methane and ammonia use fits to <a href="https://coolprop.org/fluid_properties/fluids/Methane.html">CoolProp methane</a> and <a href="https://coolprop.org/fluid_properties/fluids/Ammonia.html">ammonia</a> sound speeds at absolute pressure. High-pressure seawater uses a fit to <a href="https://www.teos-10.org/pubs/gsw/v3_04/html/gsw_sound_speed_t_exact.html">TEOS-10</a> with sea pressure relative to the atmosphere. These three liquids start with zero absorption so you can isolate travel time. Adjust assumed loss to test frequency dependence.</li>
+<li>Titan, Jupiter and custom gas use ideal-gas speed. The first two assume a heat capacity ratio of 1.4 and molar masses of 27.5 and 2.3 g/mol respectively. Their 1 kHz loss is an adjustable assumption, as it is for the three liquid fits. In all six models absorption scales with frequency squared.</li>
+<li>Rock uses a bulk longitudinal wave with constant Q. Vacuum has no acoustic path.</li>
 </ul>
 <p>Save study exports the recipe and direct-path events as JSON. Use Open to reproduce a take. All audio is synthesized locally at 24 kHz.</p>
 <details><summary>Nature sounds license</summary><pre><!-- LICENSE --></pre></details>

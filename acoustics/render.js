@@ -16,8 +16,8 @@ function add(stereo, samples, start, pan, gain) {
 // Apply travel time to the complete band, keeping the sample rate and pitch fixed.
 function propagate(c, target, event) {
   const d = event.distance,
-    pan = event.x / d
-  const gain = 1 / d
+    pan = event.side == null ? event.x / d : 2 * event.side - 1
+  const gain = (event.side == null ? 1 : Math.SQRT1_2) / d
   const filters = [new Float64Array(N)]
   if (c.highSpeed) filters.push(new Float64Array(N))
   for (let i = 0; i < N; i++) {
@@ -68,24 +68,22 @@ function prepare(events, p) {
   const log = []
   for (const e of paths) {
     const { distance, start, hz, label, x, z } = e
-    add(source, e.samples, Math.round(start * RATE), x / Math.hypot(30 + z, x), 1)
-    if (c) {
-      propagate(c, direct, e)
+    if (e.side == null) add(source, e.samples, Math.round(start * RATE), x / Math.hypot(30 + z, x), 1)
+    else source[e.side].set(e.samples)
+    if (c) propagate(c, direct, e)
+    for (const marker of e.markers ?? [{ label, hz, start, duration: e.samples.length / RATE }]) {
+      const a = path(c, distance, marker.hz)
+      log.push({
+        ...marker,
+        x,
+        z,
+        distance,
+        arrival: a ? marker.start + a.time : null,
+        lossDB: a?.loss ?? null,
+      })
     }
-    const a = path(c, distance, hz)
-    log.push({
-      label,
-      x,
-      z,
-      hz,
-      start,
-      duration: e.samples.length / RATE,
-      distance,
-      arrival: a ? start + a.time : null,
-      lossDB: a?.loss ?? null,
-    })
   }
-  return { source, direct, log: log.sort((a, b) => a.start - b.start) }
+  return { source, direct, stereo: events[0]?.side != null, log: log.sort((a, b) => a.start - b.start) }
 }
 function finish(prepared, p) {
   const rays = reflections(p, channel(p))
@@ -94,7 +92,7 @@ function finish(prepared, p) {
   const listener = rays.length ? reflect(prepared.direct, rays) : prepared.direct.map((x) => x.slice())
   const sourcePeak = Math.max(...source.map(peak)),
     received = Math.max(...listener.map(peak))
-  const scale = 0.86 / Math.max(1e-10, sourcePeak, received)
+  const scale = 0.86 / Math.max(prepared.stereo ? 1 : 1e-10, sourcePeak, received)
   for (const buffer of [...source, ...listener]) {
     for (let i = 0; i < buffer.length; i++) buffer[i] *= scale
     fade(buffer, 0.006)

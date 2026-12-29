@@ -2,6 +2,14 @@
 
 [Sonus](../sonus/) and [Animalia](../animalia/) share this propagation code and interface. Each study has its own source generator, measurements and standalone build.
 
+## Nature sounds mixers
+
+The studies adapt [Matthias Humt’s engine](https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/engine.js) and [scene settings](https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/presets.js) at revision `44205bc` under the [MIT license](../sonus/NATURE-SOUNDS-LICENSE.txt). Sonus includes the 15 environmental layers and Animalia the 15 layers from the animal group, including cowbells. Each study lists scenes with at least one of its layers. The original browser’s random scene sequencer is omitted.
+
+[mixer.js](mixer.js) renders one seeded stream per layer at 48 kHz. A low-pass filter precedes conversion to 24 kHz. The worker retains one stereo take per layer and applies the fader gains after synthesis. Mute and solo use bit masks in layer order. Level changes preserve the underlying performance. The original engine draws from shared randomness and runs continuously, so the 12-second takes differ from a live session.
+
+The stereo mix preserves the generators’ own sense of space. Both channels traverse the same additional path independently. In the emission log, each environmental layer spans the take. Animalia logs scheduled calls. Representative frequencies are estimates. The other signal sources keep their separate point-source geometry.
+
 ## Direct sound
 
 For an event at range *r* in metres, travel time is *r / c* and wavelength is *c / f*. With pressure referenced to 1 m, direct loss in decibels is
@@ -21,9 +29,14 @@ The two spectrograms use the same time and frequency axes and a common level sca
 | Earth air | [Ideal-gas speed](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/role-of-the-mach-number/) with a dry-air gas constant. [ISO 9613-1](https://www.iso.org/standard/17426.html) absorption uses temperature, relative humidity and pressure. The humidity correction applies only to loss. |
 | Seawater | [Mackenzie speed](https://resource.npl.co.uk/acoustics/techguides/soundseawater/underlying-phys.html) varies with temperature, salinity and depth. [Ainslie–McColm absorption](https://resource.npl.co.uk/acoustics/techguides/seaabsorption/) includes pH. Treat the lowest frequencies below 100 Hz as extrapolations. |
 | Mars | [Maurice et al. (2022)](https://www.nature.com/articles/s41586-022-04679-0) observed a speed difference near 240 Hz. The model splits the spectrum there and scales 240 and 250 m/s by the square root of temperature relative to 220 K. Three measured attenuation bands are represented at 4.5, 8.5 and 13 kHz. Loss below 4.5 kHz is an illustrative linear extrapolation to zero. |
+| Titan and Jupiter | Ideal gas at 27.5 and 2.3 g/mol respectively, with heat capacity ratio 1.4. Temperatures represent a Titan surface or a Jovian cloud layer. The 5 dB/km default loss at 1 kHz is illustrative. |
+| Methane and ammonia | Fits to CoolProp’s pure-liquid sound speeds for [methane](https://coolprop.org/fluid_properties/fluids/Methane.html) and [ammonia](https://coolprop.org/fluid_properties/fluids/Ammonia.html). Pressure is absolute. |
+| High-pressure seawater | Fit to [TEOS-10](https://www.teos-10.org/pubs/gsw/v3_04/html/gsw_sound_speed_t_exact.html) using in-situ temperature, absolute salinity in g/kg and sea pressure in MPa above one standard atmosphere. |
 | Custom gas | Ideal gas with editable molar mass and heat capacity ratio. Loss grows with frequency squared from a user-selected 1 kHz value. No phase equilibrium or molecular relaxation is inferred. |
 | Rock | Longitudinal speed is the square root of P-wave modulus divided by density. Amplitude follows the [constant-Q approximation](https://pubs.usgs.gov/of/1994/0618/report.pdf) exp(−πft/Q). No shear waves or mode conversion. |
 | Vacuum | The listener receives silence. A missing arrival is different from a zero travel time. |
+
+[fit_liquids.py](fit_liquids.py) regenerates [the coefficients](liquids.js) from the Python packages listed in its header. On a separate grid of 22 samples per axis, maximum differences from the reference equations were 0.016 m/s for methane, 0.024 m/s for ammonia and 0.038 m/s for seawater, rounded up. These figures measure fit error only. The browser limits the controls to the fitted ranges. All three fits start with zero absorption to isolate travel time. Set an assumed loss at 1 kHz to test quadratic frequency dependence. No interface, phase transition or dissolved gas model is implied.
 
 Each trial uses a stationary homogeneous medium. The models omit wind advection, gradients, diffraction, moving observers, Doppler shifts and absolute transducer calibration.
 

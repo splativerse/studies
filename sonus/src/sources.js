@@ -1,7 +1,44 @@
+import { mixer, makeMix } from '../../acoustics/mixer.js'
+import { scenes } from './scenes.js'
+import { createEngine } from './nature.js'
 import { clip, fade, random, clamp, fft, windowFn, TAU, RATE, N, HOP, DURATION } from '../../acoustics/dsp.js'
 import { spectra } from './spectra.js'
 
+const nature = mixer(
+  'Environment mixer',
+  [
+    ['original', 'Wind', 300],
+    ['open', 'Open wind', 350],
+    ['mountain', 'Mountain wind', 430],
+    ['forest', 'Forest wind', 800],
+    ['swell', 'Swell', 200],
+    ['breakers', 'Breakers', 650],
+    ['distant', 'Distant rain', 1200],
+    ['drops', 'Drops', 1000],
+    ['plinks', 'Water plinks', 1400],
+    ['heavy', 'Heavy drops', 650],
+    ['leaves', 'Leaves', 1500],
+    ['tent', 'Tent', 220],
+    ['roof', 'Roof', 160],
+    ['metal', 'Metal', 1200],
+    ['thunder', 'Thunder', 110],
+  ],
+  [
+    ['strength', 'Weather strength', '', 0.05, 1, 0.01, 0.25],
+    ['spacing', 'Wave interval', 's', 4, 12, 0.5, 6.5],
+    ['swing', 'Weather variation', '', 0, 2, 0.1, 1.4],
+    ['distance', 'Thunder distance', 'log₂ km', -2, 4, 0.1, 2],
+    ['strikes', 'Lightning rate', 'log₂ /min', -1, 3, 0.1, 1],
+    ['power', 'Strike power', '', 0.1, 1, 0.05, 0.5],
+    ['brightness', 'Brightness', '', -1, 1, 0.05, -0.25],
+    ['pace', 'Pace', 'log₂ ×', -1, 1, 0.1, 0],
+    ['width', 'Stereo width', '', 0, 1, 0.05, 1],
+  ],
+  scenes,
+)
+const mix = makeMix(nature, createEngine)
 export const sources = {
+  nature,
   surf: {
     name: 'Surf · peeling breakers',
     fields: [
@@ -10,7 +47,32 @@ export const sources = {
       ['angle', 'Peel angle', '°', -40, 40, 1, 15],
     ],
   },
-  rain: { name: 'Rain · scattered drops', fields: [['drops', 'Drop rate', '/s', 5, 180, 5, 55]] },
+  rain: {
+    name: 'Rain · water drops',
+    fields: [['drops', 'Drop rate', '/s', 5, 180, 5, 55]],
+    hint: 'This sends a water rain signal through the selected medium as a transmission experiment.',
+    hints: {
+      air: '',
+      mars: 'A transmission experiment only. Present-day Mars has too little surface pressure for sustained liquid water rain.',
+    },
+  },
+  drizzle: {
+    name: 'Rain · methane drops',
+    fields: [['drops', 'Drop rate', '/s', 5, 180, 5, 20]],
+    hint: 'Synthetic methane impacts. The tone and decay of each drop are illustrative.',
+    hints: {
+      titan: 'Methane rain reaches Titan’s surface. The soft impacts here are a sound design choice.',
+    },
+  },
+  hail: {
+    name: 'Hail · ammonia and water',
+    fields: [['collisions', 'Mean collision rate', '/s', 1, 16, 1, 5]],
+    hint: 'An imagined sound for collisions between slushy hailstones in a storm cloud.',
+    hints: {
+      jupiter:
+        'Inside a Jovian storm, ammonia and water may form slushy hail. Listen for simulated midair collisions.',
+    },
+  },
   wind: { name: 'Wind · gusts', fields: [['gust', 'Gust interval', 's', 1, 8, 0.5, 4]] },
   thunder: { name: 'Thunder · channel', fields: [['extent', 'Channel length', 'm', 20, 700, 10, 320]] },
   pulse: { name: 'Probe · pulse train', fields: [['frequency', 'Frequency', 'Hz', 100, 9500, 50, 2000]] },
@@ -95,7 +157,32 @@ function surf(p, rng) {
   return out
 }
 
+// Sonify the proposed Jovian mushball cycle with clustered midair impacts.
+// A seeded gust sets both the wind envelope and the local collision rate.
+function storm(p, rng) {
+  const phase = rng() * TAU
+  const gust = (t) => 1 + 0.8 * Math.sin(phase + (TAU * t) / 4)
+  const out = [noise(clip(0, DURATION, 'Updraft', 180), 'wind', rng, (t) => 0.085 * gust(t), -0.6)]
+  const rate = 1.8 * p.collisions
+  for (let t = 0; t < DURATION - 0.12; ) {
+    t += -Math.log(1 - rng()) / rate
+    if (t >= DURATION - 0.12 || 1.8 * rng() > gust(t)) continue
+    const hz = 160 + 900 * rng() ** 2
+    const event = clip(t, 0.12, 'Hail collision', hz, 32 * (rng() - 0.5), 24 * rng())
+    const strength = 0.5 + rng()
+    for (let i = 0; i < event.samples.length; i++) {
+      const u = i / RATE
+      const thud = Math.sin(TAU * hz * u) * Math.exp(-65 * u)
+      const crack = (rng() - 0.5) * Math.exp(-280 * u)
+      event.samples[i] = strength * (thud + crack)
+    }
+    out.push(event)
+  }
+  return out
+}
+
 export function generate(p) {
+  if (p.source === 'nature') return mix(p)
   const rng = random(p.seed)
   if (p.source === 'surf') return surf(p, rng)
   if (p.source === 'wind') {
@@ -113,20 +200,25 @@ export function generate(p) {
       ),
     ]
   }
-  if (p.source === 'rain') {
+  if (p.source === 'hail') return storm(p, rng)
+  if (p.source === 'rain' || p.source === 'drizzle') {
+    const methane = p.source === 'drizzle'
     const e = noise(
-      clip(0, DURATION, 'Rain', 3000),
+      methane ? clip(0, DURATION, 'Methane rain', 1500) : clip(0, DURATION, 'Rain', 3000),
       'rain',
       rng,
       (t) => (0.24 + 0.1 * rng() + 0.1 * Math.cos(1.4 * t)) * Math.sqrt(p.drops / 55),
+      methane ? -0.7 : 0,
     )
     for (let s = 0; s < e.samples.length; s += Math.ceil((-Math.log(1 - rng()) * RATE) / p.drops) + 1) {
-      const freq = 500 + 5000 * rng(),
+      const freq = (500 + 5000 * rng()) * (methane ? 0.5 : 1),
         a = 0.3 + 2 * rng() ** 4
-      for (let n = 0; n < 900 && n + s < e.samples.length; n++) {
+      for (let n = 0; n < (methane ? 1800 : 900) && n + s < e.samples.length; n++) {
         const t = n / RATE
         e.samples[s + n] +=
-          a * Math.exp(-155 * t) * (Math.sin(TAU * freq * t * (1 + 4 * t)) + 0.5 * (rng() - 0.5))
+          a *
+          Math.exp((methane ? -80 : -155) * t) *
+          (Math.sin(TAU * freq * t * (1 + 4 * t)) + 0.5 * (rng() - 0.5))
       }
     }
     fade(e.samples, 0.15)
@@ -165,9 +257,16 @@ export function generate(p) {
 }
 
 export const presets = {
+  'After the rain': ['nature', 'air', 1],
   'Peeling surf': ['surf', 'air', 85],
-  'Rain on Mars': ['rain', 'mars', 8],
+  'Earth rain': ['rain', 'air', 8],
+  'Martian wind': ['wind', 'mars', 8],
+  'Titan rain': ['drizzle', 'titan', 8],
+  'Jupiter hail': ['hail', 'jupiter', 25],
   'Distant thunder': ['thunder', 'air', 460],
   'Ocean sweep': ['sweep', 'sea', 800, { depth: 220 }],
+  'Methane pulse': ['pulse', 'methane', 800],
+  'Ammonia pulse': ['pulse', 'ammonia', 800],
+  'Deep sea pulse': ['pulse', 'deep', 800],
   'Canyon pulse': ['pulse', 'air', 35, { echo: 58, second: 95, slope: 18, tilt: -12 }],
 }

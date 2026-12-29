@@ -1,5 +1,13 @@
 # Animalia field notes
 
+## Listen to a soundscape
+
+The **Animal mixer** uses the voice generators, schedules and spatial effects from [Matthias Humt’s Nature sounds](https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/engine.js). Nine original scenes have animal layers. The menu keeps their names so you can find the corresponding environment in Sonus. **Distant thunder** here contains only crickets. **After the rain** contains only blackbirds.
+
+A blackbird chooses a sequence of sliding whistles, some with trills. Brief, higher notes sometimes follow. Two birds sing from different positions. Solo the blackbirds in **Forest morning**, then bring back the pigeon to hear the difference between generated phrases and measured call contours. The mixer log shows the scheduled start of each note, call or group of strikes, with a representative pitch. Built-in echoes can continue beyond that marker. All layers share the path from the stereo mix to the listener.
+
+The individual caller experiments below expose a different set of controls for timing, pitch and placement.
+
 ## Follow a call
 
 Each caller has an independent random stream keyed by the study seed and caller index. It selects phrases, a small pitch offset, slight changes in duration and the spacing between calls. Raising the caller count spreads the group over 30 m. A caller’s source sequence remains stable as other callers join. The geometry and resulting mix can change.

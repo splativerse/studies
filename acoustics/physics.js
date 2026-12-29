@@ -1,3 +1,9 @@
+import { methaneSpeed, ammoniaSpeed, deepSpeed } from './liquids.js'
+
+const liquidLoss = ['alpha', 'Assumed loss at 1 kHz', 'dB/km', 0, 1, 0.01, 0]
+const gasLoss = ['alpha', 'Assumed loss at 1 kHz', 'dB/km', 0, 100, 1, 5]
+const liquidSpeed = { methane: methaneSpeed, ammonia: ammoniaSpeed, deep: deepSpeed }
+
 // Distances in metres, frequency in Hz, sound speed in m/s and absorption in dB/m.
 export const media = {
   air: {
@@ -17,14 +23,50 @@ export const media = {
       ['ph', 'pH', '', 7.7, 8.3, 0.05, 8.1],
     ],
   },
+  deep: {
+    name: 'Seawater · high pressure',
+    hint: 'Sea pressure is relative to one atmosphere. Set the assumed absorption separately.',
+    fields: [
+      ['temperature', 'Temperature', '°C', 0, 30, 1, 2],
+      ['pressure', 'Sea pressure', 'MPa', 0, 100, 1, 80],
+      ['salinity', 'Absolute salinity', 'g/kg', 25, 40, 0.5, 35],
+      liquidLoss,
+    ],
+  },
+  methane: {
+    name: 'Liquid methane · CH₄',
+    hint: 'Both source and receiver are immersed in pure methane. Titan’s seas can contain other liquids.',
+    fields: [
+      ['temperature', 'Temperature', '°C', -180, -164, 1, -179],
+      ['pressure', 'Absolute pressure', 'MPa', 0.15, 5, 0.05, 0.15],
+      liquidLoss,
+    ],
+  },
+  ammonia: {
+    name: 'Liquid ammonia · NH₃',
+    hint: 'Both source and receiver are immersed in pure ammonia. Jupiter’s hail also contains water.',
+    fields: [
+      ['temperature', 'Temperature', '°C', -65, 20, 1, -40],
+      ['pressure', 'Absolute pressure', 'MPa', 1, 20, 0.5, 1],
+      liquidLoss,
+    ],
+  },
   mars: { name: 'Mars · CO₂', fields: [['temperature', 'Temperature', '°C', -100, 0, 1, -53]] },
+  titan: {
+    name: 'Titan · N₂ / CH₄',
+    fields: [['temperature', 'Temperature', '°C', -185, -170, 1, -179], gasLoss],
+  },
+  jupiter: {
+    name: 'Jupiter · H₂ / He',
+    fields: [['temperature', 'Temperature', '°C', -100, -85, 1, -90], gasLoss],
+  },
   gas: {
     name: 'Custom gas',
     fields: [
       ['temperature', 'Temperature', '°C', -200, 500, 1, -179],
       ['mass', 'Molar mass', 'g/mol', 2, 80, 0.1, 27.5],
       ['gamma', 'Heat capacity ratio', '', 1.1, 1.67, 0.01, 1.4],
-      ['alpha', 'Loss at 1 kHz', 'dB/km', 0, 100, 1, 5],
+      gasLoss,
     ],
   },
   rock: {
@@ -106,10 +148,19 @@ export function channel(p) {
             : 0.34 + (0.09 * (f - 8500)) / 4500)
       break
     }
-    case 'gas':
-      speed = Math.sqrt((p.gamma * 8314.462618 * T) / p.mass)
-      absorption = (f) => (p.alpha / 1000) * (f / 1000) ** 2
+    case 'methane':
+    case 'ammonia':
+    case 'deep':
+      speed = liquidSpeed[p.medium](p)
       break
+    case 'titan':
+    case 'jupiter':
+    case 'gas': {
+      const mass = p.medium === 'titan' ? 27.5 : p.medium === 'jupiter' ? 2.3 : p.mass
+      const gamma = p.medium === 'gas' ? p.gamma : 1.4
+      speed = Math.sqrt((gamma * 8314.462618 * T) / mass)
+      break
+    }
     case 'rock':
       speed = Math.sqrt((p.modulus * 1e9) / p.density)
       absorption = (f) => (db * Math.PI * f) / (p.quality * speed)
@@ -119,6 +170,8 @@ export function channel(p) {
     default:
       throw Error('Unknown medium')
   }
+  // Reference gases and liquid fits predict speed only. Loss is a separate experiment.
+  absorption ??= (f) => (p.alpha / 1000) * (f / 1000) ** 2
   return { speed, highSpeed, absorption, velocity: (f) => (highSpeed && f >= 240 ? highSpeed : speed) }
 }
 export function path(c, range, hz) {

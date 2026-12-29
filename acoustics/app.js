@@ -62,6 +62,84 @@ for (const name of names)
       schedule()
     }),
   )
+$('options').onclick = () => {
+  const button = $('options')
+  button.setAttribute('aria-expanded', button.getAttribute('aria-expanded') !== 'true')
+}
+const nature = sources.nature
+$('sceneTitle').textContent = animal ? 'Animal layers' : 'Environment layers'
+for (const name of Object.keys(nature.mixes)) $('scene').add(new Option(name, name))
+function sceneName() {
+  const selected = Object.entries(nature.mixes).find(([, mix]) =>
+    Object.keys(mix).every((k) => mix[k] === p[k]),
+  )
+  $('scene').value = selected?.[0] ?? ''
+}
+$('scene').onchange = () => {
+  Object.assign(p, nature.mixes[$('scene').value], { muted: 0, solo: 0 })
+  controls()
+  schedule()
+}
+$('clearMix').onclick = () => {
+  for (const [key] of nature.layers) p[key] = 0
+  p.muted = p.solo = 0
+  updateMix()
+  schedule(true)
+}
+$('unmute').onclick = () => {
+  p.muted = p.solo = 0
+  updateMix()
+  schedule(true)
+}
+const faders = nature.layers.map(([key, label], i) => {
+  const el = document.createElement('div')
+  const bit = 1 << i
+  const name = document.createElement('label'),
+    value = document.createElement('output')
+  const input = document.createElement('input')
+  input.id = 'layer-' + key
+  name.htmlFor = input.id
+  name.textContent = label
+  Object.assign(input, { type: 'range', min: 0, max: 100, step: 1 })
+  input.oninput = () => {
+    p[key] = +input.value / 100
+    updateMix()
+    schedule(true)
+  }
+  function toggle(field, title) {
+    const btn = button(title[0], () => {
+      p[field] ^= bit
+      if (p[field] & bit) {
+        p[field === 'solo' ? 'muted' : 'solo'] &= ~bit
+        if (field === 'solo' && !p[key]) p[key] = 0.35
+      }
+      updateMix()
+      schedule(true)
+    })
+    btn.title = title + ' ' + label
+    btn.setAttribute('aria-label', btn.title)
+    return btn
+  }
+  const mute = toggle('muted', 'Mute'),
+    solo = toggle('solo', 'Solo')
+  el.append(name, value, mute, solo, input)
+  $('layers').append(el)
+  return () => {
+    const muted = !!(p.muted & bit),
+      selected = !!(p.solo & bit)
+    input.value = Math.round(p[key] * 100)
+    value.textContent = input.value + '%'
+    mute.setAttribute('aria-pressed', muted)
+    solo.setAttribute('aria-pressed', selected)
+    el.classList.toggle('active', !!p[key] && !muted && (!p.solo || selected))
+  }
+})
+function updateMix() {
+  sceneName()
+  faders.forEach((update) => update())
+  $('unmute').disabled = !(p.muted || p.solo)
+}
+
 function fields(id, specs) {
   const el = $(id)
   el.replaceChildren()
@@ -73,11 +151,14 @@ function fields(id, specs) {
     Object.assign(input, { type: 'range', min, max, step, id: key, value: p[key] })
     input.setAttribute('aria-label', label)
     const update = () => {
-      out.textContent = fmt(p[key], 2) + (unit ? ' ' + unit : '')
+      const exponential = unit.startsWith('log₂ ')
+      const number = exponential ? 2 ** p[key] : p[key]
+      out.textContent = fmt(number, 2) + (unit ? ' ' + (exponential ? unit.slice(5) : unit) : '')
     }
     input.oninput = () => {
       p[key] = +input.value
       update()
+      if (id === 'sourceControls' && p.source === 'nature') sceneName()
       if (id === 'wallControls') {
         $('shape').value = 'custom'
         view = 'rays'
@@ -99,8 +180,15 @@ function controls() {
   $('source').value = p.source
   $('medium').value = p.medium
   $('seed').value = p.seed
+  const source = sources[p.source]
+  const note = source.hints?.[p.medium] ?? source.hint
+  const context = [note, media[p.medium].hint].filter(Boolean).join(' ')
+  $('context').textContent = context
+  $('context').hidden = !context
   fields('mediumControls', media[p.medium].fields)
-  fields('sourceControls', sources[p.source].fields)
+  $('mixer').hidden = p.source !== 'nature'
+  if (!$('mixer').hidden) updateMix()
+  fields('sourceControls', source.settings ?? source.fields)
   fields('pathControls', pathFields)
   fields('wallControls', walls)
   $('shape').value =
@@ -146,13 +234,17 @@ $('seed').onchange = () => {
   $('seed').value = p.seed
   schedule()
 }
-function schedule() {
-  if (playing) {
+let preservePosition = false
+function schedule(remix = false) {
+  preservePosition = remix && !!take
+  if (playing && !preservePosition) {
     pause()
     resume = true
   }
-  take = null
-  $('cursor').hidden = true
+  if (!preservePosition) {
+    take = null
+    $('cursor').hidden = true
+  }
   revision++
   clearTimeout(timer)
   $('play').disabled = $('seek').disabled = $('audio').disabled = $('save').disabled = true
@@ -163,14 +255,19 @@ function schedule() {
 const worker = new Worker(workerURL)
 worker.onmessage = ({ data }) => {
   if (data.revision !== revision) return
+  const remix = preservePosition && playing
   take = data.result
   buffers = []
-  offset = 0
+  if (!preservePosition || offset >= take.duration) offset = 0
   $('play').disabled = $('seek').disabled = $('audio').disabled = $('save').disabled = false
   $('seek').max = take.duration
   status(take.duration.toFixed(1) + ' s   /   24 kHz stereo')
   drawMaps()
   analysis()
+  if (remix) {
+    play(true)
+    return
+  }
   monitor()
   clock()
   if (resume) {
@@ -216,7 +313,7 @@ function pause() {
   nodes = []
   $('play').textContent = '▶ Play'
 }
-function play() {
+function play(remix = false) {
   if (!take) return
   if (!ctx) {
     ctx = new AudioContext()
@@ -227,6 +324,15 @@ function play() {
   if (offset >= take.duration) offset = 0
   volume.gain.value = +$('volume').value / 100
   const at = ctx.currentTime + 0.015
+  if (remix) {
+    // Crossfade at the same sample position so sustained layers stay continuous.
+    cancelAnimationFrame(frame)
+    offset = (at - started) % take.duration
+    for (const old of nodes) {
+      old.level.setTargetAtTime(0, at, 0.012)
+      old.stop(at + 0.1)
+    }
+  }
   nodes = [take.source, take.listener].map((channels, i) => {
     if (!buffers[i]) {
       const b = ctx.createBuffer(2, take.listener[0].length, RATE)
@@ -246,7 +352,7 @@ function play() {
   })
   started = at - offset
   playing = true
-  monitor()
+  monitor(at)
   $('play').textContent = 'Ⅱ Pause'
   clock()
 }
@@ -258,13 +364,13 @@ function seek(t) {
   if (run) play()
   else clock()
 }
-function monitor() {
+function monitor(at = ctx?.currentTime) {
   $('wet').setAttribute('aria-pressed', wet)
   $('dry').setAttribute('aria-pressed', !wet)
   if (!take) return
   if (playing) {
-    nodes[0].level.setTargetAtTime(wet ? 0 : 1, ctx.currentTime, 0.012)
-    nodes[1].level.setTargetAtTime(wet ? match() : 0, ctx.currentTime, 0.012)
+    nodes[0].level.setTargetAtTime(wet ? 0 : 1, at, 0.012)
+    nodes[1].level.setTargetAtTime(wet ? match() : 0, at, 0.012)
   }
   const change = 20 * Math.log10(match())
   $('gain').textContent =
@@ -460,7 +566,10 @@ function analysis() {
       )
     }
   } else if (view === 'log') {
-    $('detail').textContent = 'Select a time to seek. Direct loss uses each event’s representative frequency.'
+    $('detail').textContent =
+      p.source === 'nature'
+        ? 'Layers share one stereo path. Times mark calls or the start of each environmental track. Frequencies are representative.'
+        : 'Select a time to seek. Direct loss uses each event’s representative frequency.'
     headers('Event', 'Frequency', 'Range', 'Emission', 'Arrival', 'Loss')
     for (const e of take?.log || [])
       row([

@@ -108,3 +108,60 @@ export function checkLab(id, sources, generate) {
     }
   })
 }
+
+export function checkMixer(id, sources, generate, presets) {
+  const p = recipe(sources, 'nature', 'air')
+  const { layers, mixes } = sources.nature
+  const roundtrip = (parameters) =>
+    assert.deepEqual(loadRecipe({ study: id, version: 1, parameters }, id, sources), parameters)
+  test('reference scenes and lab presets save only valid controls', () => {
+    for (const mix of Object.values(mixes)) roundtrip({ ...p, ...mix })
+    for (const [source, medium, range, custom] of Object.values(presets))
+      roundtrip({ ...recipe(sources, source, medium), range, ...custom })
+    assert.equal(layers.length, 15)
+    assert.deepEqual(
+      layers.filter(([k]) => p[k]).map(([k]) => k),
+      id === 'sonus' ? ['original', 'plinks', 'leaves'] : ['blackbirds'],
+    )
+    assert.throws(() =>
+      loadRecipe({ study: id, version: 1, parameters: { ...p, solo: 1 << 15 } }, id, sources),
+    )
+  })
+  test('each layer generates stereo audio in isolation with valid markers', () => {
+    for (const [index, [key, name]] of layers.entries()) {
+      const events = generate({ ...p, [key]: 0.5, solo: 1 << index })
+      for (const { samples } of events) {
+        const pk = peak(samples)
+        assert(pk > 0 && Number.isFinite(pk), key)
+      }
+      assert(events[0].markers.length > 0)
+      assert(
+        events[0].markers.every(
+          (m) => m.label === name && m.start >= 0 && m.start < 12 && m.hz > 0 && m.duration > 0,
+        ),
+        key,
+      )
+    }
+  })
+  test('solo, mute and gain keep seeded layers aligned, including after a cache miss', () => {
+    const settings = { ...p, ...mixes['Forest morning'], solo: 3 }
+    const [a, b] = layers
+    settings[a[0]] = settings[b[0]] = 0.4
+    const both = generate(settings)
+    const left = generate({ ...settings, solo: 1 })
+    const right = generate({ ...settings, solo: 0, muted: ((1 << layers.length) - 1) ^ 2 })
+    for (let ch = 0; ch < 2; ch++)
+      for (let n = 0; n < both[ch].samples.length; n += 53)
+        near(both[ch].samples[n], left[ch].samples[n] + right[ch].samples[n], 1e-6)
+    assert.notDeepEqual(left[0].samples, left[1].samples)
+    assert.equal(peak(generate({ ...settings, muted: 3 })[0].samples), 0)
+    const other = generate({ ...settings, solo: 1, seed: 123 })
+    assert.notDeepEqual(left[0].samples, other[0].samples)
+    assert.deepEqual(generate({ ...settings, solo: 1 }), left)
+    const output = render(both, { ...settings, range: 1 })
+    const delay = Math.round(RATE / channel(p).speed)
+    for (let ch = 0; ch < 2; ch++)
+      for (let i = 500; i < both[ch].samples.length - 500; i += 101)
+        near(output.source[ch][i], output.listener[ch][i + delay], 1e-6)
+  })
+}

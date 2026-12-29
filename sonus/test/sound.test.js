@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkLab } from '../../acoustics/checks.js'
+import { checkLab, checkMixer } from '../../acoustics/checks.js'
 import { recipe } from '../../acoustics/recipe.js'
-import { sources, generate } from '../src/sources.js'
+import { sources, generate, presets } from '../src/sources.js'
 checkLab('sonus', sources, generate)
 test('Beach layers and reversible peel use independent spatial paths', () => {
   const p = recipe(sources, 'surf', 'air')
@@ -35,4 +35,27 @@ test('walls reuse the direct field and never transfer, truncate or renormalize i
   assert.equal(count, 1)
   run({ ...p, frequency: 2200 })
   assert.equal(count, 2)
+})
+checkMixer('sonus', sources, generate, presets)
+import { channel, defaults } from '../../acoustics/physics.js'
+test('planetary weather separates the airborne signal from the liquid probes', () => {
+  assert.deepEqual(presets['Martian wind'].slice(0, 2), ['wind', 'mars'])
+  assert.deepEqual(presets['Titan rain'].slice(0, 2), ['drizzle', 'titan'])
+  assert.deepEqual(presets['Jupiter hail'].slice(0, 2), ['hail', 'jupiter'])
+  assert(channel(defaults('titan')).speed < 205)
+  assert(channel(defaults('jupiter')).speed > 950)
+})
+test('liquid fits match independent CoolProp and GSW points and respond to pressure', () => {
+  for (const [id, reference] of [
+    ['methane', 1507.93359],
+    ['ammonia', 1781.50351],
+    ['deep', 1594.55406],
+  ]) {
+    const p = defaults(id)
+    const c = channel(p)
+    assert(Math.abs(c.speed - reference) < 0.05)
+    assert(channel({ ...p, pressure: p.pressure + 1 }).speed > c.speed)
+    assert.equal(c.absorption(1000), 0)
+    assert.equal(channel({ ...p, alpha: 0.25 }).absorption(2000), 0.001)
+  }
 })
