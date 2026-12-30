@@ -227,6 +227,9 @@ export function settings(input) {
   }
   out.geology = input.geology ?? 'Site estimate'
   out.stones = input.stones ?? 50
+  out.grassDensity = input.grassDensity ?? 100
+  if (!Number.isInteger(out.grassDensity) || out.grassDensity < 0 || out.grassDensity > 150)
+    throw Error('Invalid grass density')
   if (!geology.includes(out.geology) || !Number.isInteger(out.stones) || out.stones < 0 || out.stones > 100)
     throw Error('Invalid ground controls')
   return out

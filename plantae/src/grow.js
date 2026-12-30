@@ -22,6 +22,10 @@ function around(dir, angle, azimuth) {
   return side.multiplyScalar(Math.sin(angle)).addScaledVector(dir, Math.cos(angle)).normalize()
 }
 
+export function grassForm(p, env) {
+  return p.forks === 0 && p.support <= 25 && p.blade <= 30 && p.blade > 0 && !p.storage && env.submerged < 0.2
+}
+
 // Coordinates in metres, Y up. A shoot is an ordered polyline with radii.
 // Child shoots and blades refer to an exact parent node, even at low detail.
 export function grow(seed, p, site = {}) {
@@ -51,8 +55,7 @@ export function grow(seed, p, site = {}) {
   const phase = rand() * Math.PI * 2
   const axes = [],
     leaves = []
-  const grass =
-    p.forks === 0 && p.support <= 25 && p.blade <= 30 && p.blade > 0 && !p.storage && submerged < 0.2
+  const grass = grassForm(p, env)
   const coconut = p.foliage === 'Coconut palm'
   const palm = (coconut || p.foliage === 'Fan palm') && p.extension === 'Upright'
   const cane = foliage?.name === 'Bamboo'
@@ -74,7 +77,9 @@ export function grow(seed, p, site = {}) {
     green.lerp(new Color(0x185744), clamp((0.48 - blade) * 2 + submerged * 0.8))
     green.lerp(new Color(0x879c76), clamp((1 - env.warmth) * 0.65 + (1 - heightFactor) * 0.35))
   }
-  green.lerp(new Color(0xbd8435), aridity * 0.68)
+  // Keep living prairie blades green until the available water runs low.
+  const dry = grass && p.pigment === 'Chlorophyll' ? aridity ** 3 : aridity
+  green.lerp(new Color(0xbd8435), dry * 0.68)
   const bark = green.clone().lerp(new Color(0x713f27), clamp(wood * 1.6 - 0.44))
   bark.lerp(new Color(0x35764b), clamp(succulent * 1.45)).lerp(new Color(0xb78a6b), bottle)
   const radiance = new Color(0xb7d934)

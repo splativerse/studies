@@ -59,12 +59,13 @@ let state = { ...initial },
   revision = 0,
   timer
 for (const name of geology) $('geology').append(new Option(name, name))
-for (const k of ['geology', 'stones'])
+for (const k of ['geology', 'stones', 'grassDensity'])
   $(k).onchange = () => {
-    state[k] = k === 'stones' ? +$(k).value : $(k).value
+    state[k] = k === 'geology' ? $(k).value : +$(k).value
     refresh()
     if ($('pbr').open) openGround()
   }
+$('grassDensity').oninput = () => ($('grassValue').textContent = $('grassDensity').value + '%')
 $('stones').oninput = () => ($('stonesValue').textContent = $('stones').value + ' / 100')
 for (const h of habitats) $('habitat').append(new Option(h, h))
 $('habitat').onchange = () => {
@@ -302,6 +303,9 @@ function refresh(defer = false) {
   }
   result = survey(state)
   const geo = cover(result)
+  $('grassControl').hidden = state.habitat !== 'Grassland' || !/grass/i.test(result.environment.habitat)
+  $('grassDensity').value = result.settings.grassDensity
+  $('grassValue').textContent = result.settings.grassDensity + '%'
   $('geology').value = result.settings.geology
   $('stones').value = result.settings.stones
   $('stonesValue').textContent = result.settings.stones + ' / 100'
@@ -371,7 +375,10 @@ function refresh(defer = false) {
   if (defer) timer = setTimeout(gallery, 90)
   else gallery()
 }
-if (location.hash === '#prairie') $('presets').firstElementChild.click()
+if (location.hash === '#shortgrass') {
+  Object.assign(state, { from: 'BSk', to: 'Cfb', position: 0, habitat: 'Grassland' })
+  refresh()
+} else if (location.hash === '#prairie') $('presets').firstElementChild.click()
 else refresh()
 
 const showTextures = materials()
@@ -412,5 +419,6 @@ $('nunatak').onclick = () => {
   openGround()
 }
 if (location.hash === '#nunatak') $('nunatak').click()
+if (location.hash === '#shortgrass') openGround()
 if (location.hash === '#beach') $('beach').click()
 if (location.hash === '#textures') $('textures').click()

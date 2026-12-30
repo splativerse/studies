@@ -1,3 +1,5 @@
+import { grassPatch, prairieGrass } from '../../plantae/src/prairie.js'
+import { express } from '../../plantae/src/model.js'
 import { defaults, stream, clamp } from '../../lithos/src/model.js'
 import { fieldPreset } from '../../lithos/src/fields.js'
 import { rockSurfaces, sedimentLayers, volcanicGround } from '../../lithos/src/surfaces.js'
@@ -19,6 +21,7 @@ function estimate(e) {
   if (e.habitat === 'Wet meadow') return 'River gravel'
   if (e.code === 'EF') return 'Frost scree'
   if (e.soil === 'Rock' && e.coldestMonthC < 0) return 'Frost scree'
+  if (['Shortgrass', 'Mixed-grass', 'Tallgrass'].includes(e.habitat)) return 'Woodland till'
   if (e.code.startsWith('B') || e.wetness < 25) return 'Desert pavement'
   if (e.soil === 'Clay' && e.wetness > 62) return 'River gravel'
   return 'Woodland till'
@@ -207,5 +210,17 @@ export function groundPlan(result, bed, seed) {
     roots.push(root)
   }
   if (polar) placeStones()
-  return { side, rocks, roots, sampling: 'world', seed }
+  const layout = { side, rocks, roots, sampling: 'world', seed }
+  if (n === 5 && /grass/i.test(result.environment.habitat)) {
+    const sources = roots.flatMap(({ plot, x, z }, index) => {
+      const p = result.plots[plot].plant.parameters
+      const env = express(p)
+      return prairieGrass(p, env) ? [{ index, x, z, reach: env.reach, water: env.water }] : []
+    })
+    layout.grass = grassPatch(seed, side, sources, result.settings.grassDensity, (x, z) => {
+      const patch = at(x, z)
+      return !patch.ice && patch.kind !== 'stone' && patch.kind !== 'gravel' && clear(x, z, 0)
+    })
+  }
+  return layout
 }

@@ -136,6 +136,7 @@ export function stand(seed, p, mode = 'Stand', shelter = true) {
   }
   return {
     members,
+    side: spacing * 2.6,
     cover: cover / size ** 2,
     delta: members[0].env.energy - env.energy * members[0].ageFactor,
   }

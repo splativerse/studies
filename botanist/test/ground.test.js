@@ -147,3 +147,32 @@ test('an ice margin reserves granite and bare ice separately from rooted tundra'
   for (const { environment, plant } of s.plots)
     if (environment.code === 'EF' && plant) assert.equal(plant.id, 'mat')
 })
+
+test('prairie density fills only available ground and preserves the original survey', () => {
+  for (const position of [0, 27, 70]) {
+    const settings = { ...initial, from: 'BSk', to: 'Cfb', position, habitat: 'Grassland' }
+    const result = survey(settings)
+    const [bed] = collection(result)
+    const { grass, rocks, roots, side, seed } = bed.layout
+    assert.equal(bed.geology.name, 'Prairie gravel')
+    assert.ok(grass.length > 50 && grass.length <= 784)
+    const { worldAt } = groundMask(bed, seed)
+    for (const { source, x, z } of grass) {
+      assert.ok(Math.max(Math.abs(x), Math.abs(z)) < side / 2)
+      const patch = worldAt(x, z)
+      assert.ok(!patch.ice && !['stone', 'gravel'].includes(patch.kind))
+      assert.ok(rocks.every((r) => Math.hypot(x - r.x, z - r.z) > r.r))
+      const plant = result.plots[roots[source].plot].plant
+      assert.equal(plant.parameters.forks, 0)
+    }
+    const sparse = survey({ ...settings, grassDensity: 0 })
+    const empty = collection(sparse)[0].layout
+    assert.deepEqual(sparse.plots, result.plots)
+    assert.deepEqual(roots, empty.roots)
+    assert.deepEqual(rocks, empty.rocks)
+    assert.deepEqual(empty.grass, [])
+    assert.deepEqual(groundPlan(result, bed, seed), bed.layout)
+  }
+  assert.throws(() => survey({ ...initial, grassDensity: 151 }))
+  assert.equal(collection(survey(initial))[0].layout.grass, undefined)
+})

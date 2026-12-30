@@ -42,7 +42,7 @@ function surface(group, name) {
   }
   return { vertex, indices, finish, geometry }
 }
-export function meshPlant(plant, preview = false) {
+export function meshPlant(plant, preview = false, grassRepeat = false) {
   const group = new Group()
   group.name = 'Plantae'
   group.userData = { version: 1, seed: plant.seed, parameters: plant.parameters }
@@ -80,6 +80,7 @@ export function meshPlant(plant, preview = false) {
     let side = new V(1, 0, 0),
       prev
     for (let j = 0; j < pts.length; j++) {
+      if (grassRepeat && !kind && j % 4 && j !== pts.length - 1) continue
       const tangent = pts[Math.min(j + 1, pts.length - 1)]
         .clone()
         .sub(pts[Math.max(0, j - 1)])

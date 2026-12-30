@@ -4,6 +4,8 @@
 
 [Inspect nunatak lichens](https://splativerse.github.io/studies/botanist/dist/botanist.html#nunatak). Slide **Rock cover** to zero to compare with continuous ice at the same temperature. The EF reference profile lists rock lichen under `conditionalForms`.
 
+[See a shortgrass plot](https://splativerse.github.io/studies/botanist/dist/botanist.html#shortgrass). **Grass density** fills the space between sampled plants with nearby grass clumps. At zero you see only the original placements. Select a buffalograss portrait and choose **Mixed** in Plantae to inspect a stand of its own.
+
 [Explore prairie](https://splativerse.github.io/studies/botanist/dist/botanist.html#prairie) from shortgrass through mixed-grass to tallgrass. Hold position and seed steady, then change **Plant community** to see other forms in the same climate. See the [tree scale audit](TREE_SCALE.md) for measurements.
 
 Select **Compose PBR textures** to combine litter from the sampled community with its substrate. Saved surveys include the initial material recipes. [Try the texture viewer](https://splativerse.github.io/studies/botanist/dist/botanist.html#textures) · [Wavelet controls and PBR exports](../materials/)

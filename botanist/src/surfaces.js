@@ -1,3 +1,4 @@
+import { addGrass } from '../../plantae/src/prairie.js'
 import { ground, plantSurfaces } from '../../plantae/src/surfaces.js'
 import { cover, mineralLayers, groundPlan } from './ground.js'
 import { specimen } from '../../lithos/src/rock.js'
@@ -106,12 +107,19 @@ export function arrangement(result, Group, bed = collection(result)[0]) {
     rock.rotation.y = turn
     object.add(rock)
   }
+  const plants = []
   for (const { plot, x, y = 0, z, turn } of roots) {
     const p = result.plots[plot].plant
-    const mesh = meshPlant(grow(p.seed, p.parameters), true)
+    const plant = grow(p.seed, p.parameters)
+    plants.push(plant)
+    const mesh = meshPlant(plant, true)
     mesh.position.set(x, y, z)
     mesh.rotation.y = turn
     object.add(mesh)
+  }
+  if (bed.layout.grass) {
+    object.userData.groundSide = side
+    addGrass(object, plants, bed.layout.grass)
   }
   return { object, owned: true }
 }

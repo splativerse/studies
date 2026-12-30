@@ -16,7 +16,7 @@ Try [river cobbles](https://splativerse.github.io/studies/lithos/dist/lithos.htm
 
 - Lithos uses the displayed clast materials and weights them by the square of the long axis. Local sediment uses a tile width of four reference stones up to 1.25 m. Volcanic fields have independent substrate sizes. Sorting and fill change the gravel fraction.
 - Plantae uses the selected members, their crown footprints and the ratio of surface stock to turnover. Lichen gets a separate host and thallus mix. The plant survey floor defaults to one metre.
-- Botanist uses the substrate frequencies of all 512 samples. Grass and leafy vegetation contribute thatch and humus. Lichen and leafless forms supply no blade litter. The preview samples up to nine vegetated plots or 25 for grassland. Planting positions use the dominant world-space material at the root.
+- Botanist uses the substrate frequencies of all 512 samples. Grass and leafy vegetation contribute thatch and humus. Lichen and leafless forms supply no blade litter. The preview samples up to nine vegetated plots or 25 for grassland. Prairie plots repeat local grass clumps across the sampled ground at the chosen density. Planting positions use the dominant world-space material at the root.
 
 **3 matching ground tiles** writes three five-map folders plus one recipe. Keep orientation and UV scale consistent. The first seed supplies a shared strip on all four sides. After deformation, the other two fields blend toward that strip before normal and occlusion calculation. The shared strip can still make patterns visible over large areas.
 

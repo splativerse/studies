@@ -1,3 +1,4 @@
+import { grassForm } from './grow.js'
 import { compose } from '../../materials/ground.js'
 import { hosts } from './lichen.js'
 import { foliageModel } from './foliage.js'
@@ -114,6 +115,7 @@ export function plantSurfaces(p, plant) {
       base: e.succulent > 0.28 ? 0xb48647 : stemColor,
     })
   // Representative detached pieces for the one-metre ground tile.
+  const grass = grassForm(p, e)
   const fragment = {
     'Basal rosette': [0.16, 0.18],
     'Pinnate fern': [0.065, 0.22],
@@ -130,9 +132,13 @@ export function plantSurfaces(p, plant) {
           {
             color: leafColor,
             weight: 1,
-            width: f?.kind === 'fan' ? 0.06 : (fragment?.[1] ?? f?.width ?? p.blade / 100),
-            length: f?.kind === 'fan' ? 0.135 : (fragment?.[0] ?? f?.length ?? null),
-            twig: f?.kind === 'fan' ? 0.03 : 0.21 * e.wood,
+            width: grass ? 0.015 : f?.kind === 'fan' ? 0.06 : (fragment?.[1] ?? f?.width ?? p.blade / 100),
+            length: grass
+              ? Math.min(0.095, e.reach * 0.27)
+              : f?.kind === 'fan'
+                ? 0.135
+                : (fragment?.[0] ?? f?.length ?? null),
+            twig: grass ? 0 : f?.kind === 'fan' ? 0.03 : 0.21 * e.wood,
           },
         ]
       : [],

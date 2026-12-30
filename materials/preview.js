@@ -101,8 +101,12 @@ export function studio(canvas) {
     const size = bounds.getSize(new Vector3())
     span = bounds.isEmpty() ? 1 : Math.max(size.x, size.y, size.z, 0.0001)
     const center = bounds.getCenter(new Vector3())
-    if (model.userData.quadrat) center.x = center.z = 0
-    const side = model.userData.quadrat ? Math.max(1.45 * span, model.userData.quadrat * 1.17) : 1.35 * span
+    if (model.userData.quadrat || model.userData.groundSide) center.x = center.z = 0
+    // An explicitly sampled footprint ends at the last row of grass.
+    // Foliage can overhang it without enlarging the plot into bare ground.
+    const side =
+      model.userData.groundSide ??
+      (model.userData.quadrat ? Math.max(1.45 * span, model.userData.quadrat * 1.17) : 1.35 * span)
     floor.scale.set(side, side, 1)
     floor.position.set(center.x, -0.0003 * span, center.z)
     sun.target.position.copy(center)
@@ -118,7 +122,11 @@ export function studio(canvas) {
     sun.shadow.camera.updateProjectionMatrix()
     // Fit the actual arrangement. Project member bounds individually so a
     // tall plant near the front does not get cropped at ground level.
-    const forward = new Vector3(0.8, model.userData.grove ? 1.16 : 2.1, 2.5).normalize()
+    const forward = new Vector3(
+      0.8,
+      model.userData.grove ? 1.16 : model.userData.groundSide ? 1.48 : 2.1,
+      2.5,
+    ).normalize()
     const right = new Vector3().crossVectors(camera.up, forward).normalize()
     const up = new Vector3().crossVectors(forward, right)
     let r = 0.535 * span
@@ -140,7 +148,7 @@ export function studio(canvas) {
       bottom: -r,
       near: 0.001 * span,
       far: 10 * span,
-      zoom: 1,
+      zoom: model.userData.groundSide ? 1.12 : 1,
     })
     camera.position
       .copy(forward)

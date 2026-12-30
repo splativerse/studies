@@ -18,6 +18,7 @@ import {
 } from './model.js'
 import { layout, arrayJSON, restore, resolutions } from './array.js'
 import { grow } from './grow.js'
+import { addGrass, grassPatch, prairieGrass } from './prairie.js'
 import { meshPlant, meshDrops } from './mesh.js'
 import { stand } from './stand.js'
 import { litter } from './litter.js'
@@ -381,7 +382,29 @@ function refresh(preserve = false) {
       model.add(detritus)
     }
   }
+  const prairie = patch && prairieGrass(p, focal.env)
+  $('grassControl').hidden = !prairie
+  let grass
+  if (prairie) {
+    settings.grassDensity = +$('grassDensity').value
+    $('grassValue').textContent = settings.grassDensity + '%'
+    const plants = floorMembers.map((m) => m.plant)
+    const sources = members.map(({ x, z }, index) => ({
+      index,
+      x,
+      z,
+      reach: plants[index].env.reach,
+      water: plants[index].env.water,
+    }))
+    grass = grassPatch(seed, patch.side, sources, settings.grassDensity)
+    model.userData.groundSide = patch.side
+    addGrass(model, plants, grass)
+  }
   model.userData.ground = plantBed(floorMembers, settings)
+  if (grass) {
+    model.userData.ground.grass = grass
+    model.userData.ground.groundSide = patch.side
+  }
   model.userData.detritus = ledger
   model.userData.condition = focal.condition
   model.userData.life = focal.life
@@ -495,7 +518,7 @@ function refresh(preserve = false) {
   $('neighbors').hidden = !patch
   if (patch)
     $('effects').textContent =
-      '9 plants · ' +
+      (grass ? '9 founders · ' + grass.length + ' extra clumps · founder canopy ' : '9 plants · ') +
       pct(patch.cover) +
       ' light intercepted · focal light ' +
       pct(e.usable / (e.match * p.light)) +
@@ -604,7 +627,8 @@ for (const b of $('community').children)
     mode = b.textContent
     refresh()
   }
-for (const id of ['shelter', 'age', 'decay', 'woodDecay']) $(id).onchange = refresh
+$('grassDensity').oninput = () => ($('grassValue').textContent = $('grassDensity').value + '%')
+for (const id of ['shelter', 'age', 'decay', 'woodDecay', 'grassDensity']) $(id).onchange = refresh
 $('phase').oninput = () => {
   selected.orbit = +$('phase').value
   refresh(true)
@@ -662,6 +686,7 @@ $('file').onchange = async (e) => {
     if (data.parameters) {
       const s = data.settings || {}
       mode = ['Solo', 'Stand', 'Mixed'].includes(s.mode) ? s.mode : 'Solo'
+      $('grassDensity').value = s.grassDensity ?? 100
       $('age').value = s.years ?? 0
       $('woodDecay').value = (s.woodDecay ?? 1) * 100
       $('shelter').checked = s.shelter !== false
@@ -676,6 +701,7 @@ $('file').onchange = async (e) => {
 }
 setup()
 const focus = new Map([
+  ['#prairie', 'Prairie grass'],
   ['#palm', 'Fan palm'],
   ['#pine', 'Open pine'],
   ['#lichen', 'Lichen mat'],
@@ -687,6 +713,7 @@ const focus = new Map([
 if (focus) {
   $('study').value = focus
   $('study').onchange()
+  if (focus === 'Prairie grass') mode = 'Mixed'
   inspect(state.base, '· ' + focus)
 }
 if (location.hash === '#lifecycle') {
