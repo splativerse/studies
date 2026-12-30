@@ -1,3 +1,4 @@
+import { encounter, initial, diskScale } from './encounter.js'
 import { cloud, add, scale, tau, unit } from '../../atlas/field.js'
 import { blend, noiseField } from '../../atlas/paint.js'
 export const galaxies = [
@@ -40,15 +41,15 @@ export const descriptions = {
   hii: ['H II regions', 'Pink knots mark ionized gas near associations of young stars.'],
   open: ['Open clusters', 'Young star clusters disperse around the sites of recent star formation.'],
   tails: [
-    'Tidal streams',
-    'Two sweeping streams of stars illustrate debris pulled from the interacting disks.',
+    'Outer disk tracers',
+    'Material that started in the outskirts. Compare the two disks before and after closest approach.',
   ],
 }
 const amber = [1, 0.68, 0.34],
   ivory = [1, 0.9, 0.73],
   blue = [0.28, 0.57, 1],
   red = [1, 0.075, 0.16]
-export function galaxy(p) {
+export function galaxy(p, capture) {
   const { seed, id, count: N, spread: s } = p
   const { rand, normal, scatter, ball, put, finish } = cloud(seed)
   const noise = noiseField(seed + 47)
@@ -63,7 +64,7 @@ export function galaxy(p) {
     spiral = disk && id !== 'lenticular'
   const young = spiral || ir
   const arms = p.arms ?? (patchy ? 6 : 2),
-    R = pair ? 0.46 : 1,
+    ratio = p.ratio ?? initial.ratio,
     detail = p.detail ?? 0.38
   const density = (8000 / N) ** 0.32
   const bulge = p.bulge ?? 1,
@@ -120,7 +121,8 @@ export function galaxy(p) {
     const [label, description] = descriptions[key]
     populations.push({ key, label, description, start, count })
     for (let i = 0; i < count; i++) {
-      const sign = pair && i % 2 ? -1 : 1
+      const secondary = pair && i % 2 === 1
+      const R = pair ? diskScale(secondary ? ratio : 1) : 1
       const theta = rand() * tau,
         cs = Math.cos(theta),
         sn = Math.sin(theta)
@@ -176,12 +178,12 @@ export function galaxy(p) {
         rgb = thick ? amber : blend([1, 0.84, 0.57], [0.72, 0.8, 1], r)
         weight = (thick ? 0.143 : 0.69) * (star ? 0.04 + 0.18 * detail : 1) * (ring ? 0.56 : 1)
       } else if (key === 'tails') {
-        const a = rand() * 3.2
-        pos = add([0.59 + 1.04 * Math.sin(a), 0.24 * a, 0.25 - 0.57 * a], scatter(0.028 + 0.013 * a))
-        axis = [1.04 * Math.cos(a), 0.24, -0.57]
-        w = 0.018
-        aspect = 3.5
-        weight = 0.065
+        const r = 0.66 + 0.34 * rand()
+        pos = [r * cs, 0.024 * g * s, r * sn]
+        axis = [-sn, 0, cs]
+        w = 0.021
+        aspect = 1.8
+        weight = 0.15
         rgb = blend(ivory, blue, fine)
       } else if (key === 'clouds' || key === 'hii' || key === 'open' || ir) {
         const f = knots[Math.floor(rand() * knots.length)]
@@ -230,9 +232,18 @@ export function galaxy(p) {
       }
       if (!ell && !ir) pos[1] += warp * 0.15 * pos[0] * (pos[0] ** 2 + pos[2] ** 2)
       if (pair) {
-        const transform = ([x, y, z]) => [x * sign, y + z * sign * 0.29, z * sign]
-        pos = add([sign * 0.392, sign * 0.065, sign * 0.1], transform(pos), R)
-        axis = transform(axis)
+        if (secondary) {
+          // A distinct winding, arm phase and color for the companion.
+          const phase = 0.82 * Math.log(0.08 + Math.hypot(pos[0], pos[2])) + 0.31
+          const u = Math.cos(phase),
+            v = Math.sin(phase)
+          const turn = ([x, y, z]) => [x * u - z * v, y, x * v + z * u]
+          pos = turn(pos)
+          axis = turn(axis)
+          if (key !== 'dust') rgb = blend(rgb, [0.59, 0.78, 1], 0.2)
+          weight *= ratio ** 0.8
+        }
+        pos = scale(pos, R)
       }
       nativeShapes.set([Math.max(0.0006, w * R * grain), ...unit(axis), aspect], (start + i) * 5)
       const resolved = w > 0.004
@@ -249,5 +260,9 @@ export function galaxy(p) {
     }
     start = end
   }
-  return { ...finish(), populations, nativeShapes }
+  const field = { ...finish(), populations, nativeShapes }
+  if (!pair) return field
+  const sample = encounter(field, p)
+  capture?.(sample)
+  return sample(p.epoch ?? initial.epoch)
 }

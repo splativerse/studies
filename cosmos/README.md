@@ -14,6 +14,12 @@ Open `dist/cosmos.html` offline, or run `npm ci`, `npm test` and `npm run build`
 
 Expand **Resolve individual stars**. Pick a stellar population, a parent and up to three successive branches. Select a point to inspect it. **Export sample** saves the 3D positions in parsecs, stellar properties and path from the original Gaussian. Changing the display budget keeps those stellar samples in place.
 
+## Gravitational encounters
+
+[Open the interacting pair](https://splativerse.github.io/studies/cosmos/dist/cosmos.html#pair). Move the time slider to −144 Myr and press **Play encounter**. Choose **Grazing**, then **Counter-rotating**. Watch the companion’s tidal tail as the tilt changes. Set **Mutual gravity** to zero for a control run at the same closest approach and speed.
+
+Save the recipe to reproduce the selected time. **Relightable field** includes the two centers, the fraction of each outer disk beyond 1.25 nominal radii and a cubic Bézier motion segment per Gaussian. **3DGS PLY** captures only the selected instant. Older interacting-pair recipes now open with the default orbit.
+
 ## Paired fields
 
 From the repository root, use Node.js to generate a single matched example for a multiscale reconstruction experiment.

@@ -119,7 +119,7 @@
         #caption {
           max-width: 75ch;
         }
-        #stage + .row {
+        #passage + .row {
           justify-content: space-between;
           margin: 12px 0;
         }
@@ -205,6 +205,16 @@
             <span id="message" hidden></span>
             <div id="finder" hidden></div>
           </div>
+          <section id="passage" class="panel read" hidden>
+            <div class="pair">
+              <div class="row">
+                <button id="playPass">Play encounter</button><button id="periNow">Closest approach</button>
+              </div>
+              <span class="mono" id="distanceRead"></span>
+            </div>
+            <div id="encounterTime"></div>
+            <p id="tidalRead" class="summary"></p>
+          </section>
           <div class="row">
             <div class="row">
               <button id="face">Face-on</button><button id="edge">Edge-on</button
@@ -263,6 +273,15 @@
           </details>
         </div>
         <aside>
+          <section id="encounter" class="panel" hidden>
+            <h3>Gravitational encounter</h3>
+            <div class="row read" id="encounterCases"></div>
+            <div id="encounterControls"></div>
+            <p class="summary" id="speedRead"></p>
+            <p class="summary">
+              At zero mutual gravity the centers pass in straight lines. Each disk keeps its own gravity.
+            </p>
+          </section>
           <div id="parts" class="panel" hidden>
             <h3>Galaxy anatomy</h3>
             <label class="pair read">Isolate<select id="layer"></select></label>
@@ -339,8 +358,7 @@
         >
         and work up to a <a href="https://science.nasa.gov/universe/galaxies/">cluster of galaxies</a>. A
         parsec is about 3.26 light-years. A kiloparsec is a thousand parsecs, and a megaparsec a million. Disk
-        arms highlight young populations. Elliptical systems use a smooth spheroidal distribution. Interacting
-        tails are illustrative.
+        arms highlight young populations. Elliptical systems use a smooth spheroidal distribution.
       </p>
       <p>
         The
@@ -355,9 +373,21 @@
         nodes where filaments meet. Lower the slice thickness to expose the cells. Superclusters need not be
         gravitationally bound.
       </p>
+      <p>The large-scale structures are static. This atlas omits cosmic expansion and redshift.</p>
+      <h3>Following a close passage</h3>
       <p>
-        This atlas describes shapes at one time. It does not compute gravity, cosmic expansion, redshift or
-        the evolution of a particular galaxy.
+        Choose <strong>Interacting pair</strong>. Move the time slider below the view to the left, then play
+        through closest approach. Compare <strong>Grazing</strong> and <strong>Counter-rotating</strong>
+        at the same time. Only the companion tilt changes. Isolate the outer disk to see which material
+        travels beyond 1.25 times its original disk’s nominal radius. A tracer can cross that boundary and
+        still be bound.
+      </p>
+      <p>
+        Following <a href="https://www.giss.nasa.gov/pubs/abs/to03000u.html">Toomre and Toomre</a>, each
+        tracer feels the gravity of two moving centers. The speed scale uses full gravity even when you turn
+        mutual gravity down. The model omits interactions among tracers, gas shocks and orbital decay. It
+        cannot predict a merger. The field export includes the active 12-million-year segment of each
+        Gaussian’s motion as a cubic Bézier curve.
       </p>
       <h3>Resolving a galaxy</h3>
       <p>

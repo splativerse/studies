@@ -1,9 +1,11 @@
+import { initial } from './encounter.js'
+import { frame, initPassage, showPassage, validatePassage } from './passage.js'
 import { resolver } from './resolver.js'
 import { stellar } from './stars.js'
 import { viewer } from '../../atlas/viewer.js'
 import { $ } from '../../atlas/ui.js'
 import { stride } from '../../atlas/field.js'
-import { catalog, generate } from './model.js'
+import { catalog } from './model.js'
 import { descriptions, galaxies } from './galaxy.js'
 
 const sample = resolver()
@@ -18,6 +20,7 @@ const anatomy = {
     warp: [0, 2, 0.05],
   },
   defaults: (id) => ({
+    ...(id === 'pair' ? initial : {}),
     resolve: false,
     star: 0,
     group: 'open',
@@ -31,6 +34,7 @@ const anatomy = {
     layer: '',
   }),
   validate: (p) => {
+    if (p.id === 'pair') validatePassage(p)
     if (
       !Number.isInteger(p.star) ||
       p.star < 0 ||
@@ -51,7 +55,8 @@ const anatomy = {
     )
       throw Error()
   },
-  init(control, settings, refresh, redraw) {
+  init(control, settings, refresh, redraw, regenerate) {
+    initPassage(settings, regenerate)
     for (const [k, title] of Object.entries({
       arms: 'Arm count',
       bulge: 'Bulge light',
@@ -74,6 +79,7 @@ const anatomy = {
     }
   },
   filter(field, p) {
+    showPassage(field, p)
     sample.bind(field, p)
     const rows = field.populations
     $('parts').hidden = $('edge').hidden = $('face').hidden = !rows
@@ -99,4 +105,4 @@ const anatomy = {
       : field
   },
 }
-viewer('cosmos', catalog, generate, anatomy)
+viewer('cosmos', catalog, frame, anatomy)

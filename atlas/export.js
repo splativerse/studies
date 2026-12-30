@@ -17,6 +17,8 @@ export function packet(field, settings, entry, study) {
           ),
         }
       : undefined,
+    passage: field.passage,
+    motion: field.motion,
     populations: field.populations,
     nativeShapes: field.nativeShapes ? Array.from(field.nativeShapes) : undefined,
     schema,

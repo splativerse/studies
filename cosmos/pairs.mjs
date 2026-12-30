@@ -1,4 +1,5 @@
 // Write one matched three-scale galaxy as JSON on stdout. No browser required.
+import { initial } from './src/encounter.js'
 import { galaxy, galaxies } from './src/galaxy.js'
 import { catalog } from './src/model.js'
 import { coarsen } from './src/coarsen.js'
@@ -17,6 +18,7 @@ if (
   process.exit(1)
 }
 const settings = {
+  ...(id === 'pair' ? initial : {}),
   id,
   seed: +seed,
   count: +count,

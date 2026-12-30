@@ -75,6 +75,10 @@ export function viewer(study, catalog, generate, anatomy = null) {
         orbit(false)
         draw()
       },
+      () => {
+        refresh()
+        interact()
+      },
     )
   const base = (id) => ({
     ...anatomy?.defaults(id),

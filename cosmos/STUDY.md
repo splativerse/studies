@@ -5,8 +5,26 @@
 The atlas distinguishes [star clusters](https://science.nasa.gov/universe/stars/star-clusters-inside-the-universes-stellar-collections/) from [galaxy groups and clusters](https://science.nasa.gov/universe/galaxies/) and from larger structures. Scale labels refer to the model frame. A splat may represent one luminous knot, part of a smooth density distribution, or a population of objects.
 
 - Globular clusters sample a truncated Plummer sphere. The enclosed fraction is proportional to r³/(r²+a²)³ᐟ². A flattened version supplies the smooth elliptical example.
-- Spiral arms use an idealized [logarithmic spiral](https://ned.ipac.caltech.edu/level5/STRUCTURE/spst.html). For winding coefficient k, the azimuth is k ln(r/r₀) plus phase and scatter. The pitch angle is arctan(1/k). Real pitch can vary along the arm. The bar and encounter tails are schematic.
+- Spiral arms use an idealized [logarithmic spiral](https://ned.ipac.caltech.edu/level5/STRUCTURE/spst.html). For winding coefficient k, the azimuth is k ln(r/r₀) plus phase and scatter. The pitch angle is arctan(1/k). Real pitch can vary along the arm. The bar is schematic. For the interacting pair the spiral defines the starting disk.
 - Galaxy groups and clusters combine compact members with an extended component. Compare the apparent size of a cluster with its scale bar. Brightness represents relative sampling weights.
+
+## Tidal bridges and tails
+
+In the [interacting pair](https://splativerse.github.io/studies/cosmos/dist/cosmos.html#pair), a single pass can pull stars far from one disk while leaving the other relatively compact. [Toomre and Toomre](https://www.giss.nasa.gov/pubs/abs/to03000u.html) demonstrated how tidal interactions produce bridges and tails. [JSPAM](https://www.sciencedirect.com/science/article/pii/S2213133716300208) is a more elaborate restricted many-body model for interacting galaxies. Our [solver](src/encounter.js) uses two moving Plummer potentials and massless tracers. The calculation scales linearly with the number of splats per step.
+
+The primary has an effective mass of 1.35 × 10¹¹ solar masses and a nominal disk radius of 17.5 kpc. For companion mass ratio q, the radius scales as q⁰·³⁷ and relative light as q⁰·⁸. These are illustrative choices. Each disk starts with circular speeds in its own potential, its own orientation and a different distribution of stars. Tilts above 90° give the companion retrograde rotation for a nonzero impact parameter. At zero separation the relative orbit is radial and has no preferred spin direction.
+
+We set time zero at closest approach, distance b. The speed control multiplies √(2G(M₁ + M₂) / √(b² + ε²)), with softening ε = 5 kpc. The mutual gravity slider scales the acceleration from the other galaxy, including the attraction between the two centers. It leaves the reference speed and each disk’s own attraction fixed. At zero coupling the centers follow straight lines. The control matches speed and distance at closest approach, so the centers generally start in different places.
+
+Velocity Verlet advances the centers backward and forward from closest approach in 2 Myr steps. Tracers start at −144 Myr and advance through +192 Myr. Rewinding replays the seeded initial conditions. The two disks can overlap. Stars and clouds pass through one another without collisions. The model omits self-gravity among tracers, feedback on the centers, dynamical friction, shocks and new star formation. The experiment follows a passage and cannot predict the final merger.
+
+The **Outer disk tracers** population begins between 0.66 and 1 nominal disk radius in the disk plane. The readout counts the fraction now farther than 1.25 nominal radii from each tracer’s original center in 3D. A tracer can still be bound after crossing that boundary. Compare **Grazing** and **Counter-rotating** with seed 1729, 8,000 splats and time +135 Myr. Changing only the tilt from 19° to 161° leaves the primary near 52% and moves the companion from about 66% to less than 1%. This sensitivity is specific to the experiment.
+
+### Motion curves and Gaussian fields
+
+The field export’s `passage` records masses, centers in kpc, epoch, separation and the two outer fractions. Each population alternates primary and companion, starting with the primary. Each `motion.controls[i]` holds four consecutive XYZ triples in the same normalized coordinates as `rows[i]`. The cubic Bézier handles are P₀ + Δt V₀/3 and P₃ − Δt V₃/3. To evaluate the segment, map the time from `motion.startMyr` through `motion.endMyr` to [0, 1]. Adjacent 12 Myr segments share position and velocity. The field stores the current segment only. Run the recipe at other epochs for a longer sequence. Covariance is a snapshot. The viewer turns elongated splats along each trajectory’s tangent relative to its parent center and modestly stretches distant material. That orientation is a rendering approximation.
+
+Curves can also describe geometry. [NURBS Splatting](https://arxiv.org/abs/2606.31764) renders planar rational splines as Gaussian fields. [Curve-Aware Gaussian Splatting](https://arxiv.org/abs/2506.21401) reconstructs 3D Bézier curves from edge maps. For motion, [SplineGS](https://proceedings.iclr.cc/paper_files/paper/2025/hash/6a39cf3b666f8bdb2223f253981f3869-Abstract-Conference.html) learns shared NURBS trajectories and [GaussianSpline](https://arxiv.org/abs/2610.35224) learns adaptive per-Gaussian Bézier segments. Cosmos obtains its handles directly from the integrated velocities. These papers are research references. The browser runs its own solver without trained weights.
 
 ## Why the large-scale network looks cellular
 
@@ -26,7 +44,7 @@ This is a topology experiment. Distances and frequencies are illustrative. It om
 | Clouds, gas and dust | Wider filaments, dense knots and offset dust concentrations | Isolate the absorbing lanes and compare with the full projected galaxy. |
 | H II regions and open clusters | Related groups near sites of recent star formation | Compare ionized knots with dispersed young stars. |
 | Stellar halo and globular clusters | Diffuse extended component plus compact tracers | This halo represents stars. It does not describe dark matter. |
-| Tidal tails | Two bent streams from offset, tilted disks | The geometry suggests an encounter. The two galaxies have no computed orbit. |
+| Outer disk tracers | Two independently oriented disks in a shared gravitational field | Compare the tidal response of each disk at the same time after closest approach. |
 
 Flocculent examples break the arms into segments. Ring galaxies concentrate recent star formation in an annulus. Lenticulars lack the young arm field. Ellipticals use a smooth spheroid. A ring on this scale is a galactic structure spanning kiloparsecs. Individual circumstellar disks, belts and planetary rings sit far below this resolution. [Nebulae](../nebulae/) explores those scales separately.
 

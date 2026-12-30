@@ -65,7 +65,7 @@ export const catalog = {
     'kpc',
     0.94,
     'Two disks and tidal streams',
-    'Arcing tails illustrate material pulled out of two disks during a close encounter.',
+    'Follow an unequal pair through a close passage. Gravity pulls outer stars into tails and bridges. Isolate the outer disk tracers and compare the same time with mutual gravity off.',
   ],
   open: [
     'Open star cluster',
