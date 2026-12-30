@@ -1,3 +1,4 @@
+import { patchSamples } from './tiling.js'
 import { clamp, noiseField, surface } from './surface.js'
 
 // Weights describe area, while "layers" on a stone is bedding intensity.
@@ -69,7 +70,14 @@ export function groundMask(recipe, seed) {
     hit.k = k
     return hit
   }
-  return { sources, locate, at: (x, y) => sources[locate(x, y).k].recipe }
+  const at = (x, y) => sources[locate(x, y).k].recipe
+  // Discrete features use the dominant sample of the same blend as the GPU.
+  function worldAt(x, z) {
+    const taps = patchSamples(x, z, recipe.tileMeters, seed)
+    const { u, v } = taps.reduce((a, b) => (a.weight >= b.weight ? a : b))
+    return at(u, v)
+  }
+  return { sources, locate, at, worldAt }
 }
 export function groundField(recipe, seed) {
   const { sources, locate } = groundMask(recipe, seed)
@@ -94,7 +102,7 @@ export function groundField(recipe, seed) {
         for (let c = 0; c < 5; c++) f[i + c] += (temp[c] - f[i + c]) * blend
       }
     }
-    return !a.ice
+    return !a.ice && !a.recipe.outcrop
   }
 }
 

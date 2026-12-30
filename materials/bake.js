@@ -3,7 +3,19 @@ import { groundField } from './ground.js'
 import { wavelet } from './wavelet.js'
 
 export const defaults = { warp: 0, drift: 0, fine: 100, medium: 100, relief: 100 }
-export const channels = ['albedo', 'normal', 'roughness', 'height', 'ao']
+// The baker, inspector, renderer and ZIP writer use this same channel order.
+export const channelInfo = {
+  albedo: { label: 'Albedo', slot: 'map', space: 'sRGB' },
+  normal: { label: 'Normal', slot: 'normalMap', space: 'linear' },
+  roughness: { label: 'Roughness', slot: 'roughnessMap', space: 'linear' },
+  height: { label: 'Height', slot: 'displacementMap', space: 'linear' },
+  ao: { label: 'Occlusion', slot: 'aoMap', space: 'linear' },
+}
+export const channels = Object.keys(channelInfo)
+export function displacementPerTile(recipe, relief = defaults.relief) {
+  return (recipe.depth * relief) / 100
+}
+
 export function bake(recipe, seed, n, controls = defaults) {
   if (!Number.isInteger(n) || n < 64 || n > 1024 || n & (n - 1))
     throw Error('Expected a power of two from 64 to 1024')
@@ -26,7 +38,7 @@ export function bake(recipe, seed, n, controls = defaults) {
         }
       }
   }
-  return finish(f, n, (recipe.depth * params.relief) / 100)
+  return finish(f, n, displacementPerTile(recipe, params.relief))
 }
 function fields(recipe, seed, n, params) {
   let f = new Float32Array(5 * n * n)

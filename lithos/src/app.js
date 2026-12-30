@@ -1,4 +1,3 @@
-import { zipSync } from 'three/addons/libs/fflate.module.js'
 import { materials } from '../../materials/ui.js'
 import { bedSurfaces } from './surfaces.js'
 import { Vector3 } from 'three'
@@ -519,7 +518,7 @@ $('file').onchange = async (e) => {
 }
 choose('World survey')
 
-const showTextures = materials(zipSync)
+const showTextures = materials()
 $('textures').onclick = () =>
   showTextures(bedSurfaces(state.base), state.seed, () => ({
     object: specimen(state.seed, state.base),

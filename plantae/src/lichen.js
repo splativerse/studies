@@ -39,12 +39,31 @@ function chart(m) {
       position = new V(r * nx, (1 + v) * 1.09, r * nz)
       tone = 0.88 + 0.69 * grain - 0.57 * groove + 0.43 * grit
     } else {
-      const d = u * u + v * v
-      const lip = 0.17 * Math.max(0, d - 0.55)
-      const bed =
-        0.66 + 0.08 * u - 0.12 * d - lip + 0.15 * coarse + 0.055 * noise(8 * u, 11 * v) + 0.018 * grit
-      position = new V(u * (1 - 0.24 * v * v), bed, -v * (1 - 0.24 * u * u))
-      tone = 0.82 + 0.32 * coarse + 0.65 * grit + 0.19 * Math.sin(33 * bed + phase + 4 * u)
+      // Cut the crown with intersecting fracture planes. The irregular
+      // footprint, exposed face and thallus all use this same chart.
+      const skew = 0.22 * Math.sin(phase)
+      const along = u + skew * v
+      const cross = v - 0.11 * u
+      const slope = 0.21 * Math.cos(phase * 3)
+      const face = Math.min(
+        0.69 + slope * u - skew * v,
+        1.38 - 1.08 * Math.abs(along + 0.28 * v),
+        1.21 - 0.94 * Math.abs(cross - 0.35 * u),
+        1.08 - 0.89 * Math.abs(0.61 * along + cross),
+      )
+      const joint = Math.abs(along - 0.48 * cross + 0.17 * coarse + 0.53 * Math.cos(phase))
+      const split = Math.max(0, 1 - 15 * joint)
+      const bed = Math.max(
+        0.04,
+        face + 0.28 * coarse + 0.082 * noise(8 * u, 11 * v) + 0.044 * grit - 0.08 * split,
+      )
+      const edge = 0.88 + 0.12 * coarse + 0.024 * grit
+      position = new V(
+        along * edge * (1 - 0.23 * v * v),
+        bed,
+        -cross * edge * (0.77 + 0.15 * Math.cos(phase) - 0.17 * u * u),
+      )
+      tone = 0.87 + 0.51 * coarse + 0.95 * grit + 0.16 * Math.sin(33 * bed + phase + 4 * u) - 0.38 * split
     }
     position.multiplyScalar(scale)
     const angle = Math.atan2(v, u)
@@ -210,7 +229,7 @@ export function matSurface(plant, host, sheet, cups, preview) {
     for (let i = -w; i <= w; i++) {
       const u = m.bark && Math.abs(i) === w ? (Math.sign(i) * Math.PI) / 1.52 : i / n
       const p = sample(u, j / n)
-      p.index = host.vertex(p.position, substrate, p.tone)
+      p.index = host.vertex(p.position, substrate, Math.max(0.08, p.tone))
       if (i > -w && previous) {
         const k = i + w
         face(previous[k - 1], previous[k], p)

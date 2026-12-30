@@ -2,6 +2,8 @@
 
 [Visit a black sand palm grove](https://splativerse.github.io/studies/botanist/dist/botanist.html#beach). Try changing **Geological setting** to clinker or ropy lava. **Site estimate** suggests a substrate from the climate and community. **Soil only** removes Lithos material and stones. The same controls appear beside the 3D preview. Changes regenerate the bed and survey. Export a custom material mix before switching sites.
 
+[Inspect nunatak lichens](https://splativerse.github.io/studies/botanist/dist/botanist.html#nunatak). Slide **Rock cover** to zero to compare with continuous ice at the same temperature. The EF reference profile lists rock lichen under `conditionalForms`.
+
 [Explore prairie](https://splativerse.github.io/studies/botanist/dist/botanist.html#prairie) from shortgrass through mixed-grass to tallgrass. Hold position and seed steady, then change **Plant community** to see other forms in the same climate. See the [tree scale audit](TREE_SCALE.md) for measurements.
 
 Select **Compose PBR textures** to combine litter from the sampled community with its substrate. Saved surveys include the initial material recipes. [Try the texture viewer](https://splativerse.github.io/studies/botanist/dist/botanist.html#textures) · [Wavelet controls and PBR exports](../materials/)
@@ -33,7 +35,7 @@ import { initial, survey } from './botanist/src/model.js'
 const { environment, weights, plots } = survey({ ...initial, from: 'Dfc', to: 'ET', position: 55, spread: 70, seed: 81 })
 ```
 
-Each plot has an `environment` and a `plant` with a seed and parameters. On permanent ice the plant is null. The `bare` probability and all form weights sum to one.
+Each plot has an `environment` and a `plant` with a seed and parameters. A plot on ice has a null plant. An exposed EF rock can carry a lichen mat. The `bare` probability and all form weights sum to one.
 
 ## Build
 

@@ -116,7 +116,7 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 <label>Geological setting<select id="geology"></select></label>
 <label>Rock cover <output id="stonesValue"></output><input type="range" id="stones"></label>
 <small id="geologyNote"></small></div></div>
-<div class="row"><button id="textures">Compose PBR textures</button><button id="beach">Black sand palms ↗</button></div>
+<div class="row"><button id="textures">Compose PBR textures</button><button id="beach">Black sand palms ↗</button><button id="nunatak">Nunatak lichens ↗</button></div>
 <div id="draws" aria-label="32 sampled plots"></div>
 <div id="gallery"></div>
 </div>
@@ -134,6 +134,7 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 <p>At full variation, a seeded shift has a standard deviation of 4 °C in annual temperature and 2 °C in seasonal contrast. Rainfall varies by a lognormal factor with log standard deviation 0.55. At zero variation all sites match the mean. Intermediate classes can emerge anywhere along the gradient.</p>
 <p>The growth forms draw on <a href="https://science.nasa.gov/kids/earth/mission-biomes/">NASA Mission Biomes</a>. Class mixtures supply weighted pools of forms. The 32 plot marks are draws from that pool. An empty mark represents ice. These weights are illustrative, with no claim about species occurrence or observed abundance.</p>
 <p>Geological setting adds a possible parent material to the climate survey. Rock cover changes the area available to soil patches. The preview places rooted plants on loose material and avoids solid crust and ice. Rock lichens favor mineral patches. Each field edit rebuilds the ground. Black sand palms assumes fresh water behind the beach and leaves an open strip of sand.</p>
+<p>A <a href="https://www.antarctica.gov.au/about-antarctica/plants/">nunatak</a> rises through permanent ice. In EF, Site estimate and Frost scree expose up to 20% of the local sample as rock. Only lichens can occupy these patches. The rock fraction describes a close view of an outcrop and varies with Rock cover. The ice itself stays bare.</p>
 <p>Latitude, soil, elevation, moisture and surface sunlight are scenario assumptions. Pressure uses a <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/earth-atmosphere-equation-metric/">standard atmosphere</a>. The thermal estimate averages monthly emission at emissivity 0.97. See the <a href="https://github.com/splativerse/studies/blob/main/botanist/STUDY.md">model notes</a> for units and limits.</p>
 </dialog>
 <script>/* APP */</script>

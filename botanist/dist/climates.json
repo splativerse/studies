@@ -8,7 +8,7 @@
     "growingTemperatureC": "Average over growing months. Null when none qualify.",
     "context": "Illustrative latitude, elevation, soil, wetness and sunlight. Pressure from standard atmosphere.",
     "gasMix": "Fixed Earth scenario. CO2 in ppm and oxygen in volume percent.",
-    "soilWaterFraction": "Estimated m³/m³. Null for ice.",
+    "soilWaterFraction": "Estimated m³/m³. Null for ice and exposed nunatak rock.",
     "wetness": "Plantae index 0–100",
     "daylightPPFD": "Approximate µmol/m²/s",
     "thermalEmissionWm2": "Upward longwave proxy at emissivity 0.97",
@@ -2329,6 +2329,12 @@
       "daylightPPFD": 392,
       "gravityG": 1,
       "name": "Permanent ice",
+      "conditionalForms": [
+        {
+          "id": "mat",
+          "host": "Rock outcrop"
+        }
+      ],
       "growthForms": []
     }
   ]

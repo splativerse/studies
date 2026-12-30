@@ -1,5 +1,4 @@
 import { hosts } from './lichen.js'
-import { zipSync } from './zip.js'
 import { materials } from '../../materials/ui.js'
 import { ground, plantSurfaces, plantBed } from './surfaces.js'
 import { Box3, Group, Vector3 } from 'three'
@@ -708,7 +707,7 @@ if (location.hash.startsWith('#botanist=')) {
   }
 }
 
-const showTextures = materials(zipSync)
+const showTextures = materials()
 function showSurfaces(p, scene) {
   const plant = grow(state.seed, p)
   const surfaces = plantSurfaces(p, plant)

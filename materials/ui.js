@@ -1,13 +1,7 @@
+import { zipSync } from 'three/addons/libs/fflate.module.js'
 import { blendGround } from './ground.js'
 import { studio } from './preview.js'
-import { channels, defaults } from './bake.js'
-const labels = {
-  albedo: 'Albedo',
-  normal: 'Normal',
-  roughness: 'Roughness',
-  height: 'Height',
-  ao: 'Occlusion',
-}
+import { channelInfo, channels, defaults, displacementPerTile } from './bake.js'
 const sliders = {
   warp: 'Broad warp',
   drift: 'Wavelet drift',
@@ -55,7 +49,7 @@ const html = `
 <div class="p-row"><select id="p-kind" aria-label="Material"></select><button id="p-world" aria-pressed="true" title="Compare world-space patch blending with a repeating grid">World blend</button><button id="p-repeat" aria-pressed="false">2×2</button></div>
 <canvas id="p-scene" hidden aria-label="Orbit the sample with its ground material"></canvas>
 <canvas id="p-view" width="512" height="512" aria-label="Material preview"></canvas>
-<div id="p-tabs">${channels.map((c) => '<button data-map="' + c + '"><canvas width="90" height="90"></canvas>' + labels[c] + '</button>').join('')}</div>
+<div id="p-tabs">${channels.map((c) => '<button data-map="' + c + '"><canvas width="90" height="90"></canvas>' + channelInfo[c].label + '</button>').join('')}</div>
 <div class="p-row"><button id="p-arrange" aria-pressed="false">3D sample</button><button id="p-lit" aria-pressed="true">Relight</button><small id="p-info">Drag on the tile to move the light.</small></div>
 </div><div id="p-tools">
 <div id="p-settings"></div>
@@ -107,36 +101,7 @@ function save(file, name) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
-// A movable white key, soft ambient term and roughness-dependent highlight.
-// Only the preview sees this lighting.
-function shade(maps, x, y, metalness = 0) {
-  const { albedo, normal, roughness, ao } = maps
-  const img = new Uint8ClampedArray(albedo.length)
-  const len = Math.hypot(x, y, 0.63)
-  const lx = x / len,
-    ly = y / len,
-    lz = 0.63 / len
-  const half = Math.sqrt(2 + 2 * lz)
-  for (let i = 0; i < img.length; i += 4) {
-    const nx = normal[i] / 127.5 - 1,
-      ny = normal[i + 1] / 127.5 - 1,
-      nz = normal[i + 2] / 127.5 - 1
-    const ndl = Math.max(0, lx * nx + ly * ny + lz * nz)
-    const ndh = Math.min(1, (ndl + nz) / half)
-    const a = Math.max(0.025, (roughness[i] / 255) ** 4)
-    const spec = (ndl * 0.31 * a) / (1 + ndh * ndh * (a - 1)) ** 2
-    const ambient = (0.34 * ao[i]) / 255
-    for (let k = 0; k < 3; k++) {
-      const c = albedo[i + k] / 255
-      img[i + k] =
-        255 * Math.sqrt(c * c * (ambient + 1.23 * ndl * (1 - metalness)) + spec * (0.045 + metalness * c * c))
-    }
-    img[i + 3] = 255
-  }
-  return img
-}
-
-export function materials(zipSync) {
+export function materials(workerURL = '../materials/worker.js') {
   const style = document.createElement('style')
   style.textContent = css
   document.head.append(style)
@@ -165,11 +130,13 @@ export function materials(zipSync) {
     $('scene').hidden = !enabled
     view.hidden = enabled
     $('arrange').ariaPressed = String(enabled)
-    if (enabled) $('lit').ariaPressed = 'false'
     $('world').hidden = !enabled
     $('repeat').hidden = enabled
     if (enabled) {
-      world ??= studio($('scene'))
+      map = null
+      $('png').textContent = 'Albedo PNG'
+      $('lit').ariaPressed = 'false'
+      for (const b of buttons) b.ariaPressed = 'false'
       if (!started) {
         world.set((Group) => create(Group, active))
         started = true
@@ -240,7 +207,7 @@ export function materials(zipSync) {
   }
   function render(recipe, n, tileSeed) {
     return new Promise((resolve, reject) => {
-      worker ??= source ? new Worker(source) : new Worker('../materials/worker.js', { type: 'module' })
+      worker ??= source ? new Worker(source) : new Worker(workerURL, { type: 'module' })
       rejectPending = reject
       worker.onmessage = ({ data }) => {
         rejectPending = null
@@ -256,7 +223,12 @@ export function materials(zipSync) {
   }
   function paint() {
     if (!preview) return
-    const tile = bitmap(map ? preview[map] : shade(preview, ...light, active.metalness), 512)
+    if (!map) {
+      const lit = world.relight(preview, active, seed, light, repeat ? 2 : 1)
+      ctx.drawImage(lit, 0, 0, 512, 512)
+      return
+    }
+    const tile = bitmap(preview[map], 512)
     const size = repeat ? 256 : 512
     for (let y = 0; y < 512; y += size)
       for (let x = 0; x < 512; x += size) ctx.drawImage(tile, x, y, size, size)
@@ -267,9 +239,9 @@ export function materials(zipSync) {
     $('lit').ariaPressed = String(!key)
     for (const b of buttons) b.ariaPressed = String(b.dataset.map === key)
     $('info').textContent = key
-      ? labels[key] + ' · ' + (key === 'albedo' ? 'sRGB' : 'linear')
+      ? channelInfo[key].label + ' · ' + channelInfo[key].space
       : 'Drag on the tile to move the light.'
-    $('png').textContent = labels[key || 'albedo'] + ' PNG'
+    $('png').textContent = channelInfo[key || 'albedo'].label + ' PNG'
     paint()
   }
   function lock(value) {
@@ -306,7 +278,7 @@ export function materials(zipSync) {
         }
         if (arranged) world.paint(preview, active, controls.relief, seed, useWorld)
         else paint()
-        $('status').textContent = '512 px preview'
+        $('status').textContent = world ? '512 px preview' : 'WebGL 2 is required for lighting and 3D.'
         lock(false)
       } catch (e) {
         if (rev === revision) $('status').textContent = e.message
@@ -331,8 +303,8 @@ export function materials(zipSync) {
         size: n,
         controls,
         channels,
-        albedo: 'sRGB',
-        data: 'linear',
+        albedo: channelInfo.albedo.space,
+        data: channelInfo.normal.space,
         normal: 'tangent +Y',
         tiles: [],
       }
@@ -350,7 +322,7 @@ export function materials(zipSync) {
           recipe,
           seed: tileSeed,
           tileMeters: recipe.tileMeters,
-          displacementPerTile: (recipe.depth * controls.relief) / 100,
+          displacementPerTile: displacementPerTile(recipe, controls.relief),
         })
         for (const channel of mode === 'png' ? [map || 'albedo'] : channels) {
           const blob = await png(bitmap(data[channel], n))
@@ -379,8 +351,8 @@ export function materials(zipSync) {
   for (const b of buttons) b.onclick = () => select(b.dataset.map)
   $('arrange').onclick = () => {
     const next = !arranged
-    select(null)
     if (next) viewMode(true)
+    else select(null)
   }
   $('lit').onclick = () => select(null)
   $('world').onclick = () => {
@@ -468,7 +440,7 @@ export function materials(zipSync) {
     select(null)
   }
   view.onpointerdown = (e) => {
-    if (!busy) {
+    if (world && !busy) {
       view.setPointerCapture(e.pointerId)
       move(e)
     }
@@ -498,7 +470,10 @@ export function materials(zipSync) {
       started = false
       preview = null
     }
-    create = makeScene
+    // A device without WebGL 2 can still inspect, bake and export raw maps.
+    world ??= studio($('scene'))
+    $('lit').hidden = !world
+    create = world && makeScene
     viewMode(false)
     recipes = structuredClone(list)
     original = new Map(recipes.map((r, i) => [r, list[i]]))
@@ -517,7 +492,7 @@ export function materials(zipSync) {
     $('repeat').ariaPressed = 'false'
     for (const c of dialog.querySelectorAll('canvas:not(#p-scene)'))
       c.getContext('2d').clearRect(0, 0, c.width, c.height)
-    select(null)
+    select(world ? null : 'albedo')
     if (!dialog.open) {
       dialog.showModal()
       dialog.scrollTop = $('tools').scrollTop = 0

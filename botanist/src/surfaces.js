@@ -26,12 +26,20 @@ export function collection(result) {
     total += p.weight
   }
   for (const m of members) m.weight /= total
-  const land = environment.soil === 'Ice' ? plants[0].environment : environment
+  const land =
+    environment.soil === 'Ice'
+      ? (plants.find((p) => p.environment.habitat !== 'Nunatak') ?? plants[0]).environment
+      : environment
   const density = total * (0.37 + land.wetness / 90) * (0.55 + settings.age / 100)
+  const outcrop = geology.outcrop ?? 0
+  const landShare = 1 - bare - outcrop
   const organic = 0.36 * total
   const components = Object.entries(soils).map(([type, weight]) => ({
     recipe: strand && type === 'Sand' ? soil : ground({ ...environment, soil: type }),
-    weight: type === 'Ice' ? weight : weight * (1 - organic / Math.max(1e-8, 1 - bare)),
+    weight:
+      type === 'Ice'
+        ? weight
+        : (weight - (type === 'Rock' ? outcrop : 0)) * (1 - organic / Math.max(1e-8, landShare)),
   }))
   const duff = { ...ground(land), base: 0x42342b, scale: 12, grain: 0.7, label: 'Humus' }
   components.push(
@@ -41,7 +49,8 @@ export function collection(result) {
       weight: 0.35 * grasses,
     },
   )
-  for (const c of components) if (!c.recipe.ice) c.weight *= 1 - geology.share / (1 - bare)
+  if (landShare)
+    for (const c of components) if (!c.recipe.ice) c.weight *= 1 - (geology.share - outcrop) / landShare
   components.push(...mineralLayers(geology))
   // Use a wider window on a strand so the deposits do not repeat every
   // metre. Rescale the features and relative relief with the tile width.
@@ -57,15 +66,20 @@ export function collection(result) {
         depth: r.depth / tileMeters,
       }
     }
-  const mixed = compose(environment.code + ' · ' + environment.habitat + ' ground', components, {
-    tileMeters,
-    count: Math.round((strand ? 134 : 202) * density * (1 - 0.89 * geology.share)),
-    geology,
-    litter: members,
-    settings,
-    habitats,
-    soils,
-  })
+  const mixed = compose(
+    environment.code + ' · ' + (geology.name === 'Nunatak' ? 'Nunatak' : environment.habitat) + ' ground',
+    components,
+    {
+      tileMeters,
+      patches: geology.name === 'Nunatak' ? 2 : 4,
+      count: Math.round((strand ? 134 : 202) * density * (1 - 0.89 * geology.share)),
+      geology,
+      litter: members,
+      settings,
+      habitats,
+      soils,
+    },
+  )
   mixed.layout = groundPlan(result, mixed, settings.seed)
   const featured = plants.slice(0, 3).flatMap((p) => {
     const pair = plantSurfaces(p.parameters, grow(p.seed, p.parameters)).slice(0, 2)
@@ -92,10 +106,10 @@ export function arrangement(result, Group, bed = collection(result)[0]) {
     rock.rotation.y = turn
     object.add(rock)
   }
-  for (const { plot, x, z, turn } of roots) {
+  for (const { plot, x, y = 0, z, turn } of roots) {
     const p = result.plots[plot].plant
     const mesh = meshPlant(grow(p.seed, p.parameters), true)
-    mesh.position.set(x, 0, z)
+    mesh.position.set(x, y, z)
     mesh.rotation.y = turn
     object.add(mesh)
   }

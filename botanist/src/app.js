@@ -1,4 +1,3 @@
-import { zipSync } from '../../plantae/src/zip.js'
 import { materials } from '../../materials/ui.js'
 import { cover, groundPlan } from './ground.js'
 import { arrangement, collection } from './surfaces.js'
@@ -141,6 +140,7 @@ for (const env of profiles) {
   const tr = $('profiles').insertRow()
   const b = button(env.code, () => {
     Object.assign(state, { from: env.code, habitat: 'Reference', position: 0, spread: 0 })
+    if (env.code === 'EF') Object.assign(state, { geology: 'Site estimate', stones: 50 })
     refresh()
     $('controls').scrollIntoView({ block: 'start' })
   })
@@ -154,7 +154,7 @@ for (const env of profiles) {
     fmt(env.pressureKPa),
     fmt(env.surfaceSolarWm2),
     fmt(env.thermalEmissionWm2),
-    env.growthForms.map((f) => f.name).join(', ') || 'No rooted vegetation',
+    env.growthForms.map((f) => f.name).join(', ') || 'Rock lichen on exposed outcrops',
   ])
     tr.insertCell().textContent = v
 }
@@ -261,7 +261,7 @@ function gallery() {
   }
   if (!list.length)
     $('gallery').innerHTML =
-      '<div class="empty">Permanent ice · No rooted vegetation in this sample. Try the ice margin or increase local variation.</div>'
+      '<div class="empty">Unbroken ice · Choose Site estimate and increase rock cover to expose lichen habitat.</div>'
   function draw() {
     if (token !== revision) return
     const start = performance.now()
@@ -306,13 +306,15 @@ function refresh(defer = false) {
   $('stones').value = result.settings.stones
   $('stonesValue').textContent = result.settings.stones + ' / 100'
   $('geologyNote').textContent =
-    geo.name +
-    ' · ' +
-    percent(geo.share) +
-    ' of the tile. ' +
-    (result.bare === 1
-      ? 'Permanent ice excludes rooted plants.'
-      : 'Changing these controls reloads the ground mix.')
+    result.bare === 1
+      ? 'Unbroken ice · No exposed rock.'
+      : geo.name +
+        ' · ' +
+        percent(geo.share) +
+        ' of the tile. ' +
+        (geo.name === 'Nunatak'
+          ? 'Rock lichens attach to exposed granite. Set rock cover to zero for bare ice.'
+          : 'Changing these controls reloads the ground mix.')
   const e = result.environment
   $('title').textContent = families[e.code[0]] + ' · ' + name(e.code)
   $('left').textContent = state.from
@@ -349,7 +351,8 @@ function refresh(defer = false) {
     'Growing season': e.growingMonths ? fmt(e.growingTemperatureC) + ' °C' : '—',
     'Plantae wetness': e.wetness + '/100',
   })
-  $('total').textContent = result.plants.length + ' forms · 32 plots'
+  $('total').textContent =
+    result.plants.length + (result.plants.length === 1 ? ' form' : ' forms') + ' · 32 plots'
   $('draws').replaceChildren()
   for (const { environment, plant } of result.plots) {
     const dot = document.createElement(plant ? 'a' : 'span')
@@ -371,7 +374,7 @@ function refresh(defer = false) {
 if (location.hash === '#prairie') $('presets').firstElementChild.click()
 else refresh()
 
-const showTextures = materials(zipSync)
+const showTextures = materials()
 function openGround() {
   showTextures(
     collection(result),
@@ -395,5 +398,19 @@ $('beach').onclick = () => {
   refresh()
   openGround()
 }
+$('nunatak').onclick = () => {
+  Object.assign(state, {
+    from: 'EF',
+    to: 'ET',
+    position: 0,
+    spread: 0,
+    habitat: 'Reference',
+    geology: 'Site estimate',
+    stones: 50,
+  })
+  refresh()
+  openGround()
+}
+if (location.hash === '#nunatak') $('nunatak').click()
 if (location.hash === '#beach') $('beach').click()
 if (location.hash === '#textures') $('textures').click()

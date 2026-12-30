@@ -134,6 +134,15 @@ export function surface(recipe, seed) {
         0.81 * (c.id - 0.5) + 0.29 * broad + 0.32 * grit + 0.49 * chip - 0.33 * cavity - 0.3 * (1 - ridge)
       h = 0.13 + ridge * (0.28 + 0.32 * c.id + 0.47 * chip) + 0.075 * broad - 0.19 * cavity + 0.045 * grit
       rough = 0.14 * (1 - ridge) + 0.23 * grit + 0.18 * cavity
+    } else if (recipe.ice) {
+      // Wind-scoured frost crosses blue ice. Break the cell boundaries
+      // into intermittent cracks instead of outlining every grain.
+      const sweep = noise(u, v + 0.04 * broad, 7, 48)
+      const frost = smooth(clamp(0.45 + 1.55 * broad + 0.58 * sweep + 0.31 * detail))
+      const fissure = seam * cracks * clamp(0.22 + 2.6 * noise(x, y, 7))
+      pigment = 0.84 * frost + 0.16 * grit + 0.21 * sweep - 0.64 * fissure - 0.16
+      h = 0.4 + 0.21 * frost + 0.11 * broad + 0.044 * sweep + 0.031 * grit - 0.19 * fissure
+      rough = 0.49 * frost + 0.08 * grit
     } else if (kind === 'gravel') {
       // A rounded crown over each grain. Cell edges truncate colliding grains.
       const size = 0.34 + 0.32 * c.id

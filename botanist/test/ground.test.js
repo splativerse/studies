@@ -5,6 +5,7 @@ import { collection } from '../src/surfaces.js'
 import { groundPlan, cover } from '../src/ground.js'
 import { groundMask } from '../../materials/ground.js'
 import { patchSamples } from '../../materials/tiling.js'
+import { validate } from '../../plantae/src/model.js'
 import { grow } from '../../plantae/src/grow.js'
 import { meshPlant, dispose } from '../../plantae/src/mesh.js'
 
@@ -20,7 +21,10 @@ test('reference substrates include clear ice, scree, arid pavement and wet alluv
   assert.equal(cover(site('ET')).name, 'Frost scree')
   assert.equal(cover(site('Cfb', { habitat: 'Wet meadow' })).name, 'River gravel')
   assert.equal(cover(site('EF', { geology: 'Black sand' })).count, 0)
-  assert.equal(site('EF', { habitat: 'Palm grove' }).plants.length, 0)
+  assert.deepEqual(
+    site('EF', { habitat: 'Palm grove' }).plants.map((p) => p.id),
+    ['mat'],
+  )
   assert.throws(() => settings({ ...initial, stones: -1 }))
   assert.throws(() => settings({ ...initial, geology: 'unknown' }))
 })
@@ -79,4 +83,67 @@ test('black sand palms have pinnate crowns on a sandy coastal site above an open
   dispose(mesh)
   assert.deepEqual(bed, collection(survey(JSON.parse(JSON.stringify(s.settings))))[0])
   assert.equal(collection(survey({ ...s.settings, stones: 0 }))[0].layout.rocks.length, 0)
+})
+
+test('nunatak colonies need exposed rock and keep the local EF climate', () => {
+  const config = { ...initial, from: 'EF', to: 'ET', position: 0, spread: 0 }
+  const sheet = survey({ ...config, stones: 0 })
+  assert.equal(sheet.bare, 1)
+  assert.equal(sheet.plants.length, 0)
+  assert.deepEqual(sheet.soils, { Ice: 1 })
+  assert.equal(survey({ ...config, geology: 'Soil only' }).bare, 1)
+  for (const seed of [0, 1729, 4294967295]) {
+    const s = survey({ ...config, seed })
+    const more = survey({ ...s.settings, stones: 100 })
+    assert.deepEqual(s.weights, sheet.weights)
+    assert.deepEqual(s.environment, sheet.environment)
+    assert.equal(s.soils.Ice, s.bare)
+    assert.equal(s.soils.Rock, s.habitats.Nunatak)
+    assert.ok(s.bare > more.bare && more.bare >= 0.8)
+    assert.deepEqual(
+      s.plants.map((p) => p.id),
+      ['mat'],
+    )
+    assert.equal(s.plants[0].weight + s.bare, 1)
+    for (const [i, { environment: e, plant }] of s.plots.entries()) {
+      assert.equal(e.code, 'EF')
+      assert.equal(e.soilWaterFraction, null)
+      if (!plant) {
+        assert.equal(e.soil, 'Ice')
+        continue
+      }
+      assert.equal(e.soil, 'Rock')
+      assert.equal(e.habitat, 'Nunatak')
+      assert.equal(plant.parameters.extension, 'Rock outcrop')
+      assert.equal(plant.id, 'mat')
+      assert.deepEqual(plant, more.plots[i].plant)
+      validate(plant.seed, plant.parameters)
+    }
+    const [bed] = collection(s)
+    assert.deepEqual(bed, collection(survey(JSON.parse(JSON.stringify(s.settings))))[0])
+    assert.equal(bed.count, 0)
+    assert.equal(bed.mix.length, 2)
+    assert.equal(bed.mix.find((c) => c.recipe.ice).weight, s.bare)
+    const mask = groundMask(bed, seed)
+    assert.ok(bed.layout.roots.length)
+    for (const root of bed.layout.roots) {
+      assert.equal(root.attachment, 'Rock outcrop')
+      assert.ok(mask.worldAt(root.x, root.z).outcrop)
+      assert.ok(root.y < 0)
+    }
+    const frozen = { ...bed, mix: bed.mix.filter((c) => c.recipe.ice) }
+    assert.equal(groundPlan(s, frozen, seed).roots.length, 0)
+  }
+})
+
+test('an ice margin reserves granite and bare ice separately from rooted tundra', () => {
+  const s = survey({ ...initial, from: 'ET', to: 'EF', position: 54, spread: 95 })
+  const [bed] = collection(s)
+  const sum = (f) => bed.mix.reduce((v, c) => v + (f(c.recipe) ? c.weight : 0), 0)
+  assert.ok(s.bare > 0 && s.habitats.Nunatak > 0 && s.soils.Rock > s.habitats.Nunatak)
+  assert.ok(Math.abs(sum((r) => r.ice) - s.bare) < 1e-8)
+  assert.ok(Math.abs(sum((r) => r.outcrop) - s.habitats.Nunatak) < 1e-8)
+  assert.ok(Math.abs(sum((r) => r.mineral) - cover(s).share) < 1e-8)
+  for (const { environment, plant } of s.plots)
+    if (environment.code === 'EF' && plant) assert.equal(plant.id, 'mat')
 })

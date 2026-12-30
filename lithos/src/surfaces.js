@@ -49,6 +49,27 @@ export function rockSurfaces(p) {
   return p.size < 2 ? [aggregate, stone] : [stone, aggregate]
 }
 
+// Both the survey and the physical deposit use the same weathered parent
+// material, sorting law, rounding and roughness for their fines and clasts.
+export function sedimentLayers(params, sorting, fill = 0, area = 1, surfaces = rockSurfaces(params)) {
+  const e = derive(params)
+  const gravel = 0.43 + 0.003 * sorting + 0.0015 * fill
+  const grains = surfaces.find((s) => s.kind === 'ground')
+  const clasts = {
+    ...surfaces.find((s) => s.kind === 'stone'),
+    kind: 'gravel',
+    label: e.material + ' · gravel',
+    rounding: e.rounding,
+    scale: Math.round(34 - 0.13 * sorting),
+    depth: 0.041,
+    roughness: grains.roughness - 0.17 * e.roll,
+  }
+  return [
+    { recipe: grains, weight: area * (1 - gravel) },
+    { recipe: clasts, weight: area * gravel },
+  ]
+}
+
 // Projected area proxy from the displayed deposit, including smaller fills.
 export function bedSurfaces(p, deposit) {
   const populations = new Map()
@@ -63,23 +84,10 @@ export function bedSurfaces(p, deposit) {
     pop.count++
   }
   const parts = []
-  const gravel = 0.43 + 0.003 * sorting + 0.0015 * fill
   const extras = []
-  for (const [material, { area, params, count }] of populations) {
-    const e = derive(params)
+  for (const { area, params } of populations.values()) {
     const surfaces = rockSurfaces(params)
-    const grains = surfaces.find((s) => s.kind === 'ground')
-    const stone = surfaces.find((s) => s.kind === 'stone')
-    const clasts = {
-      ...stone,
-      kind: 'gravel',
-      label: material + ' · gravel',
-      rounding: e.rounding,
-      scale: Math.round(34 - 0.13 * sorting),
-      depth: 0.041,
-      roughness: grains.roughness - 0.17 * e.roll,
-    }
-    parts.push({ recipe: grains, weight: area * (1 - gravel) }, { recipe: clasts, weight: area * gravel })
+    parts.push(...sedimentLayers(params, sorting, fill, area, surfaces))
     extras.push(...surfaces)
   }
   const context = {

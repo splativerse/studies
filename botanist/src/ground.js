@@ -1,7 +1,6 @@
-import { patchSamples } from '../../materials/tiling.js'
 import { defaults, stream, clamp } from '../../lithos/src/model.js'
 import { fieldPreset } from '../../lithos/src/fields.js'
-import { rockSurfaces, volcanicGround } from '../../lithos/src/surfaces.js'
+import { rockSurfaces, sedimentLayers, volcanicGround } from '../../lithos/src/surfaces.js'
 import { groundMask } from '../../materials/ground.js'
 
 // These are site hypotheses, not bedrock inferred from a climate code.
@@ -18,6 +17,7 @@ const deposits = {
 function estimate(e) {
   if (e.habitat === 'Palm grove') return 'Black sand'
   if (e.habitat === 'Wet meadow') return 'River gravel'
+  if (e.code === 'EF') return 'Frost scree'
   if (e.soil === 'Rock' && e.coldestMonthC < 0) return 'Frost scree'
   if (e.code.startsWith('B') || e.wetness < 25) return 'Desert pavement'
   if (e.soil === 'Clay' && e.wetness > 62) return 'River gravel'
@@ -29,7 +29,7 @@ export function cover(result) {
   if (bare === 1 || choice === 'Soil only')
     return { name: bare === 1 ? 'Permanent ice' : 'Soil only', share: 0, count: 0 }
   const [study, base, limit] = deposits[choice]
-  const { params, bed } = fieldPreset(study, defaults)
+  const { params, bed, sorting } = fieldPreset(study, defaults)
   if (choice === 'Desert pavement')
     Object.assign(params, {
       world: 'Earth desert',
@@ -45,20 +45,32 @@ export function cover(result) {
   if (choice === 'Frost scree')
     Object.assign(params, { material: 'Granite', stress: 98, joints: 96, transport: 2, exposure: 76 })
   const meadow = /grass/i.test(e.habitat) && choice === 'Woodland till'
+  const outcrop = result.habitats.Nunatak ?? 0
   const share =
-    (1 - bare) *
-    Math.min(
-      0.95,
-      (s.stones / 50) *
-        (base + (choice === 'Woodland till' ? 0.19 * (soils.Rock ?? 0) : 0)) *
-        (meadow ? 0.48 : 1),
-    )
+    outcrop +
+    (1 - bare - outcrop) *
+      Math.min(
+        0.95,
+        (s.stones / 50) *
+          (base + (choice === 'Woodland till' ? 0.19 * (soils.Rock ?? 0) : 0)) *
+          (meadow ? 0.48 : 1),
+      )
   // Sand can cover most of a strand while individual boulders stay sparse.
   const count = Math.round(share * (choice === 'Black sand' ? 54 : 156))
-  return { name: meadow ? 'Prairie gravel' : choice, params, bed, share, count, limit }
+  const polar = outcrop > 0 && outcrop + bare === 1
+  return {
+    name: polar ? 'Nunatak' : meadow ? 'Prairie gravel' : choice,
+    params,
+    bed,
+    sorting,
+    share,
+    outcrop,
+    count: polar ? Math.round(share * 90) : count,
+    limit: polar ? 0.16 : limit,
+  }
 }
 
-export function mineralLayers(geo) {
+function looseLayers(geo) {
   if (!geo.share) return []
   if (geo.bed !== 'Local sediment') {
     const [bed] = volcanicGround(geo.bed)
@@ -73,20 +85,27 @@ export function mineralLayers(geo) {
       weight: weight * geo.share,
     }))
   }
-  const [stone, grains] = rockSurfaces(geo.params)
-  const gravel = {
-    ...stone,
-    kind: 'gravel',
-    label: geo.name,
-    scale: 28,
-    depth: 0.038,
-    rounding: geo.params.transport / 100,
-    mineral: true,
-  }
-  return [
-    { recipe: gravel, weight: 0.68 * geo.share },
-    { recipe: { ...grains, mineral: true }, weight: 0.32 * geo.share },
-  ]
+  return sedimentLayers(geo.params, geo.sorting, 0, geo.share).map(({ recipe, weight }) => ({
+    recipe: { ...recipe, mineral: true },
+    weight,
+  }))
+}
+
+export function mineralLayers(geo) {
+  if (!geo.outcrop) return looseLayers(geo)
+  const layers = looseLayers({ ...geo, share: geo.share - geo.outcrop })
+  const granite = rockSurfaces({
+    ...geo.params,
+    material: 'Granite',
+    transport: 0,
+    stress: 98,
+    joints: 96,
+  }).find((r) => r.kind === 'stone')
+  layers.push({
+    recipe: { ...granite, label: 'Exposed granite', mineral: true, outcrop: true },
+    weight: geo.outcrop,
+  })
+  return layers
 }
 
 // A plot is a local window through the climate pool. Place stony outcrops
@@ -94,20 +113,18 @@ export function mineralLayers(geo) {
 export function groundPlan(result, bed, seed) {
   const geo = bed.geology
   const coast = result.environment.habitat === 'Palm grove'
-  const n = result.settings.habitat === 'Grassland' ? 5 : 3
+  const polar = geo.name === 'Nunatak'
+  const n = !polar && result.settings.habitat === 'Grassland' ? 5 : 3
   const available = result.plots.flatMap(({ plant }, i) => (plant ? [i] : [])).slice(0, n * n)
   const plants = available.map((i) => result.plots[i].plant)
   const sizes = plants.map((p) => p.parameters.stature).sort((a, b) => a - b)
-  const step = coast
-    ? 7.5
-    : Math.max(0.2, (sizes[Math.floor(0.75 * sizes.length)] ?? 1) * (n === 5 ? 0.46 : 0.56))
+  const step = polar
+    ? 0.38
+    : coast
+      ? 7.5
+      : Math.max(0.2, (sizes[Math.floor(0.75 * sizes.length)] ?? 1) * (n === 5 ? 0.46 : 0.56))
   const side = n * step
-  const mask = groundMask(bed, seed)
-  const at = (x, z) => {
-    const taps = patchSamples(x, z, bed.tileMeters, seed)
-    const { u, v } = taps.reduce((a, b) => (a.weight >= b.weight ? a : b))
-    return mask.at(u, v)
-  }
+  const { worldAt: at } = groundMask(bed, seed)
   const rng = stream(result.settings.seed ^ 0x718bf)
   const rocks = [],
     roots = [],
@@ -116,39 +133,45 @@ export function groundPlan(result, bed, seed) {
   const share = bed.mix.reduce((v, c) => v + (c.recipe.mineral ? c.weight : 0), 0)
   const count = Math.min(170, Math.round((geo.count * share) / (geo.share || 1)))
   const max = Math.min(geo.limit ?? 0, side * 0.18)
-  for (let i = 0; i < count; i++) {
-    const size =
-      max * (i < 3 ? 0.61 + 0.39 * rng() : i < count * 0.33 ? 0.19 + 0.31 * rng() : 0.038 + 0.13 * rng())
-    const r = size * 0.72
-    for (let j = 0; j < 56; j++) {
-      const x = (rng() - 0.5) * side,
-        z = (rng() - 0.5) * side
-      const patch = at(x, z)
-      if (!patch.mineral || !clear(x, z, r)) continue
-      if (coast && i < 3 && (Math.abs(x) < side * 0.29 || z < 0.05 * side)) continue
-      const params = {
-        ...geo.params,
-        size: size * 1000,
-        form: clamp(geo.params.form + 32 * (rng() - 0.5), 0, 100),
+  // On an ice sheet reserve the scarce exposed sites for the lichen
+  // hosts first. Loose stones can then occupy any remaining rock.
+  function placeStones() {
+    for (let i = 0; i < count; i++) {
+      const size =
+        max * (i < 3 ? 0.61 + 0.39 * rng() : i < count * 0.33 ? 0.19 + 0.31 * rng() : 0.038 + 0.13 * rng())
+      const r = size * 0.72
+      for (let j = 0; j < 56; j++) {
+        const x = (rng() - 0.5) * side,
+          z = (rng() - 0.5) * side
+        const patch = at(x, z)
+        if (!patch.mineral || !clear(x, z, r)) continue
+        if (coast && i < 3 && (Math.abs(x) < side * 0.29 || z < 0.05 * side)) continue
+        const params = {
+          ...geo.params,
+          size: size * 1000,
+          form: clamp(geo.params.form + 32 * (rng() - 0.5), 0, 100),
+        }
+        if (geo.name === 'Basalt over tephra' && rng() < 0.35)
+          Object.assign(params, { material: 'Scoria', origin: 'Gas expansion' })
+        const stone = {
+          x,
+          z,
+          r,
+          seed: Math.floor(rng() * 2 ** 32),
+          params,
+          turn: rng() * Math.PI * 2,
+          level: i < 3 ? 4 : i < 16 ? 3 : 2,
+        }
+        rocks.push(stone)
+        occupied.push(stone)
+        break
       }
-      if (geo.name === 'Basalt over tephra' && rng() < 0.35)
-        Object.assign(params, { material: 'Scoria', origin: 'Gas expansion' })
-      const stone = {
-        x,
-        z,
-        r,
-        seed: Math.floor(rng() * 2 ** 32),
-        params,
-        turn: rng() * Math.PI * 2,
-        level: i < 3 ? 4 : i < 16 ? 3 : 2,
-      }
-      rocks.push(stone)
-      occupied.push(stone)
-      break
     }
   }
+  if (!polar) placeStones()
   for (const [i, plant] of plants.entries()) {
     const { parameters: p, id } = plant
+    const nunatak = result.plots[available[i]].environment.habitat === 'Nunatak'
     const lichen = p.extension === 'Rock outcrop'
     const pick = stream(plant.seed ^ 0x473d)
     const r = lichen
@@ -157,12 +180,12 @@ export function groundPlan(result, bed, seed) {
     const cx = ((i % n) - (n - 1) / 2) * step
     const cz = (Math.floor(i / n) - (n - 1) / 2) * step * (coast ? 0.62 : 1) - (coast ? 0.16 * side : 0)
     let best
-    for (let j = 0; j < 48; j++) {
-      const x = cx + (pick() - 0.5) * step * 0.96,
-        z = cz + (pick() - 0.5) * step * (coast ? 0.59 : 0.96)
+    for (let j = 0; j < (nunatak ? 256 : 48); j++) {
+      const x = nunatak ? (pick() - 0.5) * (side - 2 * r) : cx + (pick() - 0.5) * step * 0.96,
+        z = nunatak ? (pick() - 0.5) * (side - 2 * r) : cz + (pick() - 0.5) * step * (coast ? 0.59 : 0.96)
       if (!clear(x, z, r)) continue
       const patch = at(x, z)
-      if (patch.ice) continue
+      if (patch.ice || (nunatak && !patch.outcrop)) continue
       const rock = patch.kind === 'stone' || patch.kind === 'gravel'
       if (rock && !lichen) continue
       const moist = patch.label === 'Humus' || patch.label.startsWith('Clay')
@@ -179,7 +202,10 @@ export function groundPlan(result, bed, seed) {
     const { score, ...pos } = best
     const root = { ...pos, plot: available[i], id, turn: pick() * Math.PI * 2 }
     occupied.push(root)
+    if (lichen) root.attachment = 'Rock outcrop'
+    if (nunatak) root.y = -r * (0.14 + 0.16 * pick())
     roots.push(root)
   }
+  if (polar) placeStones()
   return { side, rocks, roots, sampling: 'world', seed }
 }

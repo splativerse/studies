@@ -33,7 +33,7 @@ The moisture estimate is a scenario input in m³/m³. It omits drainage, rooting
 
 The lists draw on NASA Mission Biomes descriptions of [rainforest](https://science.nasa.gov/kids/earth/mission-biomes/biorainforest/), [grassland](https://science.nasa.gov/kids/earth/mission-biomes/biograssland/), [desert](https://science.nasa.gov/kids/earth/mission-biomes/biodesert/), [shrubland](https://science.nasa.gov/kids/earth/mission-biomes/bioshrubland/), [coniferous forest](https://science.nasa.gov/kids/earth/mission-biomes/bioconiferous/) and [tundra](https://science.nasa.gov/kids/earth/mission-biomes/biotundra/).
 
-The first of four forms gets four chances in ten, the next three, then two and one. Each class contributes its share of local climates times these rank weights. Shared forms accumulate contributions across classes. The survey draws 32 sites with replacement and one plant per vegetated site. Permanent ice contributes only bare area. The gallery also includes rare forms missed by the sample.
+The first of four forms gets four chances in ten, the next three, then two and one. Each class contributes its share of local climates times these rank weights. Shared forms accumulate contributions across classes. The survey draws 32 sites with replacement and one plant per vegetated site. Ice contributes bare area. Exposed rock within an ice cap can contribute lichens. The gallery also includes rare forms missed by the sample.
 
 The weights are editorial choices. The forms represent architectures that could occur under these conditions. Predicting a native species list or actual vegetation cover would require regional history, dispersal, disturbance and land use. The [Plantae field notes](../plantae/STUDY.md) explain how each recipe becomes geometry.
 
@@ -47,11 +47,21 @@ The survey JSON reports climate weights, community shares in `habitats`, substra
 
 ## Where can a plant establish?
 
-Climate defines a pool of candidates. A separate site model proposes ground cover. In **Site estimate**, a wet meadow favors stream gravel, cold exposed rock favors scree and dry areas favor desert pavement. Forests and grasslands get different amounts of loose gravel. Climate alone cannot identify bedrock. Choose a setting explicitly to try a lava flow in any climate. Permanent ice stays bare.
+Climate defines a pool of candidates. A separate site model proposes ground cover. In **Site estimate**, a wet meadow favors stream gravel, cold exposed rock favors scree and dry areas favor desert pavement. Forests and grasslands get different amounts of loose gravel. Climate alone cannot identify bedrock. Choose a setting explicitly to try a lava flow in any climate.
+
+### Lichens on permanent ice
+
+The [nunatak example](https://splativerse.github.io/studies/botanist/dist/botanist.html#nunatak) shows a metre-scale patch of a rocky ridge emerging through ice. [Antarctic surveys](https://www.nature.com/articles/s41561-024-01492-4) record lichens on isolated outcrops. Some [Antarctic lichens](https://www.antarctica.gov.au/about-antarctica/plants/lichens/) can take up water vapour from snow and ice. The model keeps EF air temperatures and gives exposed rock a low, illustrative wetness of 8 with no soil reservoir. It does not predict growth rates or simulate snow cover.
+
+Under **Site estimate** or **Frost scree**, the rock slider exposes 0–20% of local EF samples in a fixed seeded order. This is a local scenario assumption, unrelated to continent-wide ice cover. Only the exposed samples admit a potential rock lichen. The other EF plots stay empty. **Soil only** restores uninterrupted ice. The climate table keeps the EF reference free of rooted plants and lists the rock-dependent exception separately.
+
+The ground mix reserves the exposed fraction for granite. Each EF lichen gets up to 256 attempts to find an exposed patch. Its host and colony share the same fractured surface. The layout stores the host as an entry in `roots` with `attachment` set to `Rock outcrop` and a vertical offset `y` in metres. The weight describes available habitat. Actual lichen cover may be much smaller. A rare form can appear in the gallery and miss all 32 plots.
+
+### Ground placement
 
 **Rock cover** is a relative intensity. The readout shows the actual share assigned to Lithos materials, including loose sand and fines. Ice keeps its area. The remaining area carries soil, humus and thatch in proportion to the local survey. Large rocks occupy a separate layer. A black sand shore can have a high mineral fraction and few large stones.
 
-The ground planner reserves the footprints of coarse stones before testing up to 48 candidate positions per plant. The strongest [world-space sample](../materials/tiling.js) determines the local patch. Roots avoid solid crust, shingle and ice. Ferns and sedges favor humus or clay. Rock lichens favor mineral patches and use their own support geometry. Failed placements leave gaps. On [weathered lava](https://www.nps.gov/articles/000/crmo-ecosystems.htm), actual establishment also depends on soil accumulation, drainage and time since eruption. The rules approximate those opportunities without simulating succession.
+On a nunatak, the planner reserves the scarce host sites before placing loose stones. Elsewhere it reserves the footprints of coarse stones before testing up to 48 candidate positions per plant. The strongest [world-space sample](../materials/tiling.js) determines the local patch. Roots avoid solid crust, shingle and ice. Ferns and sedges favor humus or clay. Rock lichens favor mineral patches and use their own support geometry. Failed placements leave gaps. On [weathered lava](https://www.nps.gov/articles/000/crmo-ecosystems.htm), actual establishment also depends on soil accumulation, drainage and time since eruption. The rules approximate those opportunities without simulating succession.
 
 The black sand grove takes inspiration from [Punaluʻu](https://www.gohawaii.com/islands/hawaii-big-island/regions/kau/punaluu-black-sand-beach) and [rapid fragmentation of lava in seawater](https://www.nps.gov/articles/coastal-sediments-sand-colors.htm). The scenario uses a tropical climate, sandy substrate and an assumed fresh-water supply behind the beach. It reserves open sand toward positive Z. The geometry, species mix and elevation are illustrative. There is no shoreline, salt spray or tide simulation. Outside the tropical A climates, Palm grove falls back to local reference vegetation.
 

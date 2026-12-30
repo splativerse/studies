@@ -5,11 +5,11 @@ import { wavelet } from './wavelet.js'
 import { surface, random } from './surface.js'
 import { plantSurfaces } from '../plantae/src/surfaces.js'
 import { defaults as plant, studies } from '../plantae/src/model.js'
-import { rockSurfaces } from '../lithos/src/surfaces.js'
+import { rockSurfaces, bedSurfaces } from '../lithos/src/surfaces.js'
 import { defaults as rock, worlds } from '../lithos/src/model.js'
 import { survey, initial } from '../botanist/src/model.js'
 import { collection } from '../botanist/src/surfaces.js'
-import { bedSurfaces } from '../lithos/src/surfaces.js'
+import { cover, mineralLayers } from '../botanist/src/ground.js'
 import { deposit } from '../lithos/src/rock.js'
 import { plantBed } from '../plantae/src/surfaces.js'
 import { grow } from '../plantae/src/grow.js'
@@ -118,7 +118,7 @@ test('site and material choices drive the collection and geological surfaces', (
   assert.equal(mixed.base, soil.base)
   assert.ok(Math.abs(mixed.litter.reduce((a, b) => a + b.weight, 0) - 1) < 1e-8)
   assert.ok(mixed.count > 0)
-  const ice = collection(survey({ ...initial, from: 'EF', position: 0, spread: 0 }))
+  const ice = collection(survey({ ...initial, from: 'EF', position: 0, spread: 0, stones: 0 }))
   assert.equal(ice.length, 1)
   assert.equal(ice[0].label, 'Ice · ground')
 })
@@ -197,4 +197,18 @@ test('ground manifests can combine across independent studies at matching physic
     { tiles: [{ recipe: { ...river, count: 1e8 } }] },
   ])
     assert.throws(() => blendGround(prairie, broken))
+})
+
+test('survey and deposit use identical gravel and fines at the same sorting', () => {
+  for (const geology of ['River gravel', 'Frost scree', 'Desert pavement', 'Woodland till']) {
+    const site = cover(survey({ ...initial, geology }))
+    const group = { children: [{ userData: { params: site.params } }], userData: { sorting: site.sorting } }
+    const [bed] = bedSurfaces(site.params, group)
+    const layers = mineralLayers(site)
+    for (const [i, { recipe, weight }] of layers.entries()) {
+      assert.deepEqual(recipe, { ...bed.mix[i].recipe, mineral: true })
+      assert.ok(Math.abs(weight - bed.mix[i].weight * site.share) < 1e-8)
+      assert.deepEqual(bake(recipe, 89, 64, deformed), bake(bed.mix[i].recipe, 89, 64, deformed))
+    }
+  }
 })

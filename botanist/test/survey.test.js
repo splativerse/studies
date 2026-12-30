@@ -32,7 +32,7 @@ test('all 30 reference climates classify correctly and carry environmental value
       e.growthForms.reduce((n, f) => n + f.weight, 0),
       e.code === 'EF' ? 0 : 1,
     )
-    const s = survey({ ...initial, from: e.code, spread: 0, position: 0 })
+    const s = survey({ ...initial, from: e.code, spread: 0, position: 0, stones: 0 })
     assert.deepEqual(s.weights, [{ code: e.code, n: 512, weight: 1 }])
     assert.equal(s.bare, e.code === 'EF' ? 1 : 0)
     assert.equal(s.environment.code, e.code)
@@ -139,7 +139,10 @@ test('prairie changes across rainfall bands and community choices preserve local
     assert.deepEqual(s.weights, other.weights)
     assert.deepEqual(s.soils, other.soils)
     assert.notDeepEqual(s.plants, other.plants)
-    assert.equal(survey({ ...path, from: 'EF', position: 0, habitat }).bare, 1)
+    assert.deepEqual(
+      survey({ ...path, from: 'EF', position: 0, habitat }).plants.map((p) => p.id),
+      ['mat'],
+    )
   }
   assert.throws(() => settings({ ...initial, habitat: 'Unknown' }))
 })

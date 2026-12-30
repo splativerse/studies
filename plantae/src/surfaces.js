@@ -14,7 +14,7 @@ export function ground({ soil, wetness }) {
     kind: 'ground',
     base: soilPalette[soil],
     depth: ice ? 0.017 : sand ? 0.019 : 0.046,
-    scale: rock ? 9 : 22,
+    scale: rock ? 9 : ice ? 6 : 22,
     cracks: ice ? 0.83 : soil === 'Clay' ? 0.91 - wetness * 0.008 : 0.31,
     grain: ice ? 0.12 : sand ? 0.8 : 0.52,
     pores: ice ? 0.04 : 0.41,

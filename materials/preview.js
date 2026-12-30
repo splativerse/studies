@@ -1,3 +1,4 @@
+import { channelInfo, channels, displacementPerTile } from './bake.js'
 import { worldTiling } from './tiling.js'
 import {
   ShaderChunk,
@@ -24,7 +25,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 // The inspector owns its live model. Clone transforms and instance buffers
 // for the preview without reparenting it or disposing shared geometry.
 export function studio(canvas) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
+  const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
+  if (!context) return null
+  const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true })
   renderer.setSize(768, 768, false)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
@@ -37,7 +40,8 @@ export function studio(canvas) {
   sun.shadow.mapSize.set(1536, 1536)
   sun.shadow.normalBias = 0
   sun.shadow.bias = -0.00035
-  scene.add(new HemisphereLight(0xe8f4ff, 0xffddc2, 1.75), sun, sun.target)
+  const ambient = new HemisphereLight(0xe8f4ff, 0xffddc2, 1.75)
+  scene.add(ambient, sun, sun.target)
   const floor = new Mesh(new PlaneGeometry(1, 1, 160, 160), new MeshStandardMaterial())
   const configureTiling = worldTiling(floor.material, ShaderChunk)
   floor.rotation.x = -Math.PI / 2
@@ -46,33 +50,46 @@ export function studio(canvas) {
   const draw = () => renderer.render(scene, camera)
   controls.addEventListener('change', draw)
   let model, owned, span
-  const slots = {
-    map: 'albedo',
-    normalMap: 'normal',
-    roughnessMap: 'roughness',
-    aoMap: 'ao',
-    displacementMap: 'height',
+  // Relight is a top-down view of the same material. Separate transforms
+  // keep the orbit camera, shadows and specimen placement intact.
+  const swatch = new Scene()
+  const key = new DirectionalLight(sun.color, sun.intensity)
+  const tile = new Mesh(new PlaneGeometry(), floor.material)
+  tile.rotation.x = floor.rotation.x
+  const top = new OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0.1, 2)
+  top.position.y = 1
+  top.rotation.x = -Math.PI / 2
+  swatch.add(ambient.clone(), key, tile)
+
+  let uploaded
+  function releaseMaps() {
+    for (const { slot } of Object.values(channelInfo)) {
+      floor.material[slot]?.dispose()
+      floor.material[slot] = null
+    }
+    uploaded = null
   }
-  function clear() {
-    if (!model) return
-    scene.remove(model)
-    model.traverse((o) => {
-      if (o.isInstancedMesh) o.dispose()
-      if (owned && o.isMesh) {
-        o.geometry.dispose()
-        o.material.dispose()
-      }
-    })
-    model = null
-    for (const k of Object.keys(slots)) {
-      floor.material[k]?.dispose()
-      floor.material[k] = null
+  function clearModel() {
+    if (model) {
+      scene.remove(model)
+      model.traverse((o) => {
+        if (o.isInstancedMesh) o.dispose()
+        if (owned && o.isMesh) {
+          o.geometry.dispose()
+          o.material.dispose()
+        }
+      })
+      model = null
     }
     renderer.renderLists.dispose()
     renderer.clear()
   }
+  function clear() {
+    clearModel()
+    releaseMaps()
+  }
   function set(create) {
-    clear()
+    clearModel()
     const input = create(Group)
     owned = input.owned
     model = owned ? input.object : input.object.clone()
@@ -134,44 +151,66 @@ export function studio(canvas) {
     controls.update()
     controls.saveState()
   }
+  function bind(maps, recipe, seed, world, repeat, offsetX, offsetY, displacement) {
+    const material = floor.material
+    configureTiling(seed, recipe.tileMeters ?? 1, world)
+    // Moving the light, changing the comparison or toggling 2×2 only
+    // changes uniforms. Keep the five images resident until the next bake.
+    if (maps !== uploaded) {
+      releaseMaps()
+      for (const channel of channels) {
+        const { slot, space } = channelInfo[channel]
+        const a = maps[channel]
+        const n = Math.sqrt(a.length / 4)
+        const tex = new DataTexture(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), n, n)
+        tex.flipY = true
+        tex.generateMipmaps = true
+        tex.minFilter = LinearMipmapLinearFilter
+        tex.magFilter = LinearFilter
+        tex.wrapS = tex.wrapT = RepeatWrapping
+        tex.anisotropy = 4
+        if (space === 'sRGB') tex.colorSpace = SRGBColorSpace
+        tex.needsUpdate = true
+        material[slot] = tex
+      }
+      material.needsUpdate = true
+      uploaded = maps
+    }
+    for (const { slot } of Object.values(channelInfo)) {
+      material[slot].repeat.set(repeat, repeat)
+      material[slot].offset.set(offsetX, offsetY)
+    }
+    material.displacementScale = displacement
+    material.displacementBias = -0.53 * displacement
+    material.metalness = recipe.metalness ?? 0
+  }
+  function relight(maps, recipe, seed, [x, y], repeat) {
+    // A flat swatch shows the exact tile boundaries. Height still drives
+    // the baked normals and occlusion. The image top points towards -Z.
+    bind(maps, recipe, seed, false, repeat, 0, 0, 0)
+    key.position.set(x, 0.63, -y)
+    renderer.render(swatch, top)
+    return canvas
+  }
   function paint(maps, recipe, relief, seed, useWorld) {
     const meters = recipe.tileMeters ?? 1
     const repeat = floor.scale.x / meters
-    configureTiling(seed, meters, useWorld)
-    for (const [k, channel] of Object.entries(slots)) {
-      const a = maps[channel]
-      const n = Math.sqrt(a.length / 4)
-      const tex = new DataTexture(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), n, n)
-      tex.flipY = true
-      tex.generateMipmaps = true
-      tex.minFilter = LinearMipmapLinearFilter
-      tex.magFilter = LinearFilter
-      tex.wrapS = tex.wrapT = RepeatWrapping
-      tex.repeat.set(repeat, repeat)
-      // Keep texture coordinates tied to the world when the plane is recentered.
-      tex.offset.set(
-        0.5 - 0.5 * repeat + floor.position.x / meters,
-        0.5 - 0.5 * repeat - floor.position.z / meters,
-      )
-      tex.anisotropy = 4
-      if (k === 'map') tex.colorSpace = SRGBColorSpace
-      tex.needsUpdate = true
-      floor.material[k]?.dispose()
-      floor.material[k] = tex
-    }
-    // Keep displacement shallow below the resting plane. The normal map
-    // supplies the unresolved relief when many tiles fit in the scene.
-    // The preview has 160 subdivisions. Undersampling a dense height map
-    // creates a regular false ridge pattern beneath large rock fields.
+    // Fade unresolved displacement before vertex sampling produces false
+    // ridges. The same physical resolution rule applies to every study.
     const samplesPerTile = floor.geometry.parameters.widthSegments / repeat
-    const resolved =
-      recipe.source?.composition || model.userData.quadrat ? Math.min(1, (samplesPerTile / 36) ** 2) : 1
-    floor.material.displacementScale =
-      resolved * Math.min(0.013 * span, (recipe.depth * (recipe.tileMeters ?? 1) * relief) / 100)
-    floor.material.displacementBias = -0.53 * floor.material.displacementScale
-    floor.material.metalness = recipe.metalness ?? 0
-    floor.material.needsUpdate = true
+    const resolved = Math.min(1, (samplesPerTile / 36) ** 2)
+    const displacement = resolved * Math.min(0.013 * span, meters * displacementPerTile(recipe, relief))
+    bind(
+      maps,
+      recipe,
+      seed,
+      useWorld,
+      repeat,
+      0.5 - 0.5 * repeat + floor.position.x / meters,
+      0.5 - 0.5 * repeat - floor.position.z / meters,
+      displacement,
+    )
     draw()
   }
-  return { set, paint, clear, fit: () => controls.reset() }
+  return { set, paint, relight, clear }
 }

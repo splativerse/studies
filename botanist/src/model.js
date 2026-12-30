@@ -298,7 +298,7 @@ export function profileFile() {
       context:
         'Illustrative latitude, elevation, soil, wetness and sunlight. Pressure from standard atmosphere.',
       gasMix: 'Fixed Earth scenario. CO2 in ppm and oxygen in volume percent.',
-      soilWaterFraction: 'Estimated m³/m³. Null for ice.',
+      soilWaterFraction: 'Estimated m³/m³. Null for ice and exposed nunatak rock.',
       wetness: 'Plantae index 0–100',
       daylightPPFD: 'Approximate µmol/m²/s',
       thermalEmissionWm2: 'Upward longwave proxy at emissivity 0.97',
@@ -314,6 +314,7 @@ export function references() {
     ...environment(c, c.code, c.code, 0),
     gravityG: 1,
     name: c.name,
+    ...(c.code === 'EF' ? { conditionalForms: [{ id: 'mat', host: 'Rock outcrop' }] } : {}),
     growthForms: pool(c.code).map((id, i, list) => ({
       id,
       name: forms[id][0],
@@ -386,6 +387,11 @@ function lineage(s, id, env, offset = 0) {
     stature: Math.min(100, Math.max(0.025, round(params.stature * (0.86 + 0.28 * rand())))),
     spread: Math.round(100 * clamp((params.spread + 14 * rand() - 7) / 100)),
   }
+  if (id === 'mat' && env.habitat === 'Nunatak') {
+    // Exposed crust. Keep branching sparse and avoid forest shade.
+    Object.assign(parameters, { habit: 9, forks: 6, light: env.daylightPPFD })
+    return { name: 'Rock lichen', id, version: 1, seed, parameters }
+  }
   if (id === 'palm' && env.habitat === 'Palm grove') {
     Object.assign(parameters, {
       foliage: 'Coconut palm',
@@ -404,23 +410,43 @@ export function survey(input) {
   const draws = anomalies(s.seed, s.spread)
   const weights = distribution(weather, draws)
   const samples = draws.map((d) => localWeather(weather, d))
+  // Model a local window across exposed rock, without warming the EF
+  // climate. A separate seeded order makes exposure nested as cover rises.
+  const exposure = randomStream(s.seed ^ 0x762b)
+  const ice = samples.filter((sample) => classify(sample) === 'EF')
+  const fraction = ['Site estimate', 'Frost scree'].includes(s.geology) ? s.stones / 500 : 0
+  const exposed = new Set(
+    ice
+      .map((sample) => ({ sample, order: exposure() }))
+      .sort((a, b) => a.order - b.order)
+      .slice(0, Math.round(ice.length * fraction))
+      .map(({ sample }) => sample),
+  )
+  const localCommunity = (code, sample) =>
+    exposed.has(sample) ? { name: 'Nunatak', ids: ['mat'] } : community(code, sample, s.habitat)
   const groups = new Map()
   const habitats = {},
     soils = {}
   for (const sample of samples) {
     const code = classify(sample)
-    const { name, ids } = community(code, sample, s.habitat)
+    const { name, ids } = localCommunity(code, sample)
     const key = code + '/' + name
     if (!groups.has(key)) groups.set(key, { code, name, ids, places: [] })
     groups.get(key).places.push(sample)
     habitats[name] = (habitats[name] ?? 0) + 1 / samples.length
-    const soil = substrate(code, s.habitat, s.geology)
+    const soil = exposed.has(sample) ? 'Rock' : substrate(code, s.habitat, s.geology)
     soils[soil] = (soils[soil] ?? 0) + 1 / samples.length
   }
   function site(sample) {
     const e = environment(sample, s.from, s.to, t, true, s.habitat, s.geology)
     e.gravityG = s.gravity
-    e.habitat = community(e.code, sample, s.habitat).name
+    e.habitat = localCommunity(e.code, sample).name
+    if (exposed.has(sample)) {
+      e.soil = 'Rock'
+      // Moisture pulses from snow and vapour, no soil reservoir.
+      e.wetness = 8
+      e.soilWaterFraction = null
+    }
     return e
   }
   const shares = new Map()
@@ -458,7 +484,7 @@ export function survey(input) {
   const plots = Array.from({ length: 32 }, (_, i) => {
     const sample = samples[Math.floor(rand() * samples.length)]
     const local = site(sample)
-    const { ids } = community(local.code, sample, s.habitat)
+    const { ids } = localCommunity(local.code, sample)
     let r = (rand() * ids.length * (ids.length + 1)) / 2
     const id = ids.find((_, k) => (r -= ids.length - k) < 0)
     return { environment: local, plant: id ? lineage(s, id, local, Math.imul(i + 1, 104729)) : null }
