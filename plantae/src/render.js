@@ -9,7 +9,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { dispose, meshPlant } from './mesh.js'
+import { dispose, meshPlant, meshDrops } from './mesh.js'
 import { grow } from './grow.js'
 
 function studio() {
@@ -25,8 +25,9 @@ function studio() {
   return { renderer, scene, camera }
 }
 
-function frame(camera, group, aspect, scale = 0, tilt = 0.31) {
+function frame(camera, group, aspect, scale = 0, tilt = 0.31, debris = null) {
   const bounds = new Box3().setFromObject(group)
+  if (debris) bounds.expandByObject(debris)
   const center = bounds.getCenter(new Vector3()),
     size = bounds.getSize(new Vector3())
   const length =
@@ -59,6 +60,9 @@ export function thumbnail(canvas, seed, p, scale) {
   const plant = grow(seed, p)
   const model = meshPlant(plant, true)
   scene.add(model)
+  const drops =
+    p.age > 50 && (plant.shed.axes.length || plant.shed.leaves.length) ? meshDrops(plant, true) : null
+  if (drops) scene.add(drops)
   if (renderer.domElement.width !== canvas.width || renderer.domElement.height !== canvas.height)
     renderer.setSize(canvas.width, canvas.height, false)
   frame(
@@ -67,11 +71,16 @@ export function thumbnail(canvas, seed, p, scale) {
     canvas.width / canvas.height,
     scale,
     scale ? 0.31 : 0.26 + 0.28 * (1 - plant.env.lift),
+    drops,
   )
   renderer.render(scene, camera)
   canvas.getContext('2d').drawImage(renderer.domElement, 0, 0)
   scene.remove(model)
   dispose(model)
+  if (drops) {
+    scene.remove(drops)
+    dispose(drops)
+  }
 }
 
 export function viewer(stage) {
@@ -108,10 +117,12 @@ export function viewer(stage) {
     draw,
     clear,
     show(group, preserve = false) {
+      const keep = preserve && model
       clear()
       model = group
       scene.add(group)
-      fit()
+      if (keep) draw()
+      else fit()
     },
   }
 }

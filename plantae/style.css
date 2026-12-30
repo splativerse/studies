@@ -641,3 +641,26 @@ a {
 #phase {
   width: 100%;
 }
+#openLife {
+  width: 100%;
+  margin-top: 7px;
+}
+#timeline {
+  font-size: 12px;
+  padding-bottom: 12px;
+}
+#timeline .row { margin: 6px 0; }
+#timeline output { color: var(--active); font: 12px var(--mono); }
+#timeline input[type='range'] { width: 100%; display: block; margin: 6px 0; }
+#timeline select { width: 57%; height: 30px; }
+#milestones { margin: 7px 0 10px; }
+#milestones button { flex: 1; padding: 0 3px; font-size: 11px; }
+#fateRow[hidden] { display:none; }
+#dropCounts { color: var(--active); font-weight: 600; margin-top: 10px; }
+#fateNote { color: var(--muted); margin-top: 4px; }
+@media (max-width:740px) {
+  #timeline select { width: 59%; }
+  .overlay { left: 8px; top: 8px; }
+}
+
+#viewer section { overflow-anchor: none; }

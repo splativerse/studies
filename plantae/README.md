@@ -6,6 +6,10 @@
 
 ## Explore the life of a crown
 
+[Open a tree in decline](https://splativerse.github.io/studies/plantae/dist/plantae.html#lifecycle). Jump to **Mature** and select **Lock view**, then compare **Sprout**, **Young** and **End**. **Plant lifecycles** sweeps generative age across the atlas. **Snags & windfalls** compares standing, stripped and branched trees at the end of life.
+
+Set `age` directly from 0 to 100. A value of 50 preserves the mature form in earlier recipes. With `lifecycle: 'Continued growth'` older plants keep growing. With `lifecycle: 'Lifespan'`, select a `fate` of `Natural`, `Standing snag`, `Seeded windfall`, `Fallen trunk` or `Fallen crown`. See [growth and shedding](STUDY.md#generative-age-and-windfall).
+
 - **Seasons & tilt** compares deciduous and evergreen responses. Open **Inspect base specimen** and drag **Orbit position** through 0°, 90°, 180° and 270°. Change latitude in the sidebar to reverse hemispheres. [Seasonal grid](examples/seasons.png)
 - **Dieback & retention** compares the same tree from healthy to standing dead. Move down a column to keep more dead branches attached. [Dieback grid](examples/dieback.png) · [Standing dead tree GLB](examples/snag.glb) · [Recipe](examples/snag.json)
 - **Dormant or dead** shows why a winter silhouette can be misleading. Try 90° and 270° with the same seed. The living crown can leaf out again.
@@ -39,15 +43,17 @@ The last command builds and serves the offline file at http://127.0.0.1:4173. Re
 ```js
 import { defaults, studies } from './src/model.js'
 import { grow } from './src/grow.js'
-import { meshPlant, dispose } from './src/mesh.js'
+import { meshPlant, meshDrops, dispose } from './src/mesh.js'
 
-const params = { ...defaults, ...studies['Meadow blooms'][0], reproduction: 'Berries' }
+const params = { ...defaults, ...studies['Meadow blooms'][0], reproduction: 'Berries', age: 70 }
 const plant = grow(1729, params)
 const group = meshPlant(plant)
-scene.add(group)
+const drops = meshDrops(plant)
+scene.add(group, drops)
 // After use
-scene.remove(group)
+scene.remove(group, drops)
 dispose(group)
+dispose(drops)
 ```
 
 - **grow** returns the expressed traits, a parent-indexed array of shoots with points and radii, blades and reproductive attachment sites. Coordinates are in metres, Y up. An organ or shoot with a parent attaches to axes[parent].pts[node]. Primary axes have parent −1. Origin is the center of a clonal patch or base of a solitary plant. A rhizome has negative Y and is visible in the soil-free view.

@@ -22,7 +22,7 @@ export function litter(plant, years, decay = true, woodDecay = 1) {
     parts[0].push(l)
   }
   for (const [i, axis] of [...axes, ...plant.shed.axes].entries()) {
-    if (i < axes.length && axis.dead) continue
+    if (i < axes.length && axis.dead && !axis.felled) continue
     const { pts, radii, order } = axis
     const kind = order ? 1 : 2
     let volume = 0
@@ -31,7 +31,8 @@ export function litter(plant, years, decay = true, woodDecay = 1) {
         b = radii[i]
       volume += (Math.PI / 3) * (a * a + a * b + b * b) * pts[i - 1].distanceTo(pts[i])
     }
-    if (i < axes.length) pools[kind].input += volume * (order ? 0.14 : 0.028) * (1.15 - env.wood * 0.55)
+    if (i < axes.length && !axis.felled)
+      pools[kind].input += volume * (order ? 0.14 : 0.028) * (1.15 - env.wood * 0.55)
     else pools[kind].initial += volume
     parts[kind].push(axis)
   }

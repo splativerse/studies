@@ -56,6 +56,23 @@ export const genes = {
   pigment: choice('Pigment', pigments, 'Inherited light response and illustrative color'),
 }
 export const conditions = {
+  age: scalar(
+    'Generative age',
+    0,
+    100,
+    '%',
+    '0 sprout · 50 mature · 100 late life. Independent of litter years.',
+  ),
+  lifecycle: choice(
+    'Lifecycle',
+    { Lifespan: 0, 'Continued growth': 1 },
+    'Age into decline or keep extending and thickening',
+  ),
+  fate: choice(
+    'End of life',
+    { Natural: 0, 'Standing snag': 1, 'Seeded windfall': 2, 'Fallen trunk': 3, 'Fallen crown': 4 },
+    'Natural uses durability and seed. Windfall can leave a trunk or carry a crown.',
+  ),
   tilt: scalar('Axial tilt', 0, 90, '°', 'Obliquity of the spin axis'),
   latitude: scalar('Latitude', -90, 90, '°', 'Positive north, negative south'),
   orbit: scalar(
@@ -66,13 +83,7 @@ export const conditions = {
     '0° northward equinox · 90° northern summer · 270° northern winter',
   ),
   deciduous: scalar('Deciduousness', 0, 100, '%', 'Evergreen → full leaf drop during dormancy'),
-  dieback: scalar(
-    'Dieback',
-    0,
-    100,
-    '%',
-    '0 healthy · 100 standing dead. Lower branches tend to die first.',
-  ),
+  dieback: scalar('Dieback', 0, 100, '%', '0 healthy · 100 standing dead. Lower branches tend to die first.'),
   retention: scalar(
     'Branch retention',
     0,
@@ -81,7 +92,9 @@ export const conditions = {
     'Dead lateral branches shed → retained. Primary stems remain standing.',
   ),
 }
+export const ageDefaults = { age: 50, lifecycle: 'Lifespan', fate: 'Natural' }
 export const conditionDefaults = {
+  ...ageDefaults,
   tilt: 23.44,
   latitude: 45,
   orbit: 90,
@@ -114,6 +127,14 @@ export const defaults = {
 }
 export const studies = {
   'Growth forms': [{}, ['wetness', 'habit', 'forks']],
+  'Plant lifecycles': [
+    { stature: 10, habit: 84, forks: 70, spread: 81, support: 90, retention: 50, deciduous: 75 },
+    ['age', 'retention'],
+  ],
+  'Snags & windfalls': [
+    { age: 100, stature: 12, habit: 92, forks: 74, spread: 79, support: 91, fate: 'Natural' },
+    ['fate', 'retention'],
+  ],
   'Dominance × branching': [{}, ['habit', 'forks']],
   'Seasons & tilt': [
     {
@@ -322,8 +343,7 @@ export function validate(seed, p) {
     throw Error('Seed must be a 32-bit unsigned integer.')
   for (const [key, { items, min, max }] of Object.entries(fields)) {
     const v = p[key]
-    if (items ? !items.includes(v) : !Number.isFinite(v) || v < min || v > max)
-      throw Error('Invalid ' + key)
+    if (items ? !items.includes(v) : !Number.isFinite(v) || v < min || v > max) throw Error('Invalid ' + key)
   }
 }
 

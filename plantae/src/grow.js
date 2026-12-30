@@ -1,6 +1,6 @@
 import { applyCondition } from './season.js'
 import { Color, Vector3 as V } from 'three'
-import { clamp, express, mix, pigments, validate } from './model.js'
+import { ageDefaults, clamp, express, mix, pigments, validate } from './model.js'
 
 const golden = 2.39996323
 const up = new V(0, 1, 0)
@@ -21,6 +21,7 @@ function around(dir, angle, azimuth) {
 // Coordinates in metres, Y up. A shoot is an ordered polyline with radii.
 // Child shoots and blades refer to an exact parent node, even at low detail.
 export function grow(seed, p, site = {}) {
+  p = { ...ageDefaults, ...p }
   validate(seed, p)
   const env = express(p, site.history ?? site)
   const {
@@ -280,6 +281,7 @@ export function grow(seed, p, site = {}) {
   return applyCondition(
     { seed, parameters: { ...p }, env, axes, leaves, organs },
     randomStream(seed ^ 0x92353),
+    randomStream(seed ^ 0x718af),
   )
 }
 

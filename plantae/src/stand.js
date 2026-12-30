@@ -25,21 +25,10 @@ export function stand(seed, p, mode = 'Stand', shelter = true) {
       z = Math.sin(theta) * dist
     const s = i ? Math.floor(rng() * 2 ** 32) : seed
     const plant = grow(s, params)
-    let radius = 0,
-      height = 0
-    for (const a of [...plant.axes, ...plant.shed.axes])
-      for (const v of a.pts) {
-        radius = Math.max(radius, Math.hypot(v.x, v.z))
-        height = Math.max(height, v.y)
-      }
-    for (const l of [...plant.leaves, ...plant.shed.leaves]) {
-      radius = Math.max(radius, Math.hypot(l.origin.x + l.dir.x * l.len, l.origin.z + l.dir.z * l.len))
-      height = Math.max(height, l.origin.y + l.len * (l.dir.y - l.bend))
-    }
-    radius = Math.max(0.05 * plant.env.reach, radius * 0.76)
-    const fullCount = plant.leaves.length + plant.shed.leaves.length
+    const { radius, height, fullCount } = plant.crown
     const fullOpacity = 0.16 + 0.6 * clamp(Math.log10(fullCount + 1) / 3) * (0.5 + plant.env.blade * 0.5)
-    const skeleton = (0.16 * plant.axes.length) / (plant.axes.length + plant.shed.axes.length)
+    const skeleton =
+      (0.16 * (1 - plant.life.topple) * plant.axes.length) / (plant.axes.length + plant.shed.axes.length)
     const opacity = skeleton + ((fullOpacity - 0.16) * plant.leaves.length) / Math.max(1, fullCount)
     const active = plant.env.season.activity
     members.push({
@@ -52,6 +41,7 @@ export function stand(seed, p, mode = 'Stand', shelter = true) {
       opacity,
       fullOpacity,
       active,
+      ageFactor: plant.life.ageFactor,
       hits: 0,
       shade: 0,
       cover: 0,
@@ -103,6 +93,11 @@ export function stand(seed, p, mode = 'Stand', shelter = true) {
     }
     a.site = { ...resources(false), history: resources(true) }
     a.env = express(a.params, a.site)
+    a.env.energy *= a.ageFactor
   }
-  return { members, cover: cover / size ** 2, delta: members[0].env.energy - env.energy }
+  return {
+    members,
+    cover: cover / size ** 2,
+    delta: members[0].env.energy - env.energy * members[0].ageFactor,
+  }
 }

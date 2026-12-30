@@ -15,7 +15,7 @@ import {
 } from './model.js'
 import { layout, arrayJSON, restore, resolutions } from './array.js'
 import { grow } from './grow.js'
-import { meshPlant } from './mesh.js'
+import { meshPlant, meshDrops } from './mesh.js'
 import { stand } from './stand.js'
 import { litter } from './litter.js'
 import { thumbnail, viewer } from './render.js'
@@ -53,7 +53,7 @@ $('study').onchange = () => {
     seed: state.seed,
     base: { ...defaults, ...params },
     axes: [...axes],
-    n: axes.length === 2 ? 8 : 4,
+    n: axes.length === 2 ? resolutions(axes).at(-1) : 4,
   }
   setup()
 }
@@ -282,11 +282,18 @@ function inspect(params, id) {
   $('cell').textContent = 'Seed ' + state.seed
   $('specimen').textContent = id ? 'Specimen ' + id : 'Base specimen'
   $('phase').value = params.orbit
+  for (const [id, key] of Object.entries({
+    plantAge: 'age',
+    keepBranches: 'retention',
+    growthMode: 'lifecycle',
+    fate: 'fate',
+  }))
+    $(id).value = selected[key]
   $('viewer').showModal()
-  $('viewer').querySelector('section').scrollTop = 0
   $('viewer').scrollTop = 0
   ui ??= viewer($('stage'))
   refresh()
+  $('viewer').querySelector('section').scrollTop = 0
 }
 function refresh(preserve = false) {
   const seed = state.seed,
@@ -328,6 +335,11 @@ function refresh(preserve = false) {
         .map(([a, b]) => '<span><b>' + a + '</b>' + b + '</span>')
         .join('')
     }
+    if (!years && (plant.shed.leaves.length || plant.shed.axes.length)) {
+      const drops = meshDrops(plant, i !== 0)
+      drops.position.copy(group.position)
+      model.add(drops)
+    }
     const { pools, fallen } = litter(plant, years, settings.decay, settings.woodDecay)
     pools.forEach((a, i) => {
       if (!ledger[i]) ledger[i] = { name: a.name, surface: 0, buried: 0, decayed: 0 }
@@ -342,13 +354,43 @@ function refresh(preserve = false) {
   }
   model.userData.detritus = ledger
   model.userData.condition = focal.condition
+  model.userData.life = focal.life
+  const event = focal.life
+  const continuing = p.lifecycle === 'Continued growth'
+  $('stageName').textContent = event.stage + ' · ' + p.age + '%'
+  $('fateRow').hidden = continuing
+  $('keepPercent').textContent = p.retention + '%'
+  $('milestones').children[3].textContent = continuing ? 'Larger' : 'Decline'
+  $('milestones').children[4].textContent = continuing ? 'Late' : 'End'
+  for (const b of $('milestones').children) b.ariaPressed = String(+b.value === p.age)
+  $('dropCounts').textContent =
+    'Shed · ' +
+    [
+      [event.leaves, 'leaf', 'leaves'],
+      [event.sticks, 'stick', 'sticks'],
+      [event.branches, 'branch', 'branches'],
+    ]
+      .map(([n, a, b]) => n + ' ' + (n === 1 ? a : b))
+      .join(' · ')
+  $('fateNote').textContent =
+    (continuing
+      ? 'New growth continues as older shoots shed.'
+      : 'Durability ' +
+        pct(event.durability) +
+        ' · ' +
+        event.fate +
+        ' · ' +
+        pct(event.retention) +
+        ' retention at decline.') +
+    (years ? ' Showing accumulated detritus. Set years to zero for individual drops.' : '')
+
   const { daylight, temp } = focal.env.season
   const { state: label, attached, dropped } = focal.condition
   $('phaseValue').textContent = p.orbit + '°'
   $('life').innerHTML =
     row('<b>' + label + '</b>', daylight.toFixed(1) + ' h daylight') +
     row('Seasonal temperature', temp.toFixed(1) + ' °C') +
-    row('Dead branches', attached + ' held · ' + dropped + ' shed')
+    row('Dead lateral shoots', attached + ' held · ' + dropped + ' shed')
 
   $('ledger').innerHTML =
     '<p>Whole patch · volume proxy (m³)</p><table><tr><th></th><th>Surface</th><th>Buried</th><th>Decay</th></tr>' +
@@ -409,9 +451,41 @@ function refresh(preserve = false) {
 }
 function visibility() {
   model.traverse((o) => {
+    if (o.name === 'Shed material' || o.name === 'Detritus') o.visible = $('showDrops').checked
     if (o.name === 'Blades' && o.parent.name !== 'Detritus') o.visible = blades
   })
   $('skeleton').textContent = blades ? 'Hide blades' : 'Show blades'
+}
+for (const [id, key] of [
+  ['growthMode', 'lifecycle'],
+  ['fate', 'fate'],
+]) {
+  $(id).innerHTML = fields[key].items.map((k) => option(k)).join('')
+  $(id).onchange = () => {
+    selected[key] = $(id).value
+    refresh($('lockView').checked)
+  }
+}
+let pendingAge
+function updateAge() {
+  cancelAnimationFrame(pendingAge)
+  pendingAge = requestAnimationFrame(() => {
+    selected.age = +$('plantAge').value
+    selected.retention = +$('keepBranches').value
+    refresh($('lockView').checked)
+  })
+}
+$('plantAge').oninput = $('keepBranches').oninput = updateAge
+for (const b of $('milestones').children)
+  b.onclick = () => {
+    cancelAnimationFrame(pendingAge)
+    $('plantAge').value = b.value
+    selected.age = +b.value
+    refresh($('lockView').checked)
+  }
+$('showDrops').onchange = () => {
+  visibility()
+  ui.draw()
 }
 for (const b of $('community').children)
   b.onclick = () => {
@@ -430,9 +504,11 @@ $('skeleton').onclick = () => {
 }
 $('reset').onclick = () => ui.fit()
 $('inspect').onclick = () => inspect(state.base)
+$('openLife').onclick = () => inspect({ ...state.base, age: 76 }, '· Lifecycle')
 $('theory').onclick = () => $('notes').showModal()
 for (const el of document.querySelectorAll('.close')) el.onclick = () => el.closest('dialog').close()
 $('viewer').onclose = () => {
+  cancelAnimationFrame(pendingAge)
   ui.clear()
   model = null
 }
@@ -486,3 +562,8 @@ $('file').onchange = async (e) => {
   e.target.value = ''
 }
 setup()
+if (location.hash === '#lifecycle') {
+  $('study').value = 'Plant lifecycles'
+  $('study').onchange()
+  inspect({ ...state.base, age: 76 }, '· Lifecycle')
+}

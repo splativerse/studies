@@ -43,13 +43,14 @@ export function meshPlant(plant, preview = false) {
   if (plant.condition) group.userData.condition = plant.condition
   const stems = surface(group, 'Shoots')
   const retained = surface(group, 'Standing dead wood')
+  const felled = surface(group, 'Downed stems')
   const blades = surface(group, 'Blades')
   const organs = surface(group, 'Reproductive organs')
   const spines = surface(group, 'Spines')
   const runners = surface(group, 'Clonal stems')
   const spineColor = new Color(0xb48647)
-  for (const { pts, radii, color, order, ribs = 0, kind, dead } of plant.axes) {
-    const stem = dead ? retained : kind ? runners : stems
+  for (const { pts, radii, color, order, ribs = 0, kind, dead, felled: down } of plant.axes) {
+    const stem = down ? felled : dead ? retained : kind ? runners : stems
     const sides = ribs > 0.28 ? 24 : preview ? 4 : order === 0 ? 12 : 6
     let side = new V(1, 0, 0),
       prev
@@ -119,9 +120,28 @@ export function meshPlant(plant, preview = false) {
   organs.finish()
   spines.finish()
   runners.finish()
+  felled.finish()
   retained.finish()
   stems.finish()
   blades.finish()
+  return group
+}
+// These are the released shoots themselves. Keep them distinct from the
+// long-term turnover sample, which represents many replacement plants.
+export function meshDrops(plant, preview = false) {
+  // An adult tree blade can stand for an entire spray. Show a single
+  // smaller blade when it lands, retaining the full volume in the ledger.
+  const leaves = plant.shed.leaves.map((l) => {
+    const scale = 1 - 0.65 * plant.env.wood * plant.env.habit
+    return { ...l, len: l.len * scale, half: l.half * scale }
+  })
+  const group = meshPlant(
+    { ...plant, axes: plant.shed.axes, leaves, organs: [], env: { ...plant.env, submerged: 0 } },
+    preview,
+  )
+  group.name = 'Shed material'
+  for (const child of group.children)
+    child.name = child.name === 'Blades' ? 'Fallen leaves' : 'Fallen branches and sticks'
   return group
 }
 export function dispose(group) {
