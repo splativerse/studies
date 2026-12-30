@@ -54,7 +54,18 @@ export const genes = {
   storage: trait('Stem storage', 'Slim axes → water-storing stems. Rigidity shapes the trunk and ribs'),
   extension: choice(
     'Extension',
-    { Upright: 0, Rhizome: 1, Runner: 2, Twining: 3, 'Rock outcrop': 4, 'Tree bark': 5 },
+    {
+      Upright: 0,
+      Rhizome: 1,
+      Runner: 2,
+      Twining: 3,
+      'Rock outcrop': 4,
+      'Tree bark': 5,
+      'Basal rosette': 6,
+      'Pinnate fern': 7,
+      Cushion: 8,
+      Kelp: 9,
+    },
     'Shoot extension or a lichen colony on a rock or bark surface',
   ),
   reproduction: choice(
@@ -200,8 +211,27 @@ export const studies = {
     },
     ['spread', 'habit', 'forks'],
   ],
+  'Pinnate fern': [
+    {
+      extension: 'Pinnate fern',
+      stature: 0.7,
+      support: 22,
+      habit: 44,
+      spread: 62,
+      blade: 61,
+      forks: 0,
+      temp: 19,
+      wetness: 62,
+    },
+    ['wetness', 'spread', 'blade'],
+  ],
+  'Cushion plant': [
+    { extension: 'Cushion', stature: 0.09, habit: 13, spread: 92, blade: 36, forks: 34 },
+    ['spread', 'blade', 'wetness'],
+  ],
   'Desert rosette': [
     {
+      extension: 'Basal rosette',
       temp: 31,
       soil: 'Sand',
       wetness: 13,
@@ -381,6 +411,7 @@ export const studies = {
   ],
   'Kelp bed': [
     {
+      extension: 'Kelp',
       temp: 14,
       soil: 'Rock',
       wetness: 100,
@@ -399,8 +430,10 @@ export const studies = {
 }
 export const clamp = (t) => Math.max(0, Math.min(t, 1))
 export const mix = (a, b, t) => a + (b - a) * t
-export function valueAt(key, t) {
+export function valueAt(key, t, n) {
   const { items, min, max, log } = fields[key]
+  // Older saved grids interpolate over the original six extensions.
+  if (key === 'extension' && n <= 6) return items[Math.round(t * 5)]
   if (items) return items[Math.round(t * (items.length - 1))]
   const v = log ? min * (max / min) ** t : mix(min, max, t)
   return key === 'gravity' ? +v.toFixed(2) : key === 'stature' ? +v.toPrecision(3) : Math.round(v)

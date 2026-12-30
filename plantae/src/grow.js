@@ -1,3 +1,4 @@
+import { growForm, specialForms } from './forms.js'
 import { palmCrown } from './palm.js'
 import { growMat, hosts } from './lichen.js'
 import { foliageModel } from './foliage.js'
@@ -53,7 +54,15 @@ export function grow(seed, p, site = {}) {
   const grass =
     p.forks === 0 && p.support <= 25 && p.blade <= 30 && p.blade > 0 && !p.storage && submerged < 0.2
   const palm = p.foliage === 'Fan palm' && p.extension === 'Upright'
-  const roots = palm ? 1 : 1 + Math.round((grass ? 31 : 12) * (1 - habit) ** 2)
+  const cane = foliage?.name === 'Bamboo'
+  const umbrella = foliage?.name === 'Acacia'
+  const special = specialForms.includes(p.extension)
+  const roots =
+    palm || umbrella
+      ? 1
+      : cane
+        ? 3 + Math.round(7 * (1 - habit))
+        : 1 + Math.round((grass ? 31 : 12) * (1 - habit) ** 2)
   const heightFactor = clamp((Math.log10(p.stature) + 1.6) / 3.6)
   const clonal = ['Rhizome', 'Runner'].includes(p.extension)
   const vine = p.extension === 'Twining'
@@ -93,9 +102,12 @@ export function grow(seed, p, site = {}) {
     axes.push(axis)
     for (let i = 1; i <= count; i++) {
       const t = i / count
-      const wobble = palm
-        ? 0.006
-        : (0.055 + 0.21 * (1 - wood)) * (order ? 1 : 1 - habit * 0.73) * (1 - 0.92 * storage)
+      const wobble =
+        cane && !order
+          ? 0.012
+          : palm
+            ? 0.006
+            : (0.055 + 0.21 * (1 - wood)) * (order ? 1 : 1 - habit * 0.73) * (1 - 0.92 * storage)
       dir = around(dir, rng() * wobble, rng() * 6.28)
       if (grass) dir.y += 0.13 * (1 - t)
       dir.y += order ? 0.045 * lift - 0.02 : 0.055 * (lift - 0.43) - 0.064 * t * (1 - wood)
@@ -105,6 +117,7 @@ export function grow(seed, p, site = {}) {
       dir.normalize()
       const next = pts[i - 1].clone().addScaledVector(dir, length / count)
       next.y = Math.max(next.y, Math.min(radius * (1 - 0.9 * t), (length / count) * 0.5))
+      if (umbrella && order && next.y > 0.91 * reach) next.y = pts[i - 1].y + (next.y - pts[i - 1].y) * 0.22
       if (climbing) {
         const angle = t * 6 * Math.PI
         next
@@ -117,9 +130,11 @@ export function grow(seed, p, site = {}) {
       const tube = 1 - 0.08 * t - 0.88 * t ** 14 + barrel * 0.8 * Math.sin(Math.PI * t)
       const swollenTrunk = 1 - 0.21 * t - 0.75 * t ** 10
       radii.push(
-        palm
-          ? radius * (0.79 + 0.21 * Math.exp(-13 * t) + 0.04 * Math.cos(3.14159 * i))
-          : radius *
+        cane && !order
+          ? radius * (1 - 0.7 * t ** 3)
+          : palm
+            ? radius * (0.79 + 0.21 * Math.exp(-13 * t) + 0.04 * Math.cos(3.14159 * i))
+            : radius *
               (order > 1
                 ? taper
                 : mix(mix(taper, tube, clamp(1.6 * succulent)), swollenTrunk, order ? 0 : bottle)),
@@ -131,18 +146,32 @@ export function grow(seed, p, site = {}) {
       return
     }
     const capacity =
-      pine && order === 0
-        ? 60
-        : order === 0
-          ? (7 + 24 * habit ** 2) / Math.sqrt(roots)
-          : order === 1
-            ? 6
-            : 3.2
+      cane && !order
+        ? 34
+        : umbrella && !order
+          ? 13
+          : pine && order === 0
+            ? 60
+            : order === 0
+              ? (7 + 24 * habit ** 2) / Math.sqrt(roots)
+              : order === 1
+                ? 6
+                : 3.2
+    // Storage limits the number of major limbs. The fine branchlets
+    // of the baobab still subdivide above its swollen trunk.
+    const limbLimit = order && foliage?.name === 'Baobab' ? 1 : 1 - 0.64 * bottle
     const n =
-      order < maxOrder
-        ? Math.floor(capacity * branch * (1 - 0.64 * bottle) * (1 - 0.5 * succulent) + rng() + 0.72)
-        : 0
-    const start = pine && order === 0 ? 0.14 : order ? 0.13 : mix(0.06 + 0.32 * wood * habit, 0.84, bottle)
+      order < maxOrder ? Math.floor(capacity * branch * limbLimit * (1 - 0.5 * succulent) + rng() + 0.72) : 0
+    const start =
+      cane && !order
+        ? 0.41
+        : umbrella && !order
+          ? 0.47
+          : pine && order === 0
+            ? 0.14
+            : order
+              ? 0.13
+              : mix(0.06 + 0.32 * wood * habit, 0.84, bottle)
     const turn = wave + phase
     for (let i = 0; i < n; i++) {
       const u = (i + 0.3 + 0.38 * rng()) / n
@@ -157,6 +186,7 @@ export function grow(seed, p, site = {}) {
       const angle = (0.23 + spread * 1.34) * (0.85 + 0.32 * rng()) * (1 - 0.29 * u)
       const child = around(tangent, angle, turn + i * golden + 0.39 * rng())
       child.y = mix(Math.max(child.y, -0.22), 0.12 + 0.2 * u, order ? 0 : bottle)
+      if (umbrella && !order) child.y = 0.75 - 0.64 * u
       child.normalize()
       // Lateral lengths depend on position along the parent. Strong leaders
       // shorten upper branches, while weaker leaders form a rounded crown.
@@ -166,14 +196,18 @@ export function grow(seed, p, site = {}) {
           ? 0.97 - 0.84 * u ** 2.5
           : mix(0.5 + 0.53 * Math.sin(u * 2.7 + 0.24), 1.01 - 0.86 * u, cone)
       const ratio =
-        pine && !order
-          ? 0.116 + 0.071 * rng()
-          : order
-            ? 0.32 + 0.23 * rng()
-            : (0.77 - 0.54 * habit ** 3) * (0.77 + 0.46 * rng())
+        cane && !order
+          ? 0.17 + 0.09 * rng()
+          : pine && !order
+            ? 0.116 + 0.071 * rng()
+            : order
+              ? 0.32 + 0.23 * rng()
+              : (0.77 - 0.54 * habit ** 3) * (0.77 + 0.46 * rng())
       const size =
-        length *
-        (order ? ratio * envelope : mix(mix(ratio * envelope, 0.44, bottle), 0.9 - 0.47 * u, succulent))
+        umbrella && !order
+          ? length * (0.91 - 0.6 * u) * (0.9 + 0.2 * rng())
+          : length *
+            (order ? ratio * envelope : mix(mix(ratio * envelope, 0.44, bottle), 0.9 - 0.47 * u, succulent))
       const arm = mix(
         Math.min(radii[j] * 0.59, size * (0.019 + 0.008 * wood)),
         radii[j] * (0.66 - 0.45 * bottle),
@@ -184,23 +218,30 @@ export function grow(seed, p, site = {}) {
 
     if (blade === 0 || (n > 2 && order < maxOrder - 1)) return
     const tip = !n
-    const amount =
-      succulent > 0.32 || climbing
+    const amount = climbing
+      ? count
+      : succulent > 0.32
         ? count * 2
         : tip
           ? Math.round((5 + energy * 8) * (1.37 - 0.52 * blade))
           : 4
     for (let k = 0; k < amount; k++) {
-      const f = mix(tip || succulent > 0.32 ? 0.13 : 0.69, 1, (k + 1) / amount)
+      const f = grass
+        ? 0.02 + 0.85 * ((k + 1) / amount) ** 1.65
+        : mix(tip || succulent > 0.32 ? 0.13 : 0.69, 1, (k + 1) / amount)
       const j = Math.ceil(f * count)
       const tangent = pts[j]
         .clone()
         .sub(pts[j - 1])
         .normalize()
-      const leafDir = around(tangent, (1.46 - 0.94 * f) * (0.78 + 0.4 * rng()), turn + golden * k)
+      const leafDir = around(
+        tangent,
+        (1.46 - 0.94 * f) * (0.78 + 0.4 * rng()),
+        turn + (grass ? Math.PI : golden) * k,
+      )
       leafDir.y = mix(Math.max(-0.38, leafDir.y), 0.75, submerged * 0.64)
       leafDir.normalize()
-      if (grass) leafDir.y = Math.max(0.38, leafDir.y)
+      if (grass) leafDir.y = Math.max(0.96 - 0.76 * spread, leafDir.y)
       leafDir.normalize()
       const side = new V()
         .crossVectors(leafDir, Math.abs(leafDir.y) > 0.98 ? new V(1, 0, 0) : up)
@@ -217,8 +258,8 @@ export function grow(seed, p, site = {}) {
         (tip ? 1 : 0.49)
       const len = foliage
         ? foliage.length * (0.82 + 0.36 * bladeRandom())
-        : climbing
-          ? length * 0.097 * scale
+        : vine
+          ? Math.min(0.125, length * 0.097) * scale
           : mix(normalLen, reach * 0.067 * scale, clamp(2.1 * succulent))
       const color = green.clone().multiplyScalar(0.28 + rng() * 0.73 + f * 0.24)
       if (p.pigment === 'Chlorophyll') color.lerp(radiance, 0.09 * f ** 3 * rng())
@@ -230,7 +271,7 @@ export function grow(seed, p, site = {}) {
         side,
         len,
         half: grass
-          ? Math.min(0.007, len * 0.023)
+          ? Math.min(0.002 + blade * 0.019, len * (0.008 + 0.056 * blade))
           : foliage
             ? len * foliage.width * 0.58
             : len * (0.035 + 0.32 * width ** 1.54 + 0.085 * wood * habit) * (1 - 0.69 * submerged),
@@ -241,14 +282,15 @@ export function grow(seed, p, site = {}) {
     }
   }
 
+  if (special) growForm(p, env, axes, leaves, green, rand, phase)
   if (clonal) {
     const pts = []
     for (let i = 0; i < roots; i++) {
       const a = phase + i * 1.4
       const point = new V(
-        (i - (roots - 1) / 2) * (grass ? 0.075 : 0.37),
-        p.extension === 'Rhizome' ? -0.075 : 0.012,
-        0.14 * Math.sin(a),
+        (i - (roots - 1) / 2) * (grass ? 0.061 : cane ? 0.113 : 0.37),
+        p.extension === 'Rhizome' ? -0.03 : 0.012,
+        (grass ? 0.028 : cane ? 0.08 : 0.14) * Math.sin(a),
       ).multiplyScalar(reach)
       pts.push(point)
     }
@@ -259,22 +301,28 @@ export function grow(seed, p, site = {}) {
       node: 0,
       order: 0,
       pts,
-      radii: pts.map(() => 0.018 * reach),
+      radii: pts.map(() => (grass ? 0.004 : cane ? 0.009 : 0.018) * reach),
       color: bark,
     })
   }
-  for (let i = 0; i < roots; i++) {
+  for (let i = 0; !special && i < roots; i++) {
     const a = phase + golden * i
-    const tilt = palm
-      ? 0.045 * rand()
-      : (1 - lift) * (grass ? 0.64 : clonal ? 0.4 : 1.56) * (0.56 + 0.58 * rand())
+    const tilt = cane
+      ? 0.04 + 0.16 * rand()
+      : umbrella
+        ? 0.07
+        : palm
+          ? 0.045 * rand()
+          : (1 - lift) * (grass ? 0.32 + 0.73 * spread : clonal ? 0.4 : 1.56) * (0.56 + 0.58 * rand())
     const dir = new V(Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a))
     const length = reach * (i === 0 ? 1 : 0.53 + 0.49 * rand())
-    const radius = grass
-      ? 0.0028
-      : vine
-        ? 0.006
-        : 0.006 + 0.019 * wood + 0.018 * (1 - blade) * (1 - wood) + 0.085 * swollen + 0.21 * barrel
+    const radius = cane
+      ? 0.011
+      : grass
+        ? 0.0028
+        : vine
+          ? Math.min(0.006, 0.011 / env.earthReach)
+          : 0.006 + 0.019 * wood + 0.018 * (1 - blade) * (1 - wood) + 0.085 * swollen + 0.21 * barrel
     const j = clonal ? axes[0].pts.length - roots + i : 0
     shoot(
       clonal ? 0 : -1,
@@ -351,11 +399,14 @@ export function grow(seed, p, site = {}) {
 // Both the atlas and the GLB use the same blade midrib and edge profile.
 export function bladePoint(leaf, t, u, submerged) {
   const { origin, side, len, dir, bend, half, twist } = leaf
-  const width = half * Math.sin(Math.PI * t) ** 0.72 * (1 - 0.33 * t)
+  const rosette = leaf.form === 'Basal rosette'
+  const ribbon = leaf.form === 'Kelp'
+  const profile = rosette ? 0.41 : ribbon ? 0.48 : 0.72
+  const width = half * Math.sin(Math.PI * t) ** profile * (1 - (rosette ? 0.67 : 0.33) * t)
   const v = origin.clone().addScaledVector(dir, t * len)
   v.y -= bend * t * t * len
   v.x += submerged * len * 0.09 * Math.sin(t * 5) * t
-  const angle = twist * t * (0.49 + 2 * submerged)
+  const angle = twist * t * (0.49 + 2 * submerged) + (ribbon ? 0.39 * Math.sin(t * 16) : 0)
   const lateral = side.clone().applyAxisAngle(dir, angle)
   v.addScaledVector(lateral, u * width)
   v.addScaledVector(lateral.cross(dir), width * Math.abs(u) * (0.24 + 0.12 * Math.sin(t * 8)))

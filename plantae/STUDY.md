@@ -40,6 +40,19 @@ A [rhizome](https://extension.umn.edu/agriculture/crop-production/forages/forage
 
 The 3D grid wraps square XY panels in reading order at successive Z levels. In 6D or 8D, successive axis pairs encode increasingly large blocks of columns and rows. With two samples on eight axes, every one of the 256 combinations has a unique cell in a 16 × 16 matrix. Unused cells on incomplete cube rows are null. Numeric axes sample linearly except for axis length, photon flux and CO₂. Categorical axes subsample ordered choices.
 
+## Growth forms beyond a branching crown
+
+Choose **Extension** as an axis of a two-dimensional study and select ten samples per axis to compare all growth strategies. Two to six samples retain the original six choices for saved grids.
+
+- [Pinnate fern](https://splativerse.github.io/studies/plantae/dist/plantae.html#fern) grows curved fronds from a short rhizome. The readout measures one pinna, a subdivision of a frond. See the [University of Georgia guide to ferns](https://fieldreport.caes.uga.edu/publications/B987-2/native-plants-for-georgia-part-ii-ferns/).
+- [Desert rosette](https://splativerse.github.io/studies/plantae/dist/plantae.html#rosette) packs fleshy blades around a short central stem. The outer leaves spread and the younger inner leaves point up. [Agave](https://landscapeplants.oregonstate.edu/agave) provides the reference habit.
+- [Cushion plant](https://splativerse.github.io/studies/plantae/dist/plantae.html#cushion) forms a low dome of leafy shoots. Spread changes the footprint. The geometry assumes a level rooting surface.
+- [Kelp bed](https://splativerse.github.io/studies/plantae/dist/plantae.html#kelp) carries undulating blades on several stipes with a common current direction, a basal holdfast and floats in the detailed mesh. [NOAA's kelp forests](https://oceantoday.noaa.gov/underwaterforests/) informed this buoyant form. The bend is prescribed and the model does not simulate fluid forces.
+
+These four growth forms use mature crown radius to space neighbors. Their leaves and axes use the same growth and shedding rules as the other studies. The controls can combine traits beyond those seen in nature. For example, reproductive structures are independent of extension.
+
+The [grass](https://forages.oregonstate.edu/nfgc/eo/onlineforagecurriculum/instructormaterials/availabletopics/grasses/characteristics) model places alternating blades low on the shoot. A narrow underground rhizome or surface runner can link shoots. [Bamboo](https://extension.umd.edu/resource/containing-and-removing-bamboo) uses taller jointed culms with lateral branches higher up. The savanna tree has a single leader and spreading limbs that flatten near the crown. For a [comparison across both studies](https://github.com/splativerse/studies/blob/main/botanist/TREE_SCALE.md), read the height labels alongside the silhouettes.
+
 ## How tall is a mature plant?
 
 Try [Open pine](https://splativerse.github.io/studies/plantae/dist/plantae.html#pine). At age 50, lock the view and move gravity from 1 to 2 g. The [height measurements](height.csv) report medians across five seeds for every Plantae preset. Run `node scripts/height.js` in Plantae to reproduce them. The reference cases use preset climates. The cold, dry comparison sets growing temperature to −5 °C and wetness to 10. The kelp experiment skips dry conditions. These extreme settings test the geometry and say nothing about survival.
@@ -61,7 +74,7 @@ Both limits constrain the initial mature axis. The actual height includes crown 
 
 ## Cooperation, competition and time
 
-The focal plant and eight neighbors first grow independently. Approximate crown disks intercept light on a 48 × 48 horizontal grid, in height order. Overlap slows drying. Nearby stems also draw water. A second growth pass applies these changes simultaneously. In Mixed mode four neighbors get different architecture and size. This is a single interaction step. Canopy estimates describe the first pass. There is no kin recognition, intentional cooperation or evolutionary search. [Self-organizing tree models](https://algorithmicbotany.org/papers/selforg.sig2009.html) and [space colonization](https://www.algorithmicbotany.org/papers/colonization.egwnp2007.html) describe ways to model local bud competition more closely.
+The focal plant and eight neighbors first grow independently. Approximate crown disks intercept light on a 48 × 48 horizontal grid, in height order. Overlap slows drying. Nearby stems also draw water. A second growth pass applies these changes simultaneously. In Mixed mode four neighbors vary in size, posture and leaf width within the focal growth form. Leafless plants stay leafless and grasses retain unbranched shoots. A palm stand instead mixes five palms with four shorter broadleaf plants. This is a single interaction step. Canopy estimates describe the first pass. There is no kin recognition, intentional cooperation or evolutionary search. [Self-organizing tree models](https://algorithmicbotany.org/papers/selforg.sig2009.html) and [space colonization](https://www.algorithmicbotany.org/papers/colonization.egwnp2007.html) describe ways to model local bud competition more closely.
 
 At seed 1729 the desert rosette scores 26 alone, 22 surrounded without shelter, and 35 with shelter. Prairie grass scores 69, 56 and 56 respectively. Shelter changes the outcome for the rosette and has little effect on the grass at this spacing. Empirical motivation comes from [grassland light competition](https://pubmed.ncbi.nlm.nih.gov/19407202/) and [shade under drought](https://pubmed.ncbi.nlm.nih.gov/25836337/). The scores are uncalibrated.
 

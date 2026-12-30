@@ -87,6 +87,21 @@ export function meshPlant(plant, preview = false) {
       if (Math.abs(side.dot(tangent)) > 0.999)
         side.set(0, Math.abs(tangent.y) < 0.9 ? 1 : 0, Math.abs(tangent.y) < 0.9 ? 0 : 1)
       side.addScaledVector(tangent, -side.dot(tangent)).normalize()
+      if (!preview && !kind && !order && plant.foliage?.name === 'Bamboo' && j > 0 && j < pts.length - 1) {
+        const r = radii[j]
+        revolve(
+          stem,
+          pts[j],
+          tangent,
+          [
+            [0, r, 0.67],
+            [0.22 * r, 1.14 * r, 1],
+            [0.47 * r, r, 0.81],
+          ],
+          sides,
+          color,
+        )
+      }
       const ring = []
       for (let k = 0; k < sides; k++) {
         const radial = side.clone().applyAxisAngle(tangent, (2 * Math.PI * k) / sides)
@@ -129,7 +144,23 @@ export function meshPlant(plant, preview = false) {
     }
     if (plant.foliage && !leaf.juvenile) continue
     const { color } = leaf
-    const steps = preview ? 3 : plant.env.submerged ? 10 : 6
+    const steps = leaf.form === 'Kelp' ? (preview ? 7 : 16) : preview ? 3 : plant.env.submerged ? 10 : 6
+    if (!preview && leaf.form === 'Kelp' && !leaf.juvenile) {
+      const r = Math.min(0.015, leaf.len * 0.026)
+      revolve(
+        blades,
+        leaf.origin,
+        leaf.dir,
+        [
+          [0, 0.18 * r, 0.56],
+          [1.3 * r, r, 0.86],
+          [2.1 * r, r, 1],
+          [3.3 * r, 0, 1.18],
+        ],
+        7,
+        color,
+      )
+    }
     const base = blades.vertex(leaf.origin, color, 0.53)
     let prev
     for (let j = 1; j < steps; j++) {

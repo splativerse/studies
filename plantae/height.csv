@@ -10,19 +10,21 @@ Alien suns,height,1.2,0.9543,0.2983,0.2372
 Atmospheres,height,4.109,3.29,0.9027,0.7403
 Climate bands,height,4.109,3.29,0.9027,0.7403
 Lichen mat,span,0.1346,0.1346,0.1169,0.1169
-Desert rosette,height,0.1351,0.1077,0.08136,0.06483
+Pinnate fern,height,0.5748,0.4586,0.1258,0.1004
+Cushion plant,height,0.09751,0.07775,0.02284,0.01821
+Desert rosette,height,0.1317,0.1046,0.07766,0.06164
 Columnar cactus,height,4.805,3.815,2.68,2.128
 Barrel cactus,height,0.285,0.2282,0.1487,0.118
-Grandidier’s baobab,height,22.88,18.37,7.672,6.116
+Grandidier’s baobab,height,23.32,18.73,7.671,6.114
 Madagascar octopus tree,height,3.656,2.967,1.593,1.287
 Meadow blooms,height,0.6276,0.4991,0.1266,0.1008
 Fruit & nuts,height,4.318,3.449,0.9897,0.8082
-Twining vine,height,1.337,1.266,0.3145,0.2977
-Rhizome colony,height,0.8883,0.7055,0.2126,0.1689
+Twining vine,height,1.304,1.236,0.3114,0.2948
+Rhizome colony,height,0.7468,0.5927,0.1817,0.1442
 Rainforest canopy,height,38.57,30.9,9.466,7.566
 Giant sequoia,height,87.64,68.74,22.61,17.95
 Fan palm,height,15.87,12.97,4.371,3.466
 Open pine,height,31.01,24.91,8.304,6.637
 Coastal conifers,height,47.31,38.04,12.65,10.04
-Prairie grass,height,0.871,0.6916,0.265,0.2104
-Kelp bed,height,9.196,9.196,,
+Prairie grass,height,0.7724,0.6132,0.2418,0.192
+Kelp bed,height,5.665,5.665,,

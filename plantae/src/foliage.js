@@ -1,3 +1,4 @@
+import { specialForms } from './forms.js'
 // Reference organ length in cm, width / length, maximum leafy shoot in m,
 // number of laterals and blades per lateral, and foliage architecture.
 export const foliage = {
@@ -18,16 +19,20 @@ export const foliage = {
   Larch: [2.7, 0.05, 0.55, 10, 6, 'needle'],
   Sequoia: [0.45, 0.26, 2.9, 15, 4, 'needle'],
   'Douglas fir': [2.5, 0.06, 1.65, 13, 5, 'needle'],
+  'Small leaf': [2, 0.32, 0.1, 3, 6],
 }
 
 export function foliageModel(p, env) {
+  if (specialForms.includes(p.extension)) return null
   if (!p.blade || env.submerged > 0.5) return null
   const automatic = p.extension === 'Upright' && p.support >= 55 && p.stature >= 1
   const name =
     p.foliage === 'Automatic' || !p.foliage
       ? automatic
         ? p.blade < 30
-          ? 'Fir'
+          ? p.habit >= 75
+            ? 'Fir'
+            : 'Small leaf'
           : 'Broadleaf'
         : null
       : p.foliage

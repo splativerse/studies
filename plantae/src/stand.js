@@ -1,35 +1,66 @@
+import { specialForms } from './forms.js'
 import { grow, randomStream } from './grow.js'
 import { clamp, express } from './model.js'
+
+// Draw the same four variates for every lineage. Vary within structural
+// limits so a leafless or unbranched plant keeps that growth strategy.
+function neighbor(p, rng, foliage) {
+  const h = rng(),
+    b = rng(),
+    w = rng(),
+    size = rng()
+  const vary = (v, x, range) => Math.round(100 * clamp((v + range * (2 * x - 1)) / 100))
+  const stature = (ratio) => Math.max(0.025, Math.min(100, p.stature * ratio))
+  if (foliage === 'Fan palm')
+    return {
+      ...p,
+      foliage: 'Broadleaf',
+      habit: 30 + Math.round(h * 30),
+      forks: 40 + Math.round(35 * b),
+      blade: 40 + Math.round(40 * w),
+      stature: stature(0.08 + 0.23 * size),
+    }
+  const tree = p.extension === 'Upright' && ((p.support >= 55 && p.stature >= 1) || p.storage >= 55)
+  const narrow = p.blade <= 30
+  const habit = vary(p.habit, h, tree ? 6 : 12)
+  return {
+    ...p,
+    foliage: foliage ?? p.foliage,
+    habit: tree && p.habit >= 80 ? Math.max(80, habit) : habit,
+    forks: p.forks === 0 ? 0 : Math.max(1, vary(p.forks, b, Math.min(18, p.forks * 0.4))),
+    blade:
+      p.blade === 0
+        ? 0
+        : narrow
+          ? Math.min(30, Math.max(1, vary(p.blade, w, 6)))
+          : Math.max(31, vary(p.blade, w, 12)),
+    stature: stature(0.64 + 0.58 * size),
+  }
+}
 
 // Single synchronous interaction step. Estimate potential crowns, rasterize
 // their footprints, then regrow every individual with its local resources.
 export function stand(seed, p, mode = 'Stand', shelter = true) {
   const rng = randomStream(seed)
   const env = express(p)
-  const spacing = env.reach * (0.35 + 1.24 * (1 - env.habit) + 0.21 * env.spread)
+  const focal = grow(seed, p)
+  // The spread of basal leaves and arching fronds is independent of
+  // the height of their supporting axis. Use their actual mature reach.
+  const special = specialForms.includes(p.extension)
+  const adult = special && p.age !== 50 ? grow(seed, { ...p, age: 50 }) : focal
+  const spacing = special
+    ? 1.48 * adult.crown.radius
+    : env.reach * (0.35 + 1.24 * (1 - env.habit) + 0.21 * env.spread)
   const members = []
   for (let i = 0; i < 9; i++) {
     const other = i > 0 && mode === 'Mixed' && i % 2 === 1
-    const params = other
-      ? {
-          ...p,
-          // A branching neighbor needs a matching shoot architecture.
-          foliage: p.foliage === 'Fan palm' ? 'Automatic' : p.foliage,
-          habit: Math.round(rng() * 100),
-          forks: Math.round(rng() * 100),
-          blade: Math.round(10 + 90 * rng()),
-          stature: Math.max(
-            0.025,
-            Math.min(100, p.stature * (p.foliage === 'Fan palm' ? 0.08 + 0.23 * rng() : 0.35 + 1.15 * rng())),
-          ),
-        }
-      : { ...p }
+    const params = other ? neighbor(p, rng, focal.foliage?.name) : { ...p }
     const theta = ((i - 1) * Math.PI) / 4
     const dist = i ? spacing * (0.89 + 0.32 * rng()) : 0
     const x = Math.cos(theta) * dist,
       z = Math.sin(theta) * dist
     const s = i ? Math.floor(rng() * 2 ** 32) : seed
-    const plant = grow(s, params)
+    const plant = i ? grow(s, params) : focal
     const { radius, height, fullCount } = plant.crown
     const fullOpacity = 0.16 + 0.6 * clamp(Math.log10(fullCount + 1) / 3) * (0.5 + plant.env.blade * 0.5)
     const skeleton =

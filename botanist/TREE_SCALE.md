@@ -8,10 +8,10 @@ From the studies root, run `node botanist/tree-scale.mjs` with Plantae dependenc
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Botanist | Evergreen broadleaf | 16 | 37.5 | 213.62 | 18.0 | 8.64 | — |
 | Botanist | Fan palm | 24 | 14.70 | 450.59 | 106.23 | 199.71 | — |
-| Botanist | Clonal cane | 16 | 5.19 | 64.37 | 9.75 | 1.27 | — |
+| Botanist | Clonal cane | 16 | 4.78 | 64.37 | 9.82 | 1.28 | — |
 | Botanist | Dry-season broadleaf | 24 | 17.9 | 98.87 | 27.23 | 16.06 | — |
-| Botanist | Flat-topped tree | 16 | 4.97 | 26.59 | 3.28 | 1.38 | — |
-| Botanist | Water-storing tree | 8 | 25.81 | 136.76 | 8.72 | 2.27 | — |
+| Botanist | Flat-topped tree | 16 | 4.25 | 26.59 | 3.30 | 1.39 | — |
+| Botanist | Water-storing tree | 8 | 25.82 | 136.76 | 8.72 | 2.27 | — |
 | Botanist | Columnar succulent | 8 | 3.79 | — | — | — | — |
 | Botanist | Hard-leaved oak | 32 | 7.5 | 49.68 | 5.0 | 2.15 | 2.63 |
 | Botanist | Open pine | 112 | 24.67 | 73.15 | 16.55 | 0.2 | — |
@@ -27,7 +27,7 @@ From the studies root, run `node botanist/tree-scale.mjs` with Plantae dependenc
 | Plantae | Dieback & retention | 8 | 16.68 | 112.04 | 8.01 | 4.65 | — |
 | Plantae | Dormant or dead | 8 | 10.86 | 61.62 | 8.01 | 4.65 | — |
 | Plantae | Columnar cactus | 8 | 4.8 | — | — | — | — |
-| Plantae | Grandidier’s baobab | 8 | 23.05 | 118.68 | 8.62 | 2.24 | — |
+| Plantae | Grandidier’s baobab | 8 | 23.26 | 118.68 | 8.63 | 2.24 | — |
 | Plantae | Madagascar octopus tree | 8 | 3.7 | 20.55 | 6.45 | 0.35 | — |
 | Plantae | Fruit & nuts | 8 | 4.32 | 25.57 | 7.99 | 4.63 | 2.61 |
 | Plantae | Rainforest canopy | 8 | 38.79 | 224.91 | 18.03 | 8.66 | — |
@@ -41,6 +41,12 @@ Height uses bounding boxes of the rendered meshes, including transformed instanc
 The fan palm approximates a California fan palm. At 24 Botanist sites and seeds, the median crown spans 4.79 m on a 61 cm basal trunk. The 44 living fronds in the median crown form a terminal rosette. Reference dimensions come from [USDA Forest Service](https://www.fs.usda.gov/nsl/Wpsm%202008/VWYZ%20genera.pdf#page=20) and [World Agroforestry](https://apps.worldagroforestry.org/usefultrees/pdflib/Washingtonia_filifera_ERI.pdf). The palm is a structural analogue in the tropical survey. Its modeled occurrence does not describe the native range of this species.
 
 The open pine uses a 34 m potential axis. The previous 17 m setting gave a median height of 13.18 m at the same 112 sites and seeds. This profile takes inspiration from [Pacific ponderosa pine](https://research.fs.usda.gov/feis/species-reviews/pinponp) and allows retention of dead lower branches as the crown rises. The dedicated Plantae preset is new. See the [gravity and climate comparison](../plantae/height.csv) for a separate five-seed run across all presets.
+
+## Checking the other growth forms
+
+[Compare the 67 silhouettes at seed 25486](forms-25486.webp). The first 29 are Plantae presets. The remaining 38 use the first survey containing each Botanist form, in site and habitat order at zero spread and position. The generator seed for each thumbnail is fixed independently of the survey. Each plant fills its own frame. Read the caption for its height or lichen span.
+
+Run `node --test botanist/test/architecture.test.js plantae/test/forms.test.js` from the studies root. The mixed stand test grows nine plants for each of those 67 inputs, applies local competition and checks the attachment points again. It also checks for leafless cacti, unbranched grass shoots, small shrub leaves, bounded liana blades and the distinction between palms and their understory. Further checks exercise the two seed extremes, juvenile growth and the position of mature crowns. These checks catch structural regressions. They cannot establish the accuracy of a species identification or its natural range of sizes.
 
 ## Calibration
 

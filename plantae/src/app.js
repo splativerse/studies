@@ -425,18 +425,22 @@ function refresh(preserve = false) {
     const mid = (k) => live.map((f) => f[k]).sort((a, b) => a - b)[Math.floor(live.length / 2)]
     if (live.length) measures.push('Fan span ' + dim(mid('span')), 'Petiole ' + dim(mid('petiole')))
     measures.push(live.length + ' live · ' + (fans.length - live.length) + ' dry')
-  } else if (f && focal.leaves.length) {
+  } else if (focal.leaves.length) {
     const label =
-      f.kind === 'needle'
-        ? 'Needle'
-        : f.kind === 'palmate'
-          ? 'Leaflet'
-          : f.kind === 'fan'
-            ? 'Fan blade'
-            : 'Leaf'
+      p.extension === 'Pinnate fern'
+        ? 'Pinna'
+        : !f
+          ? 'Blade'
+          : f.kind === 'needle'
+            ? 'Needle'
+            : f.kind === 'palmate'
+              ? 'Leaflet'
+              : f.kind === 'fan'
+                ? 'Fan blade'
+                : 'Leaf'
     const lengths = focal.leaves.map((l) => l.len).sort((a, b) => a - b)
     measures.push(label + ' ≈ ' + dim(lengths[Math.floor(lengths.length / 2)]))
-    if (f.kind === 'needle') measures.push('Finer sprays grouped')
+    if (f?.kind === 'needle') measures.push('Finer sprays grouped')
   }
   if (focal.organs.length && p.reproduction === 'Nuts') {
     const sizes = focal.organs.map((o) => o.size * 1.01)
@@ -670,20 +674,19 @@ $('file').onchange = async (e) => {
   e.target.value = ''
 }
 setup()
-if (location.hash === '#palm') {
-  $('study').value = 'Fan palm'
+const focus = new Map([
+  ['#palm', 'Fan palm'],
+  ['#pine', 'Open pine'],
+  ['#lichen', 'Lichen mat'],
+  ['#fern', 'Pinnate fern'],
+  ['#cushion', 'Cushion plant'],
+  ['#rosette', 'Desert rosette'],
+  ['#kelp', 'Kelp bed'],
+]).get(location.hash)
+if (focus) {
+  $('study').value = focus
   $('study').onchange()
-  inspect(state.base, '· Fan palm')
-}
-if (location.hash === '#pine') {
-  $('study').value = 'Open pine'
-  $('study').onchange()
-  inspect(state.base, '· Open pine')
-}
-if (location.hash === '#lichen') {
-  $('study').value = 'Lichen mat'
-  $('study').onchange()
-  inspect(state.base, '· Lichen mat')
+  inspect(state.base, '· ' + focus)
 }
 if (location.hash === '#lifecycle') {
   $('study').value = 'Plant lifecycles'

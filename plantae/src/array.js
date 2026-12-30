@@ -1,7 +1,7 @@
 import { conditionDefaults, fields, keys, valueAt, validate } from './model.js'
 
 export function resolutions(axes) {
-  if (axes.length === 2 && axes.includes('extension')) return [2, 3, 4, 6]
+  if (axes.length === 2 && axes.includes('extension')) return [2, 3, 4, 6, 8, 10]
   if (axes.length === 2 && axes.includes('fate')) return [2, 3, 4, 5]
   if (axes.length === 2) return axes.some((k) => fields[k].items) ? [2, 3, 4] : [2, 3, 4, 6, 8]
   if (axes.length === 8) return [2]
@@ -41,7 +41,7 @@ export function layout(state) {
             (params[key] =
               key === 'orbit'
                 ? Math.round((360 * coordinates[i]) / n)
-                : valueAt(key, coordinates[i] / (n - 1))),
+                : valueAt(key, coordinates[i] / (n - 1), n)),
         )
         cells.push({ row: top * n + y, col: left * n + x, coordinates, params })
       }

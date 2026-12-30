@@ -65,7 +65,10 @@ export function plantSurfaces(p, plant) {
   const f = plant?.foliage ?? foliageModel(p, e)
   const leafColor = plant?.leaves[0]?.color.getHex() ?? pigments[p.pigment][1]
   const stemColor = plant?.axes[0]?.color.getHex() ?? (e.wood > 0.55 ? 0x77513b : leafColor)
-  const broad = p.blade > 38 && f?.kind !== 'fan'
+  const rosette = p.extension === 'Basal rosette'
+  const kelp = p.extension === 'Kelp'
+  const fern = p.extension === 'Pinnate fern'
+  const broad = !rosette && !kelp && (fern || p.blade > 38 || f?.name === 'Small leaf') && f?.kind !== 'fan'
   const blade = {
     label: broad ? 'Leaf · branching veins' : 'Blade · parallel veins',
     kind: broad ? 'leaf' : 'blade',
@@ -101,9 +104,25 @@ export function plantSurfaces(p, plant) {
     stem.label = 'Trunk · leaf scars'
     stem.depth = 0.029
   }
+  if (rosette) Object.assign(blade, { label: 'Rosette · fleshy blade', kind: 'skin' })
+  if (kelp) blade.label = 'Kelp · ribbon'
+  if (fern) blade.label = 'Pinna · branching veins'
+  if (!p.blade)
+    Object.assign(blade, {
+      label: e.succulent > 0.28 ? 'Spine · fibres' : 'Stem · fibres',
+      kind: 'blade',
+      base: e.succulent > 0.28 ? 0xb48647 : stemColor,
+    })
+  // Representative detached pieces for the one-metre ground tile.
+  const fragment = {
+    'Basal rosette': [0.16, 0.18],
+    'Pinnate fern': [0.065, 0.22],
+    Kelp: [0.22, 0.13],
+    Cushion: [0.019, 0.33],
+  }[p.extension]
   const floor = {
     ...ground(p),
-    label: p.soil + ' · fallen foliage',
+    label: p.soil + (p.blade ? ' · fallen foliage' : ' · bare ground'),
     tileMeters: 1,
     count: f?.kind === 'fan' ? 24 : p.blade ? Math.round(34 + p.age * 1.25 + p.deciduous * 0.67) : 0,
     litter: p.blade
@@ -111,8 +130,8 @@ export function plantSurfaces(p, plant) {
           {
             color: leafColor,
             weight: 1,
-            width: f?.kind === 'fan' ? 0.06 : (f?.width ?? p.blade / 100),
-            length: f?.kind === 'fan' ? 0.135 : (f?.length ?? null),
+            width: f?.kind === 'fan' ? 0.06 : (fragment?.[1] ?? f?.width ?? p.blade / 100),
+            length: f?.kind === 'fan' ? 0.135 : (fragment?.[0] ?? f?.length ?? null),
             twig: f?.kind === 'fan' ? 0.03 : 0.21 * e.wood,
           },
         ]
