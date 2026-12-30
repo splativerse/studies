@@ -1,3 +1,4 @@
+import { silicates } from './classification.js'
 // Effective densities (g/cm³) set relative volumes only. The closed layer
 // boundaries are schematic even for a giant with a diffuse interior.
 export const materials = {
@@ -15,6 +16,15 @@ export const materials = {
     'Surviving silicate plus any water and metal assigned to the mantle.',
   ],
   rock: ['Silicate mantle', 4.5, '#df6934', 'The remainder of the dry material forms a rocky shell.'],
+  carbon: ['Carbon compounds', 3, '#be9fd7', 'All carbon-bearing material shares one illustrative density.'],
+  other: ['Other volatiles', 1.3, '#59bda2', 'Other volatile compounds such as ammonia.'],
+  water: ['Water and ice', 1.5, '#64c6ef', 'Condensed water includes ice and liquid at any depth.'],
+  fluid: [
+    'Water envelope',
+    0.8,
+    '#a4c0e3',
+    'An illustrative hot water layer with unresolved pressure and temperature gradients.',
+  ],
   ice: [
     'Volatiles',
     1.5,
@@ -34,12 +44,20 @@ export const materials = {
     'Captured gas that remains after escape, outside any dense inner region.',
   ],
 }
-export function layers({ body: b, p, impact }, metal) {
+export function layers({ body: b, p, impact, inventory: q, shell }, metal) {
   const rows = []
   function add(id, mass) {
     if (mass > 0) rows.push({ id, mass, density: materials[id][1] })
   }
-  if (impact) {
+  if (q && shell.kind === 'clump' && q.phase === 'Condensed') add('mixed', b.core)
+  else if (q) {
+    add('metal', (b.mass * q.metal) / 100)
+    add('rock', (b.mass * silicates(q)) / 100)
+    add('carbon', (b.mass * q.carbon) / 100)
+    if (q.phase === 'Condensed') add('water', (b.mass * q.water) / 100)
+    add('other', (b.mass * q.other) / 100)
+    if (q.phase !== 'Condensed') add('fluid', (b.mass * q.water) / 100)
+  } else if (impact) {
     add('metal', impact.core)
     add('mantle', impact.mantle)
     add('ice', impact.outerWater)

@@ -66,6 +66,56 @@
             grid-template-columns: 1fr;
           }
         }
+        #examples, .planetInputs {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0,1fr));
+          gap: 6px;
+        }
+        #examples button {
+          background: #ffffff06;
+          border: 1px solid #ffffff18;
+          padding: 6px 1px 9px;
+          font-size: 12px;
+          color: #c7d5e4;
+        }
+        #examples button:is(:hover,[aria-pressed=true]) {
+          color: white;
+          border-color: #86e5cf;
+          background: #84ead719;
+        }
+        #examples canvas { display: block; width: 80%; max-width: 94px; aspect-ratio: 1; margin: auto; }
+        #designation {
+          position: sticky;
+          top: 8px;
+          z-index: 1;
+          margin: 0;
+          padding: 8px 16px 14px;
+          font-size: clamp(15px,1.5vw,22px);
+          color: #94e5d0;
+          background: var(--space);
+          border-radius: 0 0 12px 12px;
+        }
+        #classPanel .space { border-radius: 12px 12px 0 0; padding-bottom: 4px; }
+        #classPanel .panel { margin-top: 12px; }
+        .planetInputs { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-top: 10px; }
+        .planetInputs label { color: var(--muted); font-size: 12px; }
+        .planetInputs :is(input,select,output) {
+          display: block;
+          color: var(--ink);
+          margin-top: 4px;
+          width: 100%;
+          padding: 7px;
+          height: 35px;
+        }
+        .planetInputs :disabled { opacity: 0.45; }
+        .planetInputs i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
+        #budget { display: flex; margin: 12px 0; height: 10px; border-radius: 4px; overflow: hidden; }
+        #classError:not(:empty) { margin: 10px 0; color: var(--ink); border-left: 3px solid #da7246; padding-left: 10px; }
+        #traits { margin: 12px 0; font-size: 14px; line-height: 1.5; }
+        @media(max-width: 660px) {
+          #examples { grid-template-columns: repeat(3,minmax(0,1fr)); }
+          .planetInputs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+        }
         #matrix {
           display: grid;
           grid-template-columns: 54px repeat(var(--cols), minmax(0, 1fr));
@@ -183,6 +233,7 @@
         #interior {
           margin: 14px 0;
         }
+        #layers { display: flex; flex-direction: column; }
         #interior .layer {
           width: 100%;
           display: grid;
@@ -328,12 +379,40 @@
       </div>
       <p class="intro">
         Follow a population through time. Each column and row changes one condition. Select a world to trace
-        its history. Try <strong>Impact remnants</strong> to combine two bodies or
+        its history. Open <strong>Planet classes</strong> to name a world. Try <strong>Impact remnants</strong> to combine two bodies or
         <a href="#rings">explore rings</a>.
         <a href="#splats">Explore the Gaussian field ↓</a> · <a href="#vplanet">Follow a mini-Neptune in VPLanet ↓</a>
       </p>
       <div class="tabs row" id="experiments"></div>
       <div class="grid">
+        <section id="classPanel" hidden>
+          <div class="space">
+            <div class="kicker">Reference worlds · shared seed</div>
+            <div id="examples"></div>
+          </div>
+          <h2 id="designation" aria-live="polite"></h2>
+          <div class="panel">
+            <div class="pair">
+              <h3>Mass and temperature</h3>
+              <select id="massUnit" aria-label="Mass unit">
+                <option value="Earth">Earth masses · M⊕</option>
+                <option value="Jupiter">Jupiter masses · M♃</option>
+              </select>
+            </div>
+            <div id="worldSize" class="planetInputs"></div>
+            <div role="alert" id="classError"></div>
+            <hr />
+            <div class="pair"><h3>Bulk composition · mass %</h3><small>Silicates fill the balance</small></div>
+            <div id="budget" aria-hidden="true"></div>
+            <div id="worldBudget" class="planetInputs"></div>
+            <div id="worldPhase" class="planetInputs"></div>
+            <hr />
+            <h3>Atmosphere and surface liquids</h3>
+            <div id="worldSurface" class="planetInputs"></div>
+            <p id="surfaceHelp" class="summary"></p>
+            <p class="summary">These are hypothetical worlds. Set the temperature, phase and surface conditions independently to test a name. Orbis does not check whether that climate can persist.</p>
+          </div>
+        </section>
         <section id="mixPanel" hidden>
           <div class="panel">
             <h2>Mix two differentiated bodies</h2>
@@ -411,6 +490,10 @@
               <canvas id="portrait" class="sphere" aria-label="Selected body, drag to rotate"></canvas>
               <h2 id="family"></h2>
               <p id="shell"></p>
+            </div>
+            <div id="classSummary">
+              <div id="traits"></div>
+              <button id="copyWorld">Edit in Planet classes</button>
             </div>
             <section id="interior" hidden aria-label="Interior model">
               <label class="control"
@@ -501,7 +584,39 @@
       <p>Trace shows a sample of the cubic paths. Ellipsoid assigns all weight to ordinary Gaussians.
         Opaque body hides the far side in the preview. Both exports retain the full object. Choose
         Relightable field for the cubic controls and weights or Static PLY for ordinary splats.</p>
-      <h3>Reading the code</h3>
+      <h3>Planet classes</h3>
+      <p>
+        Inspired by <a href="https://spaceengine.org/news/blog170924/">SpaceEngine’s classification</a>,
+        Orbis gives each world four labels. Try <strong>Ice below</strong> and <strong>Steam veil</strong>.
+        Both contain 55% water. Changing the assumed phase moves the same mass from the Super-Earth
+        class to Mini-Neptune. The labels describe a scenario. They are local conventions.
+      </p>
+      <p>
+        Temperature bands start at 0 K (Frigid), 90 (Cold), 170 (Cool), 250 (Temperate), 330 (Warm),
+        500 (Hot) and 1,000 (Torrid). Copies start with the model’s equilibrium temperature and use
+        delivered volatiles as a proxy for condensed water. The growth model leaves pressure unknown.
+      </p>
+      <p>
+        Pressure below 10⁻⁹ bar gives Airless. Starting at one nanobar, Dry means no exposed liquid.
+        Lakes cover less than 10%, Seas cover 10% to just under 100%, and a Global ocean covers the
+        entire surface. Water at least 200 km deep with a specified ice VI or VII floor gives an
+        Ice-floored ocean. <a href="https://iapws.org/technical-guidance/release/MeltSub">Ice stability</a>
+        depends on temperature and pressure. The floor is an input. A deep envelope hides the surface.
+      </p>
+      <p>
+        Whole-body mass thresholds apply in order. H/He-rich requires over 25%, Metal-rich over 50%,
+        Carbon-rich over 25% in carbon compounds and Water-rich over 25% condensed water.
+        Remaining worlds have a Volatile envelope if they contain at least 1% H/He, over 25% other
+        volatiles or over 25% water as vapor or supercritical fluid. The rest are Rocky.
+      </p>
+      <p>
+        Solid worlds start as Micro-Earth and step through Mini, Sub, Earth, Super and Mega at
+        0.002, 0.02, 0.2, 2 and 10 Earth masses. Volatile envelopes start as Mini-Neptune and change
+        at 4, 10, 25 and 62.5 Earth masses. H/He-rich bodies start as Sub-Jupiter and change at 0.2,
+        2 and 10 Jupiter masses (318 Earth masses each). Auto treats exposed bodies below 0.0001 Earth
+        masses as irregular. Choose Round to test smaller moons.
+      </p>
+      <h3>Reading the growth code</h3>
       <p>
         This study adapts
         <a href="https://arxiv.org/abs/2108.03343">David Russell’s proposed composition classes</a>. R denotes
@@ -548,7 +663,7 @@
         appear in the table even when it is smaller than one pixel.
       </p>
       <p>
-        Small bodies below 0.0001 Earth masses keep their solids mixed. For larger bodies, the metal slider
+        On growth tracks, bodies below 0.0001 Earth masses keep their solids mixed. For larger bodies, the metal slider
         divides dry solids between a metal core and silicate mantle. Volatiles delivered in solids form their
         own layer, regardless of their current phase. These choices draw on
         <a href="https://science.nasa.gov/earth/facts/">Earth</a> and
@@ -562,7 +677,8 @@
       </p>
       <p>
         Illustrative densities in g/cm³ are 2 for mixed grains, 11 for metal, 4.5 for silicates, 1.5 for
-        volatiles, 1.8 for deep H/He and 0.45 for outer H/He. The model omits pressure balance and phase
+        volatiles, 1.8 for deep H/He and 0.45 for outer H/He. Custom specimens use 3 for carbon
+        compounds, 1.3 for other volatiles and 0.8 for hot water envelopes. The model omits pressure balance and phase
         changes. It makes no prediction of absolute radius.
       </p>
       <h3>Impact remnants and debris rings</h3>

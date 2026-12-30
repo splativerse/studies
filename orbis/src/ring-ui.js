@@ -60,6 +60,7 @@ export function rings(field) {
       item.shell.kind,
       item.shell.ratio >= 1,
       item.p.ice,
+      item.inventory,
       item.body.family,
       Math.round(8 * Math.log10(item.body.mass + 1)),
       item.body.temp,

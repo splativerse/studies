@@ -17,6 +17,52 @@ The loss experiment removes an assigned fraction of captured gas over 500 Myr af
 
 ## Classification
 
+[Planet classes](https://splativerse.github.io/studies/orbis/dist/orbis.html#classes) borrows the four questions and much of the numerical scale from [SpaceEngine’s planet classification](https://spaceengine.org/news/blog170924/). The [Orbis rules](src/classification.js) give each answer its own label. They describe an assumed inventory and climate. A measured mass and radius alone would leave many of these choices open.
+
+Try **Rock and sea** and **Methane lakes**. The first has little water by mass but extensive seas. The second has abundant water locked in ice and a much smaller area of exposed hydrocarbons. The word *water-rich* refers to the whole body. *Lakes* describes the surface of any liquid.
+
+### Temperature and surface
+
+| Temperature | Frigid | Cold | Cool | Temperate | Warm | Hot | Torrid |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lower edge in K | 0 | 90 | 170 | 250 | 330 | 500 | 1,000 |
+
+Temperature in a growth or impact study is the equilibrium estimate below. In a specimen it is a reference temperature you supply. Temperate says nothing about habitability.
+
+| Exposed surface | Orbis rule |
+| --- | --- |
+| Airless | Pressure below one nanobar (10⁻⁹ bar). This takes priority over any entered liquid cover. |
+| Dry | At least one nanobar with no exposed liquid |
+| Lakes | Liquid cover above zero and below 10% |
+| Seas | At least 10% but less than 100% |
+| Global ocean | 100% coverage by any liquid |
+| Ice-floored ocean | A global water ocean at least 200 km deep with condensed water in the inventory and an explicit ice VI or VII floor |
+
+The area and depth cuts are study choices. [Ice phase boundaries](https://iapws.org/technical-guidance/release/MeltSub) depend on pressure and temperature. Orbis leaves the floor phase to the operator. A blank pressure gives *Surface unknown*. A deep envelope gives *No exposed surface*. The surface sampler estimates a shoreline from 2,048 equal-area samples on the seeded sphere. The portrait and Gaussian field use that same estimate. Coverage can differ slightly from the target. No climate or liquid stability solver enforces consistency between inputs.
+
+### Composition and mass
+
+Enter each constituent once, as a percentage of the entire body. Carbon compounds include carbides, CO and methane. Other volatiles can include ammonia. Silicates fill the remainder. Strict thresholds apply in this order, and overlapping matches are retained in the saved study.
+
+1. **H/He-rich** above 25% hydrogen and helium
+2. **Metal-rich** above 50% metal
+3. **Carbon-rich** above 25% carbon and carbon compounds
+4. **Water-rich** above 25% condensed water, including ice
+
+Among the remaining cases, **Volatile envelope** covers at least 1% H/He, over 25% other volatiles or over 25% water as vapor or supercritical fluid. **Rocky** is the residual class. The 1% gas threshold comes from the existing Orbis shell model and hides the surface even when a solid composition wins. The deep ocean and supercritical examples both have 55% water and a mass of three Earths. Switching their water phase changes which mass scale applies.
+
+| Mass scale | Micro | Mini | Sub | No prefix | Super | Mega |
+| --- | --- | --- | --- | --- | --- | --- |
+| Earth · solid compositions, M⊕ | 0 | 0.002 | 0.02 | 0.2 | 2 | 10 |
+| Neptune · volatile envelope, M⊕ | — | 0 | 4 | 10 | 25 | 62.5 |
+| Jupiter · H/He-rich, M♃ | — | — | 0 | 0.2 | 2 | 10 |
+
+Entries are inclusive lower edges. The editor uses 318 Earth masses per Jupiter, rounded from [JPL’s planetary masses](https://ssd.jpl.nasa.gov/planets/phys_par.html). Auto keeps the growth atlas’s irregular shape below 0.0001 Earth masses for exposed bodies. Select Round or Irregular to change this assumption. Irregular bodies skip the mass prefix. The upper mass bins say nothing about fusion.
+
+**Edit in Planet classes** copies mass, temperature, texture seed and bulk shares. On growth tracks the dry metal share comes from the cutaway slider. Delivered volatiles stand in for condensed water. Impact copies count both buried and exposed water and include metal mixed into the mantle. The new specimen starts with unknown pressure and its own schematic layers. It does not continue the formation history. For the illustrative cutaway, carbon compounds use 3 g/cm³, other volatiles 1.3 and the hot water envelope 0.8.
+
+### Growth code
+
 The code is a local convention inspired by [Russell’s proposed composition groups](https://arxiv.org/abs/2108.03343), extended here to low masses. The letter depends on mass fractions. Below 0.01% H/He, R means rock and I indicates at least 0.2% of total mass arrived as volatile solids. E begins at 0.01% gas, N at 1%, G at 50%. An N code alone cannot establish the presence of ice. The volatile inventory says nothing about its current phase.
 
 The digit 0–9 increases through mass thresholds of 10⁻¹², 10⁻⁸, 10⁻⁴, 0.01, 0.3, 2, 10, 50 and 1,300 Earth masses. The thermal suffix T0–T9 runs from hot to cold with boundaries at 1,500, 900, 500, 350, 250, 180, 120, 80 and 40 K. Equilibrium temperature is 278.3 K × (0.7 × incident flux in Earth units)¼. The model assumes Bond albedo 0.3 and complete heat redistribution.

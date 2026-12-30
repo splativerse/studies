@@ -18,7 +18,7 @@ export function crossSection({ opening, rows, focus }, n, size) {
     const x = a < 0 ? -a : a
     const rock = id === 'rock' || id === 'mantle',
       grain = id === 'mixed',
-      fluid = id === 'gas' || id === 'deep'
+      fluid = id === 'fluid' || id === 'gas' || id === 'deep'
     const wide = n(6 * a, 7 * y, r * 3)
     const fine = n(20 * a + 2 * wide, 24 * y - 2 * wide, 6 * r)
     const dust = n(132 * a, 132 * y, 13)

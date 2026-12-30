@@ -30,7 +30,7 @@ export function interior(update) {
     $('notes').showModal()
     $('cutNotes').scrollIntoView()
   }
-  $('opening').oninput = $('metal').oninput = () => update()
+  $('opening').oninput = () => update()
   const choose = (id) => {
     focus = focus === id ? '' : id
     update()
@@ -53,7 +53,7 @@ export function interior(update) {
     rows = layers(item, metal)
     $('openingRead').textContent = opening + '°'
     $('metalRead').textContent = metal + '%'
-    $('metalControl').hidden = !!item.impact || rows[0].id === 'mixed'
+    $('metalControl').hidden = !!item.inventory || !!item.impact || rows[0].id === 'mixed'
     const selected = rows.find((row) => row.id === focus)
     if (!selected) focus = ''
     for (const [id, b] of buttons) {
@@ -61,6 +61,7 @@ export function interior(update) {
       b.hidden = !row
       b.setAttribute('aria-pressed', focus === id)
       if (!row) continue
+      b.style.order = rows.indexOf(row)
       b.children[1].textContent = percent(row.mass / item.body.mass)
       b.children[2].textContent = percent(row.outer)
     }

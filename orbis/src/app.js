@@ -7,6 +7,8 @@ import { interior } from './section-ui.js'
 import '../../atlas/escape.js'
 import { $, fmt, button, setup, graph, line, facts } from '../../atlas/ui.js'
 import { axes, experiments, defaults, grid, classes, evolve, surface, bounds, thermal } from './model.js'
+import { classEditor } from './class-ui.js'
+import { blank, taxonomy, fromItem, specimen, validateWorld } from './classification.js'
 import { request as draw } from './draw.js'
 const unit = (k, v) => fmt(v) + ' ' + axes[k][1]
 const age = (t) => (t < 1 ? fmt(t * 1000) + ' kyr' : t >= 1000 ? fmt(t / 1000) + ' Gyr' : fmt(t) + ' Myr')
@@ -40,6 +42,22 @@ const merge = mixer((changes) => {
   update()
 })
 const impactMode = 'Impact remnants'
+const classMode = 'Planet classes'
+const editor = classEditor((q) => {
+  spec.specimen = q
+  update()
+})
+$('copyWorld').onclick = () => {
+  const q = fromItem(items[index], +$('metal').value)
+  const textureSeed = seed(index)
+  stop()
+  $('seed').value = textureSeed
+  spec = { mode: classMode, specimen: q }
+  index = 0
+  rebuild()
+  $('classPanel').scrollIntoView({ block: 'start' })
+}
+$('metal').oninput = () => update()
 function stop() {
   if (clock && cut) lastPortrait = ''
   clearInterval(clock)
@@ -48,6 +66,12 @@ function stop() {
 }
 function choose(mode) {
   stop()
+  if (mode === classMode) {
+    spec = { mode, specimen: { ...blank } }
+    angle = index = 0
+    rebuild()
+    return
+  }
   if (mode === impactMode) {
     spec = { mode, mix: preset('Moon-forming analogue') }
     section.show(true)
@@ -70,7 +94,8 @@ function choose(mode) {
   angle = 0
   rebuild()
 }
-for (const k of [impactMode, ...Object.keys(experiments)]) $('experiments').append(button(k, () => choose(k)))
+for (const k of [classMode, impactMode, ...Object.keys(experiments)])
+  $('experiments').append(button(k, () => choose(k)))
 for (const [key, [name, suffix]] of Object.entries(axes)) {
   for (const id of ['x', 'y']) $(id).add(new Option(name + (suffix ? ' · ' + suffix : ''), key))
   const label = document.createElement('label'),
@@ -103,9 +128,14 @@ for (const [k, v] of Object.entries(classes))
 function rebuild() {
   for (const tab of $('experiments').children) tab.setAttribute('aria-pressed', tab.textContent === spec.mode)
   const mixing = spec.mode === impactMode
+  const editing = spec.mode === classMode
+  $('classPanel').hidden = !editing
+  $('classSummary').hidden = editing
+  editor.clear()
+  if (editing) editor.fill(spec.specimen)
   $('mixPanel').hidden = !mixing
-  $('population').hidden = $('massGraph').hidden = mixing
-  if (mixing) return update()
+  $('population').hidden = $('massGraph').hidden = mixing || editing
+  if (mixing || editing) return update()
   for (const id of ['x', 'y']) $(id).value = spec[id]
   for (const id of ['weak', 'lock']) $(id).checked = spec[id]
   for (const k in axes) {
@@ -161,14 +191,20 @@ function paintKey(i) {
     b.temp < 260,
     b.temp > 400,
     items[i].p.ice,
+    JSON.stringify(items[i].inventory),
   ].join('|')
 }
 function seed(i) {
   return (+$('seed').value + (spec.lock ? 0 : Math.imul(i, 7919))) >>> 0
 }
 function update() {
+  if (spec.mode === classMode) {
+    items = [specimen(spec.specimen)]
+    return inspect()
+  }
   if (spec.mode === impactMode) {
     items = [merge(spec.mix, seed(0))]
+    items[0].taxonomy = taxonomy(fromItem(items[0], +$('metal').value))
     return inspect()
   }
   items = grid(spec)
@@ -178,6 +214,7 @@ function update() {
   items.forEach(({ body: b, shell: s }, i) => {
     const tile = tiles[i],
       key = paintKey(i)
+    items[i].taxonomy = taxonomy(fromItem(items[i], +$('metal').value))
     tile.b.setAttribute('aria-pressed', i === index)
     tile.code.nodeValue = b.code
     tile.mass.textContent = fmt(b.mass) + ' M⊕'
@@ -186,7 +223,7 @@ function update() {
       ' / ' +
       unit(spec.y, items[i].p[spec.y]) +
       ' · ' +
-      classes[b.family] +
+      items[i].taxonomy.name +
       ' · ' +
       s.name +
       ' · ' +
@@ -212,6 +249,9 @@ function inspect() {
   }
   $('class').textContent = b.code
   $('shell').textContent = s.name
+  if (spec.mode === classMode) return editor.refresh(items[index], seed(index))
+  const t = items[index].taxonomy
+  $('traits').textContent = t.name
   if (items[index].impact) return report(items[index])
   $('location').textContent = unit(spec.x, p[spec.x]) + ' / ' + unit(spec.y, p[spec.y])
   $('family').textContent = classes[b.family]
@@ -260,7 +300,7 @@ function inspect() {
 }
 let trackRows, trackKey
 function track() {
-  if (spec.mode === impactMode) return
+  if (spec.mode === impactMode || spec.mode === classMode) return
   const { p } = items[index]
   const { ctx: g, w, h } = graph('track', 152)
 
@@ -387,14 +427,17 @@ setup(
     const { x, y, age, base, weak, lock, mode } = d.spec
     const field = fieldSettings(d.splats)
     if (d.disk !== undefined) validateDisk(d.disk)
-    if (mode === impactMode) {
+    if (mode === impactMode || mode === classMode) {
       if (!Number.isFinite(d.angle) || d.index !== 0) throw Error()
-      const mix = validateImpact(d.spec.mix)
+      const recipe =
+        mode === classMode
+          ? { specimen: validateWorld(d.spec.specimen) }
+          : { mix: validateImpact(d.spec.mix) }
       section.load(d.cutaway)
       disk.load(d.disk)
       splats.load(field)
       stop()
-      spec = { mode, mix }
+      spec = { mode, ...recipe }
       index = 0
       angle = d.angle
       return
@@ -433,4 +476,4 @@ setup(
   },
   rebuild,
 )
-choose(location.hash === '#impact' ? impactMode : 'Growth paths')
+choose(location.hash === '#classes' ? classMode : location.hash === '#impact' ? impactMode : 'Growth paths')

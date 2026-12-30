@@ -1,0 +1,255 @@
+import { $, fmt, facts, button } from '../../atlas/ui.js'
+import { blank, choices, jupiterMass, silicates, specimen, validateWorld } from './classification.js'
+import { request as draw } from './draw.js'
+
+const examples = {
+  'Iron core': { mass: 0.055, temp: 440, metal: 68, water: 0, pressure: 1e-12, coverage: 0, depth: 0 },
+  'Carbon crust': {
+    mass: 3,
+    temp: 1100,
+    metal: 28,
+    carbon: 42,
+    water: 0,
+    pressure: 6,
+    coverage: 0,
+    depth: 0,
+  },
+  'Methane lakes': {
+    mass: 0.023,
+    temp: 94,
+    metal: 14,
+    water: 45,
+    carbon: 2,
+    pressure: 1.5,
+    coverage: 2,
+    liquid: 'Hydrocarbons',
+    depth: 0.3,
+  },
+  'Rock and sea': {},
+  'Open ocean': { mass: 1.6, water: 2, coverage: 100, depth: 32 },
+  'Ice below': { mass: 3, metal: 15, water: 55, coverage: 100, depth: 220, floor: 'VII', temp: 310 },
+  'Frozen moon': {
+    mass: 0.0000062,
+    metal: 10,
+    water: 60,
+    shape: 'Round',
+    pressure: 0,
+    coverage: 0,
+    depth: 0,
+    temp: 78,
+  },
+  'Steam veil': {
+    mass: 3,
+    metal: 15,
+    water: 55,
+    phase: 'Supercritical',
+    pressure: null,
+    coverage: 0,
+    depth: 0,
+    temp: 750,
+  },
+  'Ice giant': {
+    mass: 17,
+    metal: 10,
+    gas: 14,
+    water: 40,
+    other: 19,
+    phase: 'Supercritical',
+    pressure: null,
+    coverage: 0,
+    depth: 0,
+    temp: 72,
+  },
+  'Gas giant': {
+    mass: 318,
+    metal: 2,
+    gas: 89,
+    water: 6,
+    phase: 'Supercritical',
+    pressure: null,
+    coverage: 0,
+    depth: 0,
+    temp: 190,
+  },
+}
+const ingredients = [
+  ['metal', 'Metals', '#eda74e'],
+  ['carbon', 'Carbon compounds', '#9884ae'],
+  ['water', 'Water', '#349bc5'],
+  ['other', 'Other volatiles', '#59bda2'],
+  ['gas', 'Hydrogen + helium', '#6180de'],
+  ['rock', 'Silicates', '#d67351'],
+]
+
+export function classEditor(change) {
+  const inputs = {}
+  const swatches = []
+  let current,
+    ratio = 1
+  const add = (group, k, label, color) => {
+    const row = document.createElement('label')
+    row.textContent = label
+    const el = document.createElement(k === 'rock' ? 'output' : choices[k] ? 'select' : 'input')
+    if (choices[k]) for (const value of choices[k]) el.add(new Option(value))
+    else if (k !== 'rock') {
+      Object.assign(el, { type: 'number', min: 0, step: 'any' })
+      if (k === 'pressure') el.placeholder = 'Unknown'
+    }
+    el.id = 'planet-' + k
+    if (color) {
+      const dot = document.createElement('i')
+      dot.style.background = color
+      row.prepend(dot)
+      const segment = document.createElement('span')
+      segment.style.background = color
+      $('budget').append(segment)
+      swatches.push([k, segment])
+    }
+    row.append(el)
+    $(group).append(row)
+    inputs[k] = el
+    el.oninput = () => {
+      if (k === 'rock') return
+      const q = {}
+      for (const key of Object.keys(blank)) {
+        const field = inputs[key]
+        q[key] = choices[key]
+          ? field.value
+          : key === 'pressure' && field.value === '' && !field.validity.badInput
+            ? null
+            : field.valueAsNumber
+      }
+      q.mass = q.mass === current.mass / ratio ? current.mass : q.mass * ratio
+      try {
+        current = validateWorld(q)
+      } catch (e) {
+        return error(e.message)
+      }
+      error('')
+      change(current)
+    }
+  }
+  const error = (message) => {
+    $('classError').textContent = message
+    $('save').disabled = $('massUnit').disabled = !!message
+  }
+  add('worldSize', 'mass', 'Mass')
+  add('worldSize', 'temp', 'Temperature · K')
+  add('worldSize', 'shape', 'Shape')
+  for (const args of ingredients) add('worldBudget', ...args)
+  add('worldPhase', 'phase', 'Water phase')
+  add('worldSurface', 'pressure', 'Pressure · bar')
+  add('worldSurface', 'coverage', 'Liquid cover · %')
+  add('worldSurface', 'liquid', 'Surface liquid')
+  add('worldSurface', 'depth', 'Depth · km')
+  add('worldSurface', 'floor', 'Ice at ocean floor')
+  $('massUnit').onchange = () => {
+    ratio = $('massUnit').value === 'Jupiter' ? jupiterMass : 1
+    fill(current)
+  }
+  function fill(q) {
+    current = q
+    for (const k of Object.keys(q)) inputs[k].value = k === 'mass' ? q.mass / ratio : (q[k] ?? '')
+    error('')
+  }
+  const cards = Object.entries(examples).map(([name, props]) => {
+    const item = specimen({ ...blank, ...props })
+    const b = button(name, () => {
+      fill(item.inventory)
+      change(current)
+    })
+    b.title = item.taxonomy.name
+    const canvas = document.createElement('canvas')
+    b.prepend(canvas)
+    $('examples').append(b)
+    return { b, canvas, item }
+  })
+  function refresh({ inventory: q, taxonomy: t }, seed) {
+    for (const card of cards) {
+      if (card.seed !== seed) draw(card.canvas, 128, card.item, seed)
+      card.seed = seed
+      card.b.setAttribute(
+        'aria-pressed',
+        Object.keys(q).every((k) => q[k] === card.item.inventory[k]),
+      )
+    }
+    const rock = silicates(q)
+    inputs.rock.value = fmt(rock) + '%'
+    for (const [key, segment] of swatches) {
+      const value = key === 'rock' ? rock : q[key]
+      segment.style.width = value + '%'
+      segment.title = key + ' · ' + fmt(value) + '%'
+    }
+    inputs.phase.disabled = !q.water
+    inputs.pressure.disabled = t.hidden
+    inputs.coverage.disabled = t.hidden || q.pressure === null || q.pressure < 1e-9
+    inputs.depth.disabled = inputs.liquid.disabled = !t.wet
+    inputs.floor.disabled =
+      !t.wet || q.coverage !== 100 || q.liquid !== 'Water' || !q.water || q.phase !== 'Condensed'
+    inputs.shape.disabled = t.hidden
+    $('surfaceHelp').textContent = t.hidden
+      ? 'A deep envelope hides the surface. Pressure and liquid settings are set aside.'
+      : q.pressure === null
+        ? 'Enter a pressure to describe the surface. A blank pressure keeps it unknown.'
+        : q.pressure < 1e-9
+          ? 'Below one nanobar the airless label overrides liquid settings.'
+          : t.wet && q.liquid === 'Water' && (!q.water || q.phase !== 'Condensed')
+            ? 'Check the water budget. The surface has liquid water but the interior lists no condensed water.'
+            : 'Lakes cover less than 10%. Seas extend from 10% to just below 100%. A global water ocean at least 200 km deep with ice VI or VII at its base earns its own class.'
+    $('designation').textContent = t.name
+    $('location').textContent = 'Editable specimen'
+    const noun =
+      t.composition === 'Volatile envelope'
+        ? 'Neptunian world'
+        : t.composition === 'H/He-rich'
+          ? 'gas giant'
+          : t.composition.toLowerCase() + ' world'
+    $('family').textContent = t.thermal + ' ' + noun
+    $('shell').textContent = (t.mass ? t.mass.name + ' class' : 'Irregular body') + ' · ' + t.surface
+    const range = t.mass
+    facts('facts', {
+      'Bulk class': t.composition,
+      'Mass class': range?.name ?? 'Irregular',
+      Temperature: fmt(q.temp) + ' K',
+      Surface: t.surface,
+      'Total mass': fmt(q.mass) + ' M⊕',
+      'H/He share': fmt(q.gas) + '%',
+    })
+    $('caption').textContent =
+      (range
+        ? 'The ' +
+          range.name +
+          ' mass class starts at ' +
+          range.lower +
+          ' ' +
+          range.unit +
+          (range.upper === null ? '.' : ' and ends below ' + range.upper + ' ' + range.unit + '.')
+        : 'Irregular bodies skip the planetary mass scale.') +
+      (t.overlap.length ? ' Also meets the ' + t.overlap.join(' and ') + ' threshold.' : '')
+    $('history').hidden = true
+    const liquid = {
+      Water: 'water',
+      Hydrocarbons: 'hydrocarbons',
+      Ammonia: 'ammonia',
+      Other: 'another liquid',
+    }[q.liquid]
+    $('geo').textContent = t.wet
+      ? fmt(q.coverage) +
+        '% of the surface is covered by ' +
+        liquid +
+        (t.surface === 'Ice-floored ocean' ? ' above ice ' + q.floor : '') +
+        '. The shoreline follows seeded terrain.'
+      : t.hidden
+        ? 'The portrait shows cloud bands. Surface liquids remain unclassified.'
+        : 'The portrait shows the underlying terrain. The atmosphere and liquid coverage are independent inputs.'
+    $('explain').textContent =
+      'All shares refer to total mass. ' +
+      (range?.family === 'Neptune'
+        ? 'A volatile envelope puts this world on the Neptune mass scale.'
+        : range?.family === 'Jupiter'
+          ? 'More than 25% hydrogen and helium puts this world on the Jupiter scale.'
+          : 'Solid worlds share the Earth mass scale.') +
+      ' The small code above the portrait uses the older growth model.'
+  }
+  return { fill, refresh, clear: () => error('') }
+}

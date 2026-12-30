@@ -4,13 +4,41 @@ const bump = (x, w) => Math.exp(-(x * x) / (w * w))
 export function draw(canvas, size, item, seed, angle = 0, cut = null) {
   renderDisc(canvas, size, worldSampler(item, seed, size, angle, cut))
 }
-export function worldSampler({ body: b, shell, p }, seed, size = 0, angle = 0, cut = null) {
+export function worldSampler(
+  { body: b, shell, p, inventory: q, taxonomy: type },
+  seed,
+  size = 0,
+  angle = 0,
+  cut = null,
+) {
   const n = noiseField(seed),
     rng = random(seed)
   const face = cut && crossSection(cut, n, size)
   const gas = shell.kind === 'gas',
     ice = shell.kind === 'ice',
     loose = shell.kind === 'clump'
+  // Estimate the requested area using equal-area samples on the sphere.
+  // The same waterline is used in every view including the Gaussian field.
+  let line = -Infinity
+  if (q && type.wet) {
+    if (q.coverage === 100) line = Infinity
+    else {
+      const levels = new Float32Array(2048)
+      for (let i = 0; i < levels.length; i++) {
+        const y = 1 - (2 * i + 1) / levels.length
+        const r = Math.sqrt(1 - y * y),
+          t = i * 2.39996323
+        const x = r * Math.cos(t),
+          z = r * Math.sin(t)
+        levels[i] =
+          n(3 * x, 3 * y, 3 * z) +
+          0.48 * n(8 * x, 8 * y, 8 * z) +
+          0.22 * n(24 * x, 24 * y, 24 * z) +
+          0.1 * n(94 * x, 94 * y, 94 * z)
+      }
+      line = levels.sort()[Math.floor((q.coverage * levels.length) / 100)]
+    }
+  }
   const ca = Math.cos(angle),
     sa = Math.sin(angle)
   const sites = Array.from({ length: 32 }, () => {
@@ -112,6 +140,17 @@ export function worldSampler({ body: b, shell, p }, seed, size = 0, angle = 0, c
         } else {
           h += 0.09 * ring - 0.17 * bump(plume, 0.84) + 0.02 * grainy
           rgb = blend(rock, [95, 91, 93], 0.4 - a * 0.5)
+        }
+      }
+      if (q) {
+        if (q.carbon > 25) rgb = blend(rgb, [54, 47, 64], 0.72 + 0.18 * c)
+        if (q.metal > 50) rgb = blend(rgb, [156, 148, 143], 0.7 + 0.18 * a)
+        if (broad < line) {
+          const shallow = clamp(1 - (line - broad) * 4)
+          const sea =
+            q.liquid === 'Hydrocarbons' ? [42, 33, 32] : q.liquid === 'Ammonia' ? [53, 93, 89] : [20, 72, 119]
+          rgb = blend(sea, [74, 179, 174], 0.75 * shallow + 0.12 * (1 + c))
+          h = 0.009 * f
         }
       }
       if (b.family === 'E') rgb = blend(rgb, [223, 195, 155], 0.31 + 0.21 * c)
