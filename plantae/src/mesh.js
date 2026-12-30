@@ -7,6 +7,8 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   Vector3 as V,
@@ -223,4 +225,38 @@ export function dispose(group) {
     mesh.geometry.dispose()
     mesh.material.dispose()
   }
+}
+
+// Expand a group of placements into one draw per plant part. A leafy
+// shoot can already be instanced, so compose both transforms and retain
+// its per-shoot pigment. The returned group owns the prototype's buffers.
+export function instancePlant(prototype, placements) {
+  const group = new Group()
+  const base = new Matrix4(),
+    local = new Matrix4(),
+    world = new Matrix4()
+  const color = new Color()
+  for (const part of prototype.children) {
+    const count = part.isInstancedMesh ? part.count : 1
+    const batch = new InstancedMesh(part.geometry, part.material, count * placements.length)
+    batch.name = part.name
+    batch.userData = { ...part.userData }
+    let i = 0
+    for (const { x, y = 0, z, turn } of placements) {
+      base.makeRotationY(turn).setPosition(x, y, z)
+      for (let j = 0; j < count; j++, i++) {
+        if (part.isInstancedMesh) {
+          part.getMatrixAt(j, local)
+          batch.setMatrixAt(i, world.multiplyMatrices(base, local))
+          if (part.instanceColor) {
+            part.getColorAt(j, color)
+            batch.setColorAt(i, color)
+          }
+        } else batch.setMatrixAt(i, base)
+      }
+    }
+    if (part.isInstancedMesh) part.dispose()
+    group.add(batch)
+  }
+  return group
 }

@@ -1,3 +1,4 @@
+import { showClaims } from './claims.js'
 import { materials } from '../../materials/ui.js'
 import { cover, groundPlan } from './ground.js'
 import { arrangement, collection } from './surfaces.js'
@@ -59,12 +60,21 @@ let state = { ...initial },
   revision = 0,
   timer
 for (const name of geology) $('geology').append(new Option(name, name))
-for (const k of ['geology', 'stones', 'grassDensity'])
+let replant
+for (const k of ['density', 'grassDensity'])
+  $(k).onchange = () => {
+    state[k] = +$(k).value
+    $(k === 'density' ? 'densityValue' : 'grassValue').textContent = state[k] + '%'
+    result.settings[k] = state[k]
+    if ($('pbr').open) replant()
+  }
+for (const k of ['geology', 'stones'])
   $(k).onchange = () => {
     state[k] = k === 'geology' ? $(k).value : +$(k).value
     refresh()
     if ($('pbr').open) openGround()
   }
+$('density').oninput = () => ($('densityValue').textContent = $('density').value + '%')
 $('grassDensity').oninput = () => ($('grassValue').textContent = $('grassDensity').value + '%')
 $('stones').oninput = () => ($('stonesValue').textContent = $('stones').value + ' / 100')
 for (const h of habitats) $('habitat').append(new Option(h, h))
@@ -304,6 +314,9 @@ function refresh(defer = false) {
   result = survey(state)
   const geo = cover(result)
   $('grassControl').hidden = state.habitat !== 'Grassland' || !/grass/i.test(result.environment.habitat)
+  $('densityControl').hidden = !$('grassControl').hidden || result.bare === 1
+  $('density').value = result.settings.density
+  $('densityValue').textContent = result.settings.density + '%'
   $('grassDensity').value = result.settings.grassDensity
   $('grassValue').textContent = result.settings.grassDensity + '%'
   $('geology').value = result.settings.geology
@@ -318,7 +331,7 @@ function refresh(defer = false) {
         ' of the tile. ' +
         (geo.name === 'Nunatak'
           ? 'Rock lichens attach to exposed granite. Set rock cover to zero for bare ice.'
-          : 'Changing these controls reloads the ground mix.')
+          : 'Changing geology or rock cover reloads the ground mix.')
   const e = result.environment
   $('title').textContent = families[e.code[0]] + ' · ' + name(e.code)
   $('left').textContent = state.from
@@ -375,18 +388,29 @@ function refresh(defer = false) {
   if (defer) timer = setTimeout(gallery, 90)
   else gallery()
 }
-if (location.hash === '#shortgrass') {
-  Object.assign(state, { from: 'BSk', to: 'Cfb', position: 0, habitat: 'Grassland' })
+const example = new Map([
+  ['#woodland', ['Cfb', 'Woodland']],
+  ['#shrubland', ['Cfb', 'Shrubland']],
+  ['#meadow', ['Cfb', 'Wet meadow']],
+  ['#desert', ['BWh', 'Reference']],
+  ['#shortgrass', ['BSk', 'Grassland']],
+]).get(location.hash)
+if (example) {
+  const [from, habitat] = example
+  Object.assign(state, { from, to: 'Cfb', position: 0, habitat, spread: from === 'BSk' ? 55 : 0 })
   refresh()
 } else if (location.hash === '#prairie') $('presets').firstElementChild.click()
 else refresh()
 
 const showTextures = materials()
 function openGround() {
-  showTextures(
+  replant = showTextures(
     collection(result),
     state.seed,
-    (Group, bed) => arrangement(result, Group, bed),
+    (Group, bed) => {
+      showClaims($('claims'), bed.layout, result)
+      return arrangement(result, Group, bed)
+    },
     $('geologyControls'),
     (bed, seed) => groundPlan(result, bed, seed),
   )
@@ -419,6 +443,6 @@ $('nunatak').onclick = () => {
   openGround()
 }
 if (location.hash === '#nunatak') $('nunatak').click()
-if (location.hash === '#shortgrass') openGround()
+if (example) openGround()
 if (location.hash === '#beach') $('beach').click()
 if (location.hash === '#textures') $('textures').click()

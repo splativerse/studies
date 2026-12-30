@@ -65,6 +65,12 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 #geologyNote{display:block;color:var(--muted);font-size:12px;margin:4px 0}
 #geologyControls output{float:right}
 #geologyControls input{width:100%}
+#groundSlot #claims{display:none}
+#claims{margin:8px 0}
+#claims summary{cursor:pointer;font-size:13px}
+#claimMap{display:block;width:100%;aspect-ratio:1;background:var(--tint);border-radius:5px;margin:8px 0}
+#claims .legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin-bottom:6px}
+#claims .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 </style>
 </head>
 <body>
@@ -116,6 +122,14 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 <label>Geological setting<select id="geology"></select></label>
 <label>Rock cover <output id="stonesValue"></output><input type="range" id="stones"></label>
 <div id="grassControl" hidden><label>Grass density <output id="grassValue"></output><input id="grassDensity" type="range" min="0" max="150" value="100"></label></div>
+<div id="densityControl"><label>Stand density <output id="densityValue"></output><input id="density" type="range" min="0" max="150" value="100"></label></div>
+<details id="claims" hidden>
+<summary>Space claims</summary>
+<small class="extent"></small>
+<svg id="claimMap" viewBox="0 0 240 240" role="img" aria-label="Top-down map of plant footprints and rocks"></svg>
+<div class="legend"></div>
+<small>Solid centers mark protected bases. Rings show spacing between plants of similar height. Dashed circles mark shade where only shade-tolerant shorter plants can grow.</small>
+</details>
 <small id="geologyNote"></small></div></div>
 <div class="row"><button id="textures">Compose PBR textures</button><button id="beach">Black sand palms ↗</button><button id="nunatak">Nunatak lichens ↗</button></div>
 <div id="draws" aria-label="32 sampled plots"></div>
@@ -134,6 +148,7 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 <p>The <a href="https://bg.copernicus.org/articles/20/451/2023/">Köppen–Geiger rules</a> group climates by monthly temperature and rainfall. We interpolate synthetic northern-hemisphere normals between endpoints. The name is the class of the mean profile. Each colored band shows the fraction of local profiles in a class. Width along the chart measures progress between endpoints.</p>
 <p>At full variation, a seeded shift has a standard deviation of 4 °C in annual temperature and 2 °C in seasonal contrast. Rainfall varies by a lognormal factor with log standard deviation 0.55. At zero variation all sites match the mean. Intermediate classes can emerge anywhere along the gradient.</p>
 <p>The growth forms draw on <a href="https://science.nasa.gov/kids/earth/mission-biomes/">NASA Mission Biomes</a>. Class mixtures supply weighted pools of forms. The 32 plot marks are draws from that pool. An empty mark represents ice. These weights are illustrative, with no claim about species occurrence or observed abundance.</p>
+<p>Stand density adds neighbors from established forms. Zero leaves only the original placements. Open Space claims in the 3D preview to inspect the plot from above. Each plant reserves its base and competes with plants of similar height. Taller neighbors limit light near the center of their crowns. The survey frequencies stay fixed as density changes.</p>
 <p>Geological setting adds a possible parent material to the climate survey. Rock cover changes the area available to soil patches. The preview places rooted plants on loose material and avoids solid crust and ice. Rock lichens favor mineral patches. Each field edit rebuilds the ground. Black sand palms assumes fresh water behind the beach and leaves an open strip of sand.</p>
 <p>A <a href="https://www.antarctica.gov.au/about-antarctica/plants/">nunatak</a> rises through permanent ice. In EF, Site estimate and Frost scree expose up to 20% of the local sample as rock. Only lichens can occupy these patches. The rock fraction describes a close view of an outcrop and varies with Rock cover. The ice itself stays bare.</p>
 <p>Latitude, soil, elevation, moisture and surface sunlight are scenario assumptions. Pressure uses a <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/earth-atmosphere-equation-metric/">standard atmosphere</a>. The thermal estimate averages monthly emission at emissivity 0.97. See the <a href="https://github.com/splativerse/studies/blob/main/botanist/STUDY.md">model notes</a> for units and limits.</p>

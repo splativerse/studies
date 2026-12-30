@@ -249,6 +249,14 @@ export function materials(workerURL = '../materials/worker.js') {
     for (const el of dialog.querySelectorAll('input,select,button')) el.disabled = value
     $('close').disabled = false
   }
+  function replan() {
+    if (!plan || !active.geology) return
+    const key = JSON.stringify([seed, active.patches, active.mix.map((c) => c.weight)])
+    if (key === layoutKey) return
+    active.layout = plan(active, seed)
+    layoutKey = key
+    if (started) world.set((Group) => create(Group, active))
+  }
   function update(delay = 0) {
     stop()
     const rev = ++revision
@@ -268,14 +276,7 @@ export function materials(workerURL = '../materials/worker.js') {
         preview = result
         for (const b of buttons)
           b.firstChild.getContext('2d').drawImage(bitmap(result[b.dataset.map], 512), 0, 0, 90, 90)
-        if (plan && active.geology) {
-          const key = JSON.stringify([seed, active.patches, active.mix.map((c) => c.weight)])
-          if (key !== layoutKey) {
-            active.layout = plan(active, seed)
-            layoutKey = key
-            if (started) world.set((Group) => create(Group, active))
-          }
-        }
+        replan()
         if (arranged) world.paint(preview, active, controls.relief, seed, useWorld)
         else paint()
         $('status').textContent = world ? '512 px preview' : 'WebGL 2 is required for lighting and 3D.'
@@ -504,5 +505,12 @@ export function materials(workerURL = '../materials/worker.js') {
     )
       viewMode(true)
     update()
+    // Placement controls can change the scene without discarding an
+    // edited material, its seed or the current wavelet settings.
+    return () => {
+      layoutKey = null
+      replan()
+      if (preview && arranged) world.paint(preview, active, controls.relief, seed, useWorld)
+    }
   }
 }

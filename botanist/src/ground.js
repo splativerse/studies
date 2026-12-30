@@ -1,5 +1,4 @@
-import { grassPatch, prairieGrass } from '../../plantae/src/prairie.js'
-import { express } from '../../plantae/src/model.js'
+import { compatible, footprint, populate, suitable } from './space.js'
 import { defaults, stream, clamp } from '../../lithos/src/model.js'
 import { fieldPreset } from '../../lithos/src/fields.js'
 import { rockSurfaces, sedimentLayers, volcanicGround } from '../../lithos/src/surfaces.js'
@@ -177,20 +176,18 @@ export function groundPlan(result, bed, seed) {
     const nunatak = result.plots[available[i]].environment.habitat === 'Nunatak'
     const lichen = p.extension === 'Rock outcrop'
     const pick = stream(plant.seed ^ 0x473d)
-    const r = lichen
-      ? p.stature
-      : Math.min(0.18 * step, Math.max(0.025, p.stature * (p.support >= 55 ? 0.039 : 0.08)))
+    const space = footprint(plant, step)
+    const { r } = space
     const cx = ((i % n) - (n - 1) / 2) * step
     const cz = (Math.floor(i / n) - (n - 1) / 2) * step * (coast ? 0.62 : 1) - (coast ? 0.16 * side : 0)
     let best
     for (let j = 0; j < (nunatak ? 256 : 48); j++) {
       const x = nunatak ? (pick() - 0.5) * (side - 2 * r) : cx + (pick() - 0.5) * step * 0.96,
         z = nunatak ? (pick() - 0.5) * (side - 2 * r) : cz + (pick() - 0.5) * step * (coast ? 0.59 : 0.96)
-      if (!clear(x, z, r)) continue
+      const spot = { ...space, x, z }
+      if (!occupied.every((o) => compatible(spot, o))) continue
       const patch = at(x, z)
-      if (patch.ice || (nunatak && !patch.outcrop)) continue
-      const rock = patch.kind === 'stone' || patch.kind === 'gravel'
-      if (rock && !lichen) continue
+      if (!suitable(patch, plant, nunatak)) continue
       const moist = patch.label === 'Humus' || patch.label.startsWith('Clay')
       // Ferns and sedges favor moist patches. Lichens bring their own
       // support mesh, preferentially on the exposed mineral surface.
@@ -199,7 +196,7 @@ export function groundPlan(result, bed, seed) {
         (lichen && patch.mineral ? 3 : 0) +
         (['fern', 'sedge'].includes(id) && moist ? 2 : 0) +
         (p.support > 55 && !patch.mineral ? 1 : 0)
-      if (!best || score > best.score) best = { score, x, z, r, patch: patch.label }
+      if (!best || score > best.score) best = { score, ...spot, patch: patch.label }
     }
     if (!best) continue
     const { score, ...pos } = best
@@ -211,16 +208,6 @@ export function groundPlan(result, bed, seed) {
   }
   if (polar) placeStones()
   const layout = { side, rocks, roots, sampling: 'world', seed }
-  if (n === 5 && /grass/i.test(result.environment.habitat)) {
-    const sources = roots.flatMap(({ plot, x, z }, index) => {
-      const p = result.plots[plot].plant.parameters
-      const env = express(p)
-      return prairieGrass(p, env) ? [{ index, x, z, reach: env.reach, water: env.water }] : []
-    })
-    layout.grass = grassPatch(seed, side, sources, result.settings.grassDensity, (x, z) => {
-      const patch = at(x, z)
-      return !patch.ice && patch.kind !== 'stone' && patch.kind !== 'gravel' && clear(x, z, 0)
-    })
-  }
+  populate(layout, result, at, n === 5 && /grass/i.test(result.environment.habitat))
   return layout
 }

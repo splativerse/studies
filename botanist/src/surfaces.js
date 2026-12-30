@@ -3,7 +3,7 @@ import { ground, plantSurfaces } from '../../plantae/src/surfaces.js'
 import { cover, mineralLayers, groundPlan } from './ground.js'
 import { specimen } from '../../lithos/src/rock.js'
 import { grow } from '../../plantae/src/grow.js'
-import { meshPlant } from '../../plantae/src/mesh.js'
+import { instancePlant, meshPlant } from '../../plantae/src/mesh.js'
 import { compose } from '../../materials/ground.js'
 
 // Every local climate contributes substrate. Even a rare growth form
@@ -108,17 +108,24 @@ export function arrangement(result, Group, bed = collection(result)[0]) {
     object.add(rock)
   }
   const plants = []
-  for (const { plot, x, y = 0, z, turn } of roots) {
+  const placements = roots.map((r) => [r])
+  for (const spot of bed.layout.recruits ?? []) placements[spot.source].push(spot)
+  for (const batch of placements) {
+    const { plot, x, y = 0, z, turn } = batch[0]
     const p = result.plots[plot].plant
     const plant = grow(p.seed, p.parameters)
     plants.push(plant)
     const mesh = meshPlant(plant, true)
+    if (batch.length > 1) {
+      object.add(instancePlant(mesh, batch))
+      continue
+    }
     mesh.position.set(x, y, z)
     mesh.rotation.y = turn
     object.add(mesh)
   }
+  object.userData.groundSide = side
   if (bed.layout.grass) {
-    object.userData.groundSide = side
     addGrass(object, plants, bed.layout.grass)
   }
   return { object, owned: true }

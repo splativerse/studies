@@ -227,6 +227,9 @@ export function settings(input) {
   }
   out.geology = input.geology ?? 'Site estimate'
   out.stones = input.stones ?? 50
+  out.density = input.density ?? 100
+  if (!Number.isInteger(out.density) || out.density < 0 || out.density > 150)
+    throw Error('Invalid stand density')
   out.grassDensity = input.grassDensity ?? 100
   if (!Number.isInteger(out.grassDensity) || out.grassDensity < 0 || out.grassDensity > 150)
     throw Error('Invalid grass density')
@@ -368,12 +371,15 @@ export function transect(input) {
   const draws = anomalies(s.seed, s.spread)
   return Array.from({ length: 51 }, (_, i) => distribution(between(s.from, s.to, i / 50), draws))
 }
+export function toleratesShade(id) {
+  return ['fern', 'mat', 'vine', 'understory'].includes(id)
+}
 function lineage(s, id, env, offset = 0) {
   const [name, preset, traits] = forms[id]
   const params = { ...defaults, ...(studies[preset]?.[0] || {}), ...traits }
   const seed = (s.seed + offset + Math.imul(Object.keys(forms).indexOf(id) + 1, 7919)) >>> 0
   const rand = randomStream(seed)
-  const shade = ['fern', 'mat', 'vine', 'understory'].includes(id)
+  const shade = toleratesShade(id)
   const parameters = {
     ...params,
     age: s.age,

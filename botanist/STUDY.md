@@ -51,6 +51,18 @@ The survey JSON reports climate weights, community shares in `habitats`, substra
 
 Climate defines a pool of candidates. A separate site model proposes ground cover. In **Site estimate**, a wet meadow favors stream gravel, cold exposed rock favors scree and dry areas favor desert pavement. Forests and grasslands get different amounts of loose gravel. Climate alone cannot identify bedrock. Choose a setting explicitly to try a lava flow in any climate.
 
+### How much space can neighbors share?
+
+Open **Space claims** in a [woodland](https://splativerse.github.io/studies/botanist/dist/botanist.html#woodland). Set **Stand density** to zero to see the original plants, then raise it to add neighbors in a repeatable order. The [placement model](src/space.js) uses the crown of each generated plant at its selected age, gravity and local climate. Plant spacing is measured in metres.
+
+- A solid center marks the base. Each new plant must clear every base and stone, including those of earlier neighbors.
+- A ring marks the spacing radius. When the shorter plant reaches at least 45% of its neighbor’s height, both plants need room for their rings. Grass can interleave its blades. Woody plants claim a larger fraction of their crowns. Low water availability increases spacing and reduces establishment attempts.
+- Below that height ratio, ferns and other shade-tolerant forms can grow beneath a taller neighbor. Sun-demanding plants keep their bases outside the inner 52% of its crown radius. The map draws dashed shade boundaries where the stand has a shorter layer, omitting circles under three display units in radius. Colors group plants by height up to 0.6 m, above 0.6 through 3 m, and above 3 m.
+
+The sampler tries nearby sites and scattered ones across the plot. Only forms already established in the plot can supply new neighbors. Bark colonies and twining vines need a host, so the sampler skips additional copies. The preview shares geometry within each group and rotates each copy. Up to 600 added plants can appear outside the prairie, with a lower limit for complex forms to keep the preview responsive. At 100% the model takes two thirds of that stand’s accepted sequence. At 150% it uses the whole sequence. The prairie uses its own **Grass density** candidate stream with the same spacing checks.
+
+In the saved layout, `roots` gives the original plants. Each entry stores its survey `plot`, protected radius `r`, spacing radius `claim`, crown `radius`, `height`, and shade tolerance `shade`. Each extra in `recruits` or `grass` references a zero-based `source` in `roots` and supplies its own coordinates and rotation in radians. The thresholds and geometry budget are illustrative. Plant counts describe the rendered stand. They do not estimate population density, growth over time, root systems or light transport.
+
 ### Lichens on permanent ice
 
 The [nunatak example](https://splativerse.github.io/studies/botanist/dist/botanist.html#nunatak) shows a metre-scale patch of a rocky ridge emerging through ice. [Antarctic surveys](https://www.nature.com/articles/s41561-024-01492-4) record lichens on isolated outcrops. Some [Antarctic lichens](https://www.antarctica.gov.au/about-antarctica/plants/lichens/) can take up water vapour from snow and ice. The model keeps EF air temperatures and gives exposed rock a low, illustrative wetness of 8 with no soil reservoir. It does not predict growth rates or simulate snow cover.

@@ -1,5 +1,7 @@
 # Botanist
 
+Open a [woodland](https://splativerse.github.io/studies/botanist/dist/botanist.html#woodland), [wet meadow](https://splativerse.github.io/studies/botanist/dist/botanist.html#meadow), [shrubland](https://splativerse.github.io/studies/botanist/dist/botanist.html#shrubland) or [desert](https://splativerse.github.io/studies/botanist/dist/botanist.html#desert). Expand **Space claims** in the 3D preview and move **Stand density** from zero to 150%. Watch where neighbors establish as the original plants and rocks hold their places. The slider preserves your tile seed and material mix. Hover over a circle to identify the plant.
+
 [Visit a black sand palm grove](https://splativerse.github.io/studies/botanist/dist/botanist.html#beach). Try changing **Geological setting** to clinker or ropy lava. **Site estimate** suggests a substrate from the climate and community. **Soil only** removes Lithos material and stones. The same controls appear beside the 3D preview. Changes regenerate the bed and survey. Export a custom material mix before switching sites.
 
 [Inspect nunatak lichens](https://splativerse.github.io/studies/botanist/dist/botanist.html#nunatak). Slide **Rock cover** to zero to compare with continuous ice at the same temperature. The EF reference profile lists rock lichen under `conditionalForms`.
