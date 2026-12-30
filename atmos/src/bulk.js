@@ -1,3 +1,4 @@
+import { launchLayer } from './source.js'
 import { atmosphere, medium, heating, K } from './parcel.js'
 import { planetFor, proportions, validatePlanet } from './gases.js'
 
@@ -22,6 +23,7 @@ export function bulk(p, layers = null) {
     weighted += (air - next) * env.temp(h)
     air = next
   }
+  const source = launchLayer(p, density)
   const radius = planet.radiusKm * 1000
   const column = pressure / p.gravity
   const absorbed = (planet.irradiance * (1 - planet.bond / 100)) / 4
@@ -46,6 +48,7 @@ export function bulk(p, layers = null) {
     sampleFraction: 1 - air / pressure,
     absorbed,
     equilibrium: (absorbed / 5.670374419e-8) ** 0.25,
-    launchHeating: (heating(p).total * 900) / (250 * density * gas.cp),
+    source,
+    launchHeating: (heating(p).total * 900) / (source.massKgM2 * gas.cp),
   }
 }

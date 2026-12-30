@@ -1,3 +1,4 @@
+import { pressureFed } from './source.js'
 import { precipitationPanel, fallout } from './fallout.js'
 import { reference, fieldFor } from './cell.js'
 import { bulk } from './bulk.js'
@@ -25,10 +26,13 @@ export function groupZip(scene, view) {
       step: v.step,
       heading: v.heading,
       anvil: v.anvil,
+      source: v.state.source,
+      foot: v.foot ?? null,
       layout:
         'Reference extinction in inverse metres, x + n*(y + n*z), centers at origin + step*(index+.5), metres Y up.',
       profile: view.profile ?? 'reference',
       hardness: view.hardness,
+      subdivision: field.subdivision,
       bodies: field.fitted ?? v.bodies,
       bands: field.bands,
       gain: field.gain,
@@ -131,6 +135,7 @@ export function groups(get, save, redraw) {
         }
         input.oninput()
         input.onchange = redraw
+        label.id = 'layer-' + k
         label.append(name, output, input)
         group.append(label)
       }
@@ -141,6 +146,7 @@ export function groups(get, save, redraw) {
     v.site = type === 0 ? 0 : null
     v.profile = 'reference'
     $('bodyProfile').value = 'reference'
+    $('subdivision').hidden = true
     $('quality').hidden = true
     $('hardLabel').hidden = true
     Object.assign(v, { x: 0, z: 0, cx: 0, cz: 0, span: systems[type][1] })
@@ -152,6 +158,11 @@ export function groups(get, save, redraw) {
     fit()
     init()
     redraw()
+  }
+  v.subdivision = 0.5
+  $('subdivision').onchange = (e) => {
+    v.subdivision = +e.target.value
+    paint()
   }
   v.quality = 0
   $('quality').onchange = (e) => {
@@ -172,6 +183,7 @@ export function groups(get, save, redraw) {
   }
   $('bodyProfile').onchange = (e) => {
     v.profile = e.target.value
+    $('subdivision').hidden = v.profile !== 'bezier'
     $('quality').hidden = v.profile === 'reference'
     $('hardLabel').hidden = v.profile !== 'compact'
     paint()
@@ -312,6 +324,9 @@ export function groups(get, save, redraw) {
         const displayed = fieldFor(volume, v)
         $('fitNote').textContent =
           displayed === volume ? '160³ reference' : displayed.fitted.length + ' weighted bodies'
+        if (volume.foot)
+          $('fitNote').textContent +=
+            ' · Base ' + num(volume.foot.baseM / 1000, 2) + ' km · ' + num(volume.foot.baseHpa, 0) + ' hPa'
         if (volume.anvil)
           $('fitNote').textContent +=
             ' · Anvil ' +
@@ -346,10 +361,17 @@ export function groups(get, save, redraw) {
         ['Vertical gradient', below ? '—' : num(a.vertical, 2) + ' hPa/km'],
         ['Horizontal gradient', below ? '—' : num(Math.hypot(dx, dz) * 100, 2) + ' hPa/100 km'],
         ['Air temperature · density', below ? '—' : num(a.kelvin) + ' K · ' + num(a.rho, 2) + ' kg/m³'],
-        ['Surface · terrain lift', num(ground.ground, 2) + ' · ' + num(ground.orographic, 2) + ' km'],
+        pressureFed(r.params)
+          ? ['Launch level', num(ground.pressure) + ' hPa']
+          : ['Surface · terrain lift', num(ground.ground, 2) + ' · ' + num(ground.orographic, 2) + ' km'],
         ['Stellar + other heat', num(power.stellar) + ' + ' + r.params.heat + ' W/m²'],
       ])
       show('exchange', [
+        ['Source mass', num(site.source.massKgM2) + ' kg/m²'],
+        [
+          'Source Δp · gradient',
+          num(site.source.spanHpa) + ' hPa · ' + num(site.source.gradientHpaKm) + ' hPa/km',
+        ],
         ['Local lift', num(site.lift, 2) + ' km'],
         [
           'Cloud base → top',
@@ -364,6 +386,9 @@ export function groups(get, save, redraw) {
         ['Neighbor links in group', scene.evolution.edges.toLocaleString()],
       ])
       $('systemNotice').textContent =
+        (pressureFed(r.params)
+          ? 'Height above the launch pressure. Fallout can continue below this layer. '
+          : '') +
         'Prescribed layout · ' +
         (r.params.liquid === 'methane' ? 'liquid methane' : 'liquid water') +
         ' only. Background pressure uses hydrostatic balance. Cuts show extinction on a vertically exaggerated section.'
@@ -375,7 +400,12 @@ export function groups(get, save, redraw) {
   return {
     render() {
       $('minutes').oninput()
-      scene = generate(recipe())
+      const r = recipe()
+      const detached = pressureFed(r.params)
+      $('layer-relief').hidden = detached
+      $('systemFields').querySelector('summary').textContent = detached ? 'Wind' : 'Wind & terrain'
+      $('layer-trop').firstChild.textContent = detached ? 'Stable lid' : 'Tropopause'
+      scene = generate(r)
       paint()
     },
     recipe,

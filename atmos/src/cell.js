@@ -1,3 +1,4 @@
+import { feedingRegion } from './foot.js'
 import { outflow, crown } from './anvil.js'
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js'
 import { column } from './parcel.js'
@@ -124,6 +125,7 @@ export function cellVolume(scene, site, n = 160) {
       slope: drift / depth,
     })
   }
+  const foot = feedingRegion(v, radius, depth, base, a.x * 1000, a.z * 1000, dx, dz)
   const shape = new Float32Array(n * n)
   for (let y = 0; y < n; y++) {
     const h = ((y + 0.5) * 1.1) / n - 0.05
@@ -131,6 +133,10 @@ export function cellVolume(scene, site, n = 160) {
     const q = (state.base + h * depth) / state.dz,
       i = Math.floor(q)
     const water = state.profile[i].water + (state.profile[i + 1].water - state.profile[i].water) * (q - i)
+    const pressure = state.profile[i].p + (state.profile[i + 1].p - state.profile[i].p) * (q - i)
+    const rise = (state.baseP - pressure) / foot.spanPa
+    const dry = 1 - foot.humidity(state.base + h * depth)
+    const edgeLoss = dry * (0.18 + 0.42 * turbulence)
     const factor = densityScale * water * clamp(h * 22) * clamp((1 - h) * 22)
     shape.fill(-1)
     for (const b of bubbles) {
@@ -157,15 +163,35 @@ export function cellVolume(scene, site, n = 160) {
     const t = (depth * h) / radius - clock * 0.8
     for (let z = 0; z < n; z++)
       for (let x = 0; x < n; x++) {
-        const s = shape[x + z * n]
-        if (s < -0.85) continue
+        let s = shape[x + z * n]
+        if (s < -0.85 && rise > 1.5) continue
         const u = ((x + 0.5 - n / 2) * step[0]) / radius,
           w = ((z + 0.5 - n / 2) * step[2]) / radius
+        // Pressure distance above saturation ties the skirt to the
+        // sounding. Lift its perimeter where dilution delays condensation.
+        let radial = 0
+        if (rise <= 1.5) {
+          const rx = (u * radius - dx * (h - 0.5)) / foot.width
+          const rz = (w * radius - dz * (h - 0.5)) / foot.width
+          radial = rx * rx + rz * rz
+          if (radial > 2.6 && s < -0.85) continue
+        }
         const low = N(3 * u, 3 * t, 3 * w)
         const mid = N(9 * u, 9 * t, 9 * w)
         const high = N(21 * u, 21 * t, 21 * w) + 0.46 * N(42 * u, 42 * t, 42 * w)
-        const rim = clamp(1.55 * (s + (0.22 + turbulence) * (0.51 * low + 0.34 * mid + 0.18 * high) - 0.08))
-        sigma[x + n * (y + n * z)] = factor * rim * rim * clamp(0.58 + 0.22 * low + 0.24 * mid + 0.14 * high)
+        let onset = 1
+        if (rise <= 1.5) {
+          const curl = turbulence * (0.34 * low + 0.19 * mid)
+          const arch = foot.detached ? 0.32 + 0.5 * dry : 0.02 + 0.15 * dry
+          const delay = arch * clamp(radial, 0, 1.4) * (1 - curl) + (foot.detached ? 0.12 : 0.02) * (1 - low)
+          onset = clamp((rise - delay) * (foot.detached ? 3.2 : 9) + Math.max(0, rise - 1) * 2)
+          const dome = 1.16 - radial - (rise - (foot.detached ? 0.52 : 0.2)) ** 2 * 1.6 + curl
+          s = Math.max(s, dome)
+        }
+        const billow = (0.22 + turbulence) * (0.51 * low + 0.34 * mid + 0.18 * high)
+        const rim = clamp(1.55 * (s + billow - 0.08 - edgeLoss * clamp(1 - s) * (1 + 0.6 * high)))
+        sigma[x + n * (y + n * z)] =
+          factor * onset * rim * rim * clamp(0.58 + 0.22 * low + 0.24 * mid + 0.14 * high)
       }
   }
   if (anvil) crown(v, a.x * 1000 + dx, base + depth, a.z * 1000 + dz, radius, depth, N)
@@ -179,8 +205,13 @@ export function reference(scene, site) {
 export function fieldFor(v, view) {
   let field = v
   if (view.profile && view.profile !== 'reference') {
-    if (v.proxy?.profile !== view.profile || v.proxy?.hardness !== view.hardness)
-      v.proxy = projectBodies(v, view.profile, view.hardness)
+    const subdivision = view.profile === 'bezier' ? (view.subdivision ?? 0.5) : 0
+    if (
+      v.proxy?.subdivision !== subdivision ||
+      v.proxy?.profile !== view.profile ||
+      v.proxy?.hardness !== view.hardness
+    )
+      v.proxy = projectBodies(v, view.profile, view.hardness, 4, subdivision)
     field = v.proxy
     if (view.quality > 0) {
       if (field.refined?.quality !== view.quality) field.refined = refine(v, field, view.quality)

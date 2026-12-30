@@ -1,3 +1,4 @@
+import { pressureFed } from './source.js'
 import { medium, atmosphere } from './parcel.js'
 const clamp = (x) => Math.max(0, Math.min(1, x))
 // A one-event column budget. Use only the uncompressed field. Coordinates
@@ -97,8 +98,7 @@ function descend(v, diameter, snow) {
 export function fallout(v, diameterMm = 1.5, threshold = 1) {
   if (!Number.isFinite(threshold) || threshold < 0 || threshold > 2)
     throw Error('Invalid collection threshold')
-  if (!Number.isFinite(diameterMm) || diameterMm < 0.2 || diameterMm > 4)
-    throw Error('Invalid drop diameter')
+  if (!Number.isFinite(diameterMm) || diameterMm < 0.2 || diameterMm > 4) throw Error('Invalid drop diameter')
   const { liquid, solid, initial } = sources(v, threshold),
     p = v.local ?? v.params
   const n = v.n,
@@ -137,6 +137,7 @@ export function fallout(v, diameterMm = 1.5, threshold = 1) {
   }
   const delivered = liquidKgM2 + solidKgM2
   const vapor = Math.max(0, formed - delivered - suspended)
+  const deck = pressureFed(p)
   const event = {
     tool: 'Atmos precipitation',
     version: 1,
@@ -151,7 +152,9 @@ export function fallout(v, diameterMm = 1.5, threshold = 1) {
     diameterMm,
     liquidKgM2,
     solidKgM2,
-    impactJm2,
+    boundary: deck ? 'pressure' : 'surface',
+    impactJm2: deck ? null : impactJm2,
+    crossingKineticJm2: deck ? impactJm2 : undefined,
     meanFlightS: delivered ? seconds / delivered : null,
     driftM: delivered ? travel / delivered : null,
     bearing: p.bearing,
@@ -160,7 +163,9 @@ export function fallout(v, diameterMm = 1.5, threshold = 1) {
     remaining: initial - formed,
     vapor,
     suspended,
-    note: 'Single 900 s generation event. Eventual delivery per square metre averaged over the whole modeled footprint. Mass units kg/m². Drift reported separately.',
+    note: deck
+      ? 'Mass per square metre crossing the launch pressure in a 900 s generation event. Further descent is outside the sounding.'
+      : 'Single 900 s generation event. Eventual delivery per square metre averaged over the whole modeled footprint. Mass units kg/m². Drift reported separately.',
   }
   return { event, ground, paths }
 }
@@ -204,12 +209,7 @@ export function precipitationPanel(node, v, save) {
     for (let i = 0; i < ground.length; i++) {
       if (!ground[i]) continue
       ctx.fillStyle = 'rgba(92,225,241,' + Math.sqrt(ground[i] / peak) + ')'
-      ctx.fillRect(
-        ((i % n) * 158) / n,
-        (Math.floor(i / n) * 158) / n,
-        Math.ceil(158 / n),
-        Math.ceil(158 / n),
-      )
+      ctx.fillRect(((i % n) * 158) / n, (Math.floor(i / n) * 158) / n, Math.ceil(158 / n), Math.ceil(158 / n))
     }
     ctx.strokeStyle = '#668496'
     ctx.strokeRect(181, 10, 282, 120)
@@ -223,7 +223,8 @@ export function precipitationPanel(node, v, save) {
     }
     ctx.fillStyle = '#fff'
     ctx.font = '16px sans-serif'
-    ctx.fillText('Landing mass', 18, 150)
+    const deck = e.boundary === 'pressure'
+    ctx.fillText(deck ? 'Mass crossing' : 'Landing mass', 18, 150)
     ctx.fillText('0%      Remaining      100%', 190, 150)
     const num = (x) => String(+x.toPrecision(3))
     read.replaceChildren()
@@ -231,8 +232,8 @@ export function precipitationPanel(node, v, save) {
       ['Formed', e.formed],
       ['Evaporated', e.vapor],
       ['Suspended', e.suspended],
-      ['Liquid at surface', e.liquidKgM2],
-      ['Solid at surface', e.solidKgM2],
+      [deck ? 'Liquid through layer' : 'Liquid at surface', e.liquidKgM2],
+      [deck ? 'Solid through layer' : 'Solid at surface', e.solidKgM2],
     ]) {
       const row = document.createElement('div'),
         out = document.createElement('span')
@@ -244,13 +245,16 @@ export function precipitationPanel(node, v, save) {
     info.textContent = !e.formed
       ? 'No precipitation formed.'
       : e.meanFlightS === null
-        ? 'No surface delivery.'
+        ? deck
+          ? 'No crossing of the launch level.'
+          : 'No surface delivery.'
         : num(e.meanFlightS) +
           ' s mean fall · ' +
           num(e.driftM) +
           ' m drift · ' +
-          num(e.impactJm2) +
-          ' J/m² impact. Map before drift. Profiles descend from cloud base.'
+          num(e.crossingKineticJm2 ?? e.impactJm2) +
+          (deck ? ' J/m² crossing the launch level.' : ' J/m² impact.') +
+          ' Map before drift. Profiles descend from cloud base.'
     button.onclick = () => save('precipitation-' + v.seed + '.json', JSON.stringify(e, null, 2))
   }
   cut.onchange = input.oninput = draw

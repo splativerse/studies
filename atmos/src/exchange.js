@@ -87,11 +87,7 @@ export function evolve(r, points) {
     if (t && r.coupled) mix(sites, edges)
     for (const a of sites) {
       const T = a.temperature + offset + a.lower
-      const rh = clamp(
-        (a.pressure * 100 * a.vapor) / ((gas.epsilon + a.vapor) * gas.saturation(T)),
-        0.001,
-        1,
-      )
+      const rh = clamp((a.pressure * 100 * a.vapor) / ((gas.epsilon + a.vapor) * gas.saturation(T)), 0.001, 1)
       const gust = clamp(a.gust * 0.9, 0, 1.5)
       const local = {
         ...p,
@@ -109,6 +105,8 @@ export function evolve(r, points) {
         s.tau = 0
       }
       a.gust = 0
+      a.source = s.source
+      a.baseHpa = s.depth ? s.baseP / 100 : null
       a.top = s.top / 1000
       a.base = (s.base ?? 0) / 1000
       a.depth = s.depth / 1000

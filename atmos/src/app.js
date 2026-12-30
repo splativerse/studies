@@ -1,3 +1,4 @@
+import { pressureFed } from './source.js'
 import { titan } from './model.js'
 import { precipitationPanel } from './fallout.js'
 import { banding } from './banding.js'
@@ -85,6 +86,11 @@ function preset(name, seed = 1729) {
 function controls() {
   const { axes, base, n } = state
   fields = controlsFor(base)
+  $('sourceLayer').value = pressureFed(base) ? 'pressure' : 'surface'
+  $('feedLabel').hidden = !pressureFed(base)
+  $('feedPercent').value = base.feedPercent ?? 2
+  $('feedOut').value = $('feedPercent').value + '%'
+
   $('medium').value = base.blend ? 'blend' : (base.carrier ?? base.liquid)
   $('makeMix').textContent = base.blend
     ? 'Edit ' +
@@ -162,6 +168,15 @@ options(
 )
 $('study').lastChild.disabled = true
 $('study').onchange = (e) => preset(e.target.value, state.seed)
+$('sourceLayer').onchange = (e) => {
+  state.base.source = e.target.value
+  controls()
+}
+$('feedPercent').oninput = (e) => {
+  state.base.feedPercent = +e.target.value
+  $('feedOut').value = e.target.value + '%'
+}
+$('feedPercent').onchange = draw
 $('medium').onchange = (e) => {
   const name =
     e.target.value === 'methane'
@@ -640,29 +655,37 @@ function showParams() {
     el('span', row, '', formatted(k, volume.params[k], volume.params))
   }
 }
-$('anvil').onclick = (e) => {
-  e.preventDefault()
-  openAnvil()
-}
-function openAnvil() {
-  preset('Towering cumulus', state.seed)
+function openCell(name) {
+  const deep = name === 'jupiter'
+  const study = name === 'anvil' ? 'Towering cumulus' : 'Cloud onset'
+  $('study').value = deep ? 'custom' : study
+  const [changes, axes] = studies[study]
+  const profile = deep ? { ...giant, lift: 4, vertical: 3 } : changes
+  state = { ...state, axes: [...axes], n: 3, base: { ...defaults, solar: 30, ...profile } }
   tab(true)
   $('systemType').value = '0'
   $('systemType').dispatchEvent(new Event('change'))
+  $('over').click()
   $('tilt').value = 80
   $('tilt').dispatchEvent(new Event('input'))
 }
+for (const name of ['anvil', 'jupiter'])
+  $(name).onclick = (e) => {
+    e.preventDefault()
+    history.replaceState(null, '', '#' + name)
+    openCell(name)
+  }
 preset('Cloud onset')
-if (location.hash === '#anvil') openAnvil()
-if (['#systems', '#isolated', '#front'].includes(location.hash)) {
+function openCellHash() {
+  if (['#anvil', '#isolated', '#jupiter'].includes(location.hash)) openCell(location.hash.slice(1))
+}
+openCellHash()
+window.addEventListener('hashchange', openCellHash)
+if (['#systems', '#front'].includes(location.hash)) {
   tab(true)
-  if (location.hash !== '#systems') {
-    $('systemType').value = location.hash === '#isolated' ? '0' : '5'
+  if (location.hash === '#front') {
+    $('systemType').value = '5'
     $('systemType').dispatchEvent(new Event('change'))
-    if (location.hash === '#isolated') {
-      $('tilt').value = 65
-      $('tilt').dispatchEvent(new Event('input'))
-    }
   }
 }
 if (location.hash === '#lift35') inspect({ ...state.base, rh: 35, lapse: 9.5, lift: 4 }, state.seed)

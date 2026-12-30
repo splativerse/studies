@@ -1,3 +1,4 @@
+import { pressureFed } from './source.js'
 import { evolve } from './exchange.js'
 import { atmosphere } from './parcel.js'
 import { check } from './model.js'
@@ -48,6 +49,7 @@ export function surface(r, x, z) {
   )
 }
 export function elevation(r, x, z) {
+  if (pressureFed(r.params)) return 0
   const width = Math.min(42, systems[r.type][1] * 0.095)
   const d = x / width - 0.43 * Math.sin(z / width) - 0.3 * Math.cos((z / width) * 2.2)
   return r.layers.relief * Math.exp(-0.5 * d * d) * (0.82 + 0.18 * Math.cos(z / width))

@@ -1,3 +1,4 @@
+import { launchLayer } from './source.js'
 import { carrier } from './gases.js'
 // SI internally. Constant heat capacities and ideal mixtures. Saturation
 // over liquid water follows Bolton. Methane uses Clausius-Clapeyron.
@@ -130,7 +131,8 @@ export function column(s, dz = 25, layers = null) {
   const density = p0 / (Rd * virtual(ground, r0, gas))
   const forced = Math.max(0, s.lift * 1000 + (s.vertical ?? 0) * 600)
   const power = heating(s)
-  const energy = (power.total * 900) / (density * 250)
+  const source = launchLayer(s, density)
+  const energy = (power.total * 900) / source.massKgM2
   const T0 = ground + energy / cp
   const dew = methane
     ? 1 / (1 / 90.67 - (8.31446 / 8519) * Math.log(e / 11690))
@@ -233,6 +235,7 @@ export function column(s, dz = 25, layers = null) {
     stop,
     dz,
     density,
+    source,
     power,
     forced,
     energy,

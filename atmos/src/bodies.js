@@ -1,15 +1,17 @@
 // A thermal has a center, two crosswind widths and a downwind length.
 // Shear maps (along, y) to (along + slope*y, y) with unit determinant.
 // Fit all overlapping kernels to extinction before doing any lighting.
-function support(v, b, profile, hardness, edge = false) {
+function support(v, b, profile, hardness, edge = 'uniform') {
   const { n, sigma, origin, step } = v
   const [ux, uz] = v.heading
 
   const { x, y, z, length, width, vertical, slope } = b
   const bent = profile === 'bezier' && b.bow
+  const pitch = b.pitch ?? 0
+  const cubic = b.cubic ?? -0.1 * (b.bow ?? 0)
   const spread = width + (bent ? Math.abs(b.flare) : 0)
-  const height = vertical + (bent ? Math.abs(b.bow) * 1.1 : 0)
-  const extent = length + Math.abs(slope) * vertical
+  const height = vertical + (bent ? Math.abs(pitch) + Math.abs(b.bow) + Math.abs(cubic) : 0)
+  const extent = length + Math.abs(slope) * height
   const rx = Math.hypot(ux * extent, uz * spread),
     rz = Math.hypot(uz * extent, ux * spread)
   const bounds = (i, p, r) => [
@@ -31,7 +33,7 @@ function support(v, b, profile, hardness, edge = false) {
         const dx = origin[0] + (i + 0.5) * step[0] - x
         const u = (dx * ux + dz * uz - slope * dy) / length
         const cross = dz * ux - dx * uz - (bent ? b.flare * u : 0)
-        const rise = dy - (bent ? b.bow * u * u * (1 - 0.1 * u) : 0)
+        const rise = dy - (bent ? u * (pitch + u * (b.bow + u * cubic)) : 0)
         const q = u * u + (cross / width) ** 2 + (rise / vertical) ** 2
         if (q >= 1) continue
         const value =
@@ -39,7 +41,14 @@ function support(v, b, profile, hardness, edge = false) {
             ? (1 - q ** (hardness / 2)) ** 2
             : Math.exp(-4.5 * q) * (bent ? 1 + b.gradient * u : 1)
         const index = i + n * (j + n * k)
-        const sensitivity = edge ? 1 / (1 + sigma[index] * 250) : 1
+        // Penalize leaks into clear air, where a small error can still
+        // make an opaque halo over a long light path.
+        const sensitivity =
+          edge === 'rim'
+            ? 1 + 5 / (1 + sigma[index] * 6000)
+            : edge === 'detail'
+              ? 1 / (1 + sigma[index] * 250)
+              : 1
         indices.push(index)
         values.push(value)
         importance.push(value * sensitivity)
@@ -56,28 +65,132 @@ function support(v, b, profile, hardness, edge = false) {
       weight: 0,
     }
 }
-export function projectBodies(v, profile = 'compact', hardness = 2, rounds = 4) {
+// Refit a shorter stretch of a curved rib about u = center + scale*t.
+// The child can move off the old centerline to follow an unresolved lobe.
+function segment(b, center, scale) {
+  const cubic = b.cubic ?? -0.1 * (b.bow ?? 0)
+  return {
+    pitch: scale * ((b.pitch ?? 0) + 2 * b.bow * center + 3 * cubic * center ** 2),
+    bow: scale ** 2 * (b.bow + 3 * cubic * center),
+    cubic: scale ** 3 * cubic,
+    flare: scale * b.flare,
+    gradient: Math.max(-1, Math.min(1, (scale * b.gradient) / (1 + b.gradient * center))),
+  }
+}
+
+function update(body, sigma, predicted) {
+  const { indices, values, norm, weight, importance } = body
+  let dot = 0
+  for (let i = 0; i < indices.length; i++) dot += importance[i] * (sigma[indices[i]] - predicted[indices[i]])
+  const next = Math.max(0, weight + dot / norm)
+  for (let i = 0; i < indices.length; i++) predicted[indices[i]] += values[i] * (next - weight)
+  body.weight = next
+}
+
+// Split in each parent's moving coordinates. The octants only collect
+// moments. Child supports overlap freely and never clip to the partition.
+function subdivide(v, bodies, predicted, budget) {
+  const {
+    sigma,
+    n,
+    step,
+    origin,
+    heading: [ux, uz],
+  } = v
+  const proposals = []
+  for (const { b, indices } of bodies) {
+    if (indices.length < 20) continue
+    const regions = Array.from({ length: 8 }, () => ({ mass: 0, a: 0, c: 0, y: 0, aa: 0, cc: 0, yy: 0 }))
+    for (const i of indices) {
+      const diff = sigma[i] - predicted[i]
+      if (diff <= 0) continue
+      const dx = origin[0] + ((i % n) + 0.5) * step[0] - b.x
+      const dy = origin[1] + ((Math.floor(i / n) % n) + 0.5) * step[1] - b.y
+      const dz = origin[2] + (Math.floor(i / (n * n)) + 0.5) * step[2] - b.z
+      const a = dx * ux + dz * uz - b.slope * dy,
+        u = a / b.length
+      const c = dz * ux - dx * uz - (b.flare ?? 0) * u
+      const y = dy - (b.bow ? b.bow * u * u * (1 - 0.1 * u) : 0)
+      const r = regions[(a > 0 ? 1 : 0) + (c > 0 ? 2 : 0) + (y > 0 ? 4 : 0)]
+      const w = diff * diff
+      r.mass += w
+      r.a += a * w
+      r.c += c * w
+      r.y += y * w
+      r.aa += a * a * w
+      r.cc += c * c * w
+      r.yy += y * y * w
+    }
+    for (const r of regions) if (r.mass > 0) proposals.push({ r, b })
+  }
+  proposals.sort((a, b) => b.r.mass - a.r.mass)
+  const size = (second, mean, limit, floor) =>
+    Math.max(floor, Math.min(limit * 0.68, 4.2 * Math.sqrt(Math.max(0, second - mean * mean))))
+  const along = 1.6 * Math.hypot(ux * step[0], uz * step[2])
+  const across = 1.6 * Math.hypot(uz * step[0], ux * step[2])
+  for (const { r, b } of proposals) {
+    if (!budget) break
+    const a = r.a / r.mass,
+      c = r.c / r.mass,
+      y = r.y / r.mass
+    const u = a / b.length
+    const dy = y + (b.bow ? b.bow * u * u * (1 - 0.1 * u) : 0)
+    const cross = c + (b.flare ?? 0) * u
+    const length = size(r.aa / r.mass, a, b.length, along)
+    const child = {
+      x: b.x + ux * (a + b.slope * dy) - uz * cross,
+      y: b.y + dy,
+      z: b.z + uz * (a + b.slope * dy) + ux * cross,
+      length,
+      width: size(r.cc / r.mass, c, b.width, across),
+      vertical: size(r.yy / r.mass, y, b.vertical, 1.6 * step[1]),
+      slope: b.slope,
+      ...(b.bow ? segment(b, u, length / b.length) : {}),
+      subdivision: true,
+    }
+    const body = support(v, child, 'bezier', 2, 'rim')
+    if (!body) continue
+    update(body, sigma, predicted)
+    if (body.weight > 0) {
+      bodies.push(body)
+      budget--
+    }
+  }
+}
+
+export function projectBodies(v, profile = 'compact', hardness = 2, rounds = 4, subdivision = 0.5) {
+  if (![0, 0.5, 1, 2].includes(subdivision)) throw Error('Invalid subdivision budget')
+  if (profile !== 'bezier') subdivision = 0
   const { sigma } = v
   const predicted = new Float32Array(sigma.length)
-  const candidates = v.bodies.slice()
+  // The original lobes overlap broadly. Tighten the coarse supports
+  // when smaller bodies can fill gaps, preserving the rib centerlines.
+  const candidates = v.bodies.map((b) =>
+    subdivision
+      ? {
+          ...b,
+          width: b.width * 0.78,
+          vertical: b.vertical * 0.78,
+          length: b.bow ? b.length : b.length * 0.78,
+        }
+      : b,
+  )
   if (profile === 'bezier') {
     // Jointly solve for a straight and a bent candidate on each rib.
-    for (const b of v.bodies) if (b.bow) candidates.push({ ...b, bow: 0, flare: 0, gradient: 0 })
+    for (const b of candidates.slice()) if (b.bow) candidates.push({ ...b, bow: 0, flare: 0, gradient: 0 })
   }
-  const bodies = candidates.map((b) => support(v, b, profile, hardness)).filter(Boolean)
+  const bodies = candidates
+    .map((b) => support(v, b, profile, hardness, subdivision ? 'rim' : 'uniform'))
+    .filter(Boolean)
   // Nonnegative coordinate descent. Each update accounts for the extinction
   // already supplied by every other body. No independently composited slabs.
   for (let pass = 0; pass < rounds; pass++) {
     for (let k = 0; k < bodies.length; k++) {
       const body = bodies[pass % 2 ? bodies.length - 1 - k : k]
-      const { indices, values, norm, weight } = body
-      let dot = 0
-      for (let i = 0; i < indices.length; i++)
-        dot += body.importance[i] * (sigma[indices[i]] - predicted[indices[i]])
-      const next = Math.max(0, weight + dot / norm)
-      for (let i = 0; i < indices.length; i++) predicted[indices[i]] += values[i] * (next - weight)
-      body.weight = next
+      update(body, sigma, predicted)
     }
+    if (subdivision && pass === Math.floor((rounds - 1) / 2))
+      subdivide(v, bodies, predicted, Math.floor(subdivision * bodies.length))
   }
   let ref = 0,
     actual = 0
@@ -97,6 +210,7 @@ export function projectBodies(v, profile = 'compact', hardness = 2, rounds = 4) 
     sigma: predicted,
     profile,
     hardness,
+    subdivision,
     fitted: bodies.map(({ b, weight }) => ({ ...b, weight: weight * gain })),
   }
 }
@@ -198,7 +312,7 @@ export function refine(v, base, quality = 70) {
         vertical: Math.max(r, step[1] * 1.25),
         slope,
       }
-      const patch = support(v, b, base.profile, base.hardness, true)
+      const patch = support(v, b, base.profile, base.hardness, 'detail')
       if (!patch) continue
       const { indices, values, norm } = patch
       let dot = 0

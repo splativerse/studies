@@ -1,3 +1,4 @@
+import { pressureFed } from './source.js'
 import { proportions, gases, validatePlanet } from './gases.js'
 const field = (label, unit, min, max, step, hint) => ({ label, unit, min, max, step, hint })
 const fields = {
@@ -63,13 +64,33 @@ const methaneFields = {
 }
 const giantFields = {
   ...fields,
-  pressure: field('Pressure', ' hPa', 4000, 12000, 100, 'Pressure at the bottom of a deep cloud deck'),
+  pressure: field('Pressure', ' hPa', 4000, 12000, 100, 'Absolute pressure at the starting level'),
   gravity: field('Gravity', ' m/s²', 10, 35, 0.1, 'Local gravity'),
   lapse: field('Lapse rate', ' K/km', 0.5, 3, 0.05, 'Local lapse rate'),
   mix: field('Helium in H₂', ' mol%', 5, 30, 1, 'Dry carrier gas composition'),
 }
 export function controlsFor(p) {
-  const base = p.carrier === 'hydrogen' ? giantFields : p.liquid === 'methane' ? methaneFields : fields
+  let base = p.carrier === 'hydrogen' ? giantFields : p.liquid === 'methane' ? methaneFields : fields
+  if (pressureFed(p))
+    base = {
+      ...base,
+      pressure: {
+        ...base.pressure,
+        label: 'Launch pressure',
+        hint: 'Pressure at the lower boundary of the sounding',
+      },
+      gravity: { ...base.gravity, hint: 'Local gravitational acceleration' },
+      heat: {
+        ...base.heat,
+        label: 'Heat from below',
+        hint: 'Flux deposited in the source layer for 15 minutes',
+      },
+      albedo: {
+        ...base.albedo,
+        label: 'Layer reflectance',
+        hint: 'Fraction of incident sunlight reflected by the layer',
+      },
+    }
   if (!p.blend) return base
   return {
     ...base,
@@ -160,6 +181,13 @@ export const studies = {
 }
 export function check(seed, p) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) throw Error('Invalid seed')
+  if (p?.source !== undefined && !['surface', 'pressure'].includes(p.source))
+    throw Error('Invalid launch source')
+  if (
+    p?.feedPercent !== undefined &&
+    (!Number.isFinite(p.feedPercent) || p.feedPercent < 1 || p.feedPercent > 10)
+  )
+    throw Error('Invalid source pressure thickness')
   if (p?.carrier !== undefined && (p.carrier !== 'hydrogen' || p.liquid !== 'water'))
     throw Error('Invalid carrier')
   if (!['water', 'methane'].includes(p?.liquid)) throw Error('Invalid liquid')

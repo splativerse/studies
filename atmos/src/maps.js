@@ -1,3 +1,4 @@
+import { pressureFed } from './source.js'
 import { cellMap } from './cell.js'
 import { clamp } from './volume.js'
 import { sounding, surface, elevation } from './system.js'
@@ -127,14 +128,13 @@ export function paintMap(canvas, scene, v, section = false) {
   if (section) {
     ctx.beginPath()
     ctx.moveTo(0, h)
-    for (let i = 0; i < w; i++)
-      ctx.lineTo(i, h * (1 - elevation(r, v.cx + (i / w - 0.5) * v.span, v.z) / 16))
+    for (let i = 0; i < w; i++) ctx.lineTo(i, h * (1 - elevation(r, v.cx + (i / w - 0.5) * v.span, v.z) / 16))
     ctx.lineTo(w, h)
     ctx.fillStyle = '#558679'
     ctx.fill()
     const rows = sounding(r, v.x, v.z)
     for (const [km, name] of [
-      [r.layers.trop, 'Tropopause'],
+      [r.layers.trop, pressureFed(r.params) ? 'Stable lid' : 'Tropopause'],
       [r.params.cap, 'Inversion'],
       [r.layers.mixed, 'Mixed layer'],
     ]) {
@@ -143,11 +143,7 @@ export function paintMap(canvas, scene, v, section = false) {
       label(name + ' ' + km + ' km', 10, j - 4, '#bfe2f8')
     }
     for (const km of [0, 4, 8, 12, 16])
-      label(
-        rows[km * 10].hPa.toFixed(0) + ' hPa',
-        608,
-        Math.min(h - 6, Math.max(20, h * (1 - km / 16) + 5)),
-      )
+      label(rows[km * 10].hPa.toFixed(0) + ' hPa', 608, Math.min(h - 6, Math.max(20, h * (1 - km / 16) + 5)))
   } else {
     if (v.contours && !angled) {
       // Lookup layer pressure by interpolating hydrostatic columns over

@@ -14,9 +14,18 @@ const recipe = {
   layers: { ...layers, low: 0 },
 }
 const v = cellVolume(generate(recipe), 0, 160)
-for (const name of ['gaussian', 'bezier']) {
+for (const [name, budget] of [
+  ['gaussian', 0],
+  ['bezier', 0],
+  ['bezier', 0.5],
+  ['bezier', 1],
+  ['bezier', 2],
+]) {
   const start = performance.now(),
-    f = projectBodies(v, name)
+    f = projectBodies(v, name, 2, 4, budget)
+  const ms = performance.now() - start
+  let spill = 0,
+    total = 0
   let a = 0,
     b = 0,
     all = 0,
@@ -25,6 +34,8 @@ for (const name of ['gaussian', 'bezier']) {
     const y = Math.floor(i / 160) % 160,
       err = (f.sigma[i] - v.sigma[i]) ** 2,
       ref = v.sigma[i] ** 2
+    if (!v.sigma[i]) spill += f.sigma[i]
+    total += f.sigma[i]
     all += err
     r += ref
     if (y >= 130) {
@@ -34,12 +45,16 @@ for (const name of ['gaussian', 'bezier']) {
   }
   console.log(
     name,
+    budget,
+    f.fitted.length,
     v.state.stop,
     'upper relative RMS',
     Math.sqrt(a / b),
     'all',
     Math.sqrt(all / r),
-    'ms',
-    performance.now() - start,
+    'clear fraction',
+    spill / total,
+    'fit ms',
+    ms,
   )
 }

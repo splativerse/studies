@@ -4,6 +4,8 @@ An independent, offline cloud study for procedural worlds. Open [Atmos](https://
 
 Open the [anvil experiment](https://splativerse.github.io/studies/atmos/dist/atmos.html#anvil). Switch between the density field, Gaussian bodies and **Gaussian + Bézier**. [Model and comparison](BODIES.md#energetic-anvils)
 
+Compare the [surface-fed tower](https://splativerse.github.io/studies/atmos/dist/atmos.html#isolated) with the [deep hydrogen deck](https://splativerse.github.io/studies/atmos/dist/atmos.html#jupiter). The **Pressure layer** option also works with air, methane and custom blends. [Launch conditions and cloud bases](SYSTEMS.md#where-the-updraft-begins)
+
 ## Compare the latest experiments
 
 - [Water rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#rain) and [methane rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#methaneRain) open the precipitation study. Change drop size and collection threshold, then **Save precipitation** to export a surface event. [Fallout model and scope](FALLOUT.md)
