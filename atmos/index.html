@@ -36,7 +36,7 @@
 <details id="variation"><summary>Shape &amp; size seeds</summary>
 <div class="line seed"><label for="shapeSeed">Shape</label><input id="shapeSeed" type="number" min="0" max="4294967295" step="1"><button id="rollShape" aria-label="Shuffle cloud shape">↻</button></div>
 <div class="line seed"><label for="sizeSeed">Size</label><input id="sizeSeed" type="number" min="0" max="4294967295" step="1"><button id="rollSize" aria-label="Shuffle cloud size">↻</button></div>
-<p class="subtle">Leave either seed blank to follow the main seed. Size varies the lift width.</p></details>
+<p class="subtle">Leave either blank to follow the main seed or the tile seed. Size varies the lift width.</p></details>
 <div id="timeBox" hidden><label>Evolution <output id="when"></output><input type="range" id="minutes" min="0" max="60" step="10" value="30"></label>
 <div class="line"><button id="playTime" aria-pressed="false">Play</button><span id="stages" class="subtle"></span></div>
 <label id="contrastBox" hidden>Cold air contrast <output id="contrastOut">8 K</output><input type="range" id="contrast" min="0" max="16" value="8" step="0.5"></label>
@@ -51,6 +51,10 @@
 <main id="single">
 <div class="line headline"><h1>Cloud atlas</h1><span id="count"></span>
 <div class="line options">
+<div id="tileTools" class="line">
+<label><input type="checkbox" id="varySeeds"> Vary by tile</label>
+<button id="shuffleTiles" title="Draw a new main seed and vary unpinned seeds across tiles">Shuffle tiles</button>
+</div>
 <select id="mode" aria-label="Array layout">
 <option value="2">2D plane</option><option value="3">3D cube</option><option value="6">6D array</option><option value="8">8D array</option></select>
 <select id="n" aria-label="Samples per axis"></select>
@@ -164,6 +168,7 @@
 <p>Try a ridge with wind toward 0° (east), then 180° (west). Local terrain rise over ten minutes adds lift. Positive vertical wind adds ascent. A negative value opposes it. Use the time slider to let moisture and heat move among neighboring cells. Switch exchange off to isolate the effect of neighbors. Each snapshot starts from the seed.</p>
 <p>Group exports include the selected cell volume or regional Gaussian parameters, cell membership, site balances, the probe sounding and a replay recipe. Regional overviews use direct Gaussian projections. The isolated cell and Cell volume use a 160³ extinction field. Compare the reference with wind-oriented Gaussian or metaball bodies. For deep energetic convection, Gaussian + Bézier fits curved anvil ribs and ordinary bodies together. Subdivision adds smaller bodies where the hybrid misses density. Hardness changes metaball falloff. Detail adds signed corrections at progressively finer scales. Internal light places a diagnostic source inside the field. The warm rain estimate converts excess liquid to drops over 15 minutes in warm air. The separate precipitation panel estimates fallout, evaporation and delivery for three sizes. Its saved event uses the selected diameter. ZIP files use 1.5 mm and 1 g/kg dry gas. Thresholds for non-Earth mixtures and frozen particles are experimental.</p>
 <h3>Reading the array</h3>
+<p><b>Shuffle tiles</b> draws a new main seed and enables <b>Vary by tile</b>. Each tile gets a repeatable seed, including clear air. Clear the checkbox for a shared seed. Pin Shape or Size to hold it fixed across tiles. Hover over a sample to see its seed. Save array records the seeds, and the inspector opens the selected tile with its own seed.</p>
 <p>X increases across a panel, Y down it. Each panel in a cube holds Z fixed. Higher dimensions step through larger blocks of columns and rows. Sweeps replace the corresponding base controls in the atlas. Inspect the base to see the exact slider values. True scale uses the same camera distance and field of view for every cell, centered individually.</p>
 <h3>Looking through water</h3>
 <p>Choose a cell to inspect the volume. Drag to orbit and move the divider with the slider. Free centers fits overlapping 3D Gaussians directly to extinction. Free · matched count uses the same number of components as Adaptive blocks. The internal light preview places a source near the center of both fields. Compare both fields with the same ray marcher. Smaller blocks preserve finer wisps and cost more primitives. With sensible share at zero the sun only changes shading. Otherwise changing the sun also regenerates the heated parcel. Inside reveals an X–Y section. Gold shows approximate scattered light, opacity shows extinction over 100 m. The transmission error measures direct light from the selected source throughout the original cloud, weighted by extinction. Methane studies use an illustrative amber backdrop and +6 stops of camera compensation for the fainter light. The PNGs have transparent backgrounds.</p>

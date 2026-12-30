@@ -248,6 +248,13 @@ h2 {
   font: 12px var(--mono);
   color: var(--muted);
 }
+#single .options {
+  flex-wrap: wrap;
+}
+#tileTools {
+  font-size: 13px;
+  white-space: nowrap;
+}
 #count {
   margin: 7px 0 0 8px;
 }

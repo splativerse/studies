@@ -105,6 +105,7 @@ function preset(name, seed = 1729) {
   const [changes, axes] = studies[name]
   state = {
     seed,
+    varySeeds: state?.varySeeds ?? false,
     axes: [...axes],
     base: { ...defaults, ...formSeeds(), solar: 30, ...changes },
     n: axes.length === 3 ? 3 : 4,
@@ -218,6 +219,13 @@ $('medium').onchange = (e) => {
 }
 function syncSeeds() {
   $('seed').value = state.seed
+  $('varySeeds').checked = !!state.varySeeds
+  const pinned = state.base.shapeSeed !== undefined && state.base.sizeSeed !== undefined
+  $('shuffleTiles').disabled = pinned
+  $('shuffleTiles').textContent = pinned ? 'Both seeds pinned' : 'Shuffle tiles'
+  $('shuffleTiles').title = pinned
+    ? 'Clear Shape or Size in the sidebar to shuffle tiles'
+    : 'Draw a new main seed and vary unpinned seeds across tiles'
   for (const k of ['shapeSeed', 'sizeSeed']) {
     $(k).value = state.base[k] ?? ''
     $(k).placeholder = k === 'sizeSeed' && !state.base.seededSize ? 'Original' : String(state.seed)
@@ -239,7 +247,16 @@ for (const name of ['Shape', 'Size']) {
     $(k).onchange()
   }
 }
-$('roll').onclick = () => {
+$('varySeeds').onchange = () => {
+  state.varySeeds = $('varySeeds').checked
+  draw()
+}
+$('shuffleTiles').onclick = () => {
+  state.varySeeds = true
+  shuffleSeed()
+}
+$('roll').onclick = shuffleSeed
+function shuffleSeed() {
   state.seed = crypto.getRandomValues(new Uint32Array(1))[0]
   syncSeeds()
   draw()
@@ -313,6 +330,7 @@ function draw() {
   const { panels, across } = atlas(state)
   const count = n ** axes.length
   $('count').textContent = count + ' samples'
+  $('status').textContent = 'Generating 0 / ' + count
   const grid = $('atlas')
   grid.replaceChildren()
   for (const [k, v] of Object.entries({ n, across, min: n * (count > 64 ? 82 : 110) + 'px' }))
@@ -335,7 +353,7 @@ function draw() {
           )
           .join(' · '),
       )
-    for (const { params } of cells) {
+    for (const { params, seed: tileSeed } of cells) {
       const cell = el('button', panel, 'cell')
       const s = column(params)
       const caption =
@@ -343,7 +361,9 @@ function draw() {
         '\n' +
         s.kind +
         '  ·  ' +
-        km(s.depth)
+        km(s.depth) +
+        '\nSeed ' +
+        tileSeed
       cell.setAttribute('aria-label', caption)
       const tip = $('tip')
       cell.onpointermove = (e) => {
@@ -356,7 +376,7 @@ function draw() {
       cell.onpointerleave = () => (tip.hidden = true)
       cell.onclick = () => {
         tip.hidden = true
-        inspect(params, seed)
+        inspect(params, tileSeed)
       }
       if (count <= 64) {
         el('span', cell, '', format(axes[0], params[axes[0]]))
@@ -371,10 +391,10 @@ function draw() {
       const drift = params.shear * s.depth * 0.1
       maxSize = Math.max(
         maxSize,
-        variation(seed, params).widthKm * 1480 + Math.abs(drift) + 0.38 * s.depth,
+        variation(tileSeed, params).widthKm * 1480 + Math.abs(drift) + 0.38 * s.depth,
         1.08 * s.depth,
       )
-      queue.push({ params, canvas })
+      queue.push({ params, canvas, tileSeed })
     }
   }
   const size = count > 100 ? 22 : count > 36 ? 30 : 40
@@ -384,8 +404,8 @@ function draw() {
     if (ticket !== revision) return
     const start = performance.now()
     while (done < queue.length && performance.now() - start < 16) {
-      const { params, canvas } = queue[done++]
-      const v = cloud(seed, params, size)
+      const { params, canvas, tileSeed } = queue[done++]
+      const v = cloud(tileSeed, params, size)
       const cam = camera(v, 0.2, 0.24, scaled ? 1 : 1.05, scaled ? maxSize : 0)
       paint(
         canvas,
@@ -397,7 +417,7 @@ function draw() {
     $('status').textContent =
       done < queue.length
         ? 'Generating ' + (done + clear) + ' / ' + count
-        : 'Seed ' +
+        : (state.varySeeds ? 'Main seed ' : 'Shared seed ') +
           seed +
           '  ·  ' +
           queue.length +
@@ -676,6 +696,7 @@ $('modal').onclose = () => {
 $('promote').onclick = () => {
   state.base = { ...volume.params }
   state.seed = volume.seed
+  state.varySeeds = false
   $('study').value = 'custom'
   $('modal').close()
   controls()

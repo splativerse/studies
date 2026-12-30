@@ -149,3 +149,47 @@ test('matched pairs, binary layouts and independent seed splits', async () => {
   assert.equal(data['blocks.u16'].length, 6 * f.count)
   assert.deepEqual(restore(sampleRecipe({ ...v, n: 96 }, f)).params, v.params)
 })
+
+test('atlas tiles keep independent seeds through weather edits, clear skies and array replay', () => {
+  for (const axes of [['rh', 'lift'], ['rh', 'lapse', 'lift'], keys.slice(0, 6), keys.slice(0, 8)]) {
+    const spec = { axes, n: axes.length === 3 ? 3 : 2, base: { ...defaults, seededSize: true }, seed: 0 }
+    const shared = atlas(spec)
+    assert.ok(shared.panels.flat().every((tile) => tile.seed === 0))
+    const state = { ...spec, varySeeds: true }
+    const varied = atlas(state)
+    const cells = varied.panels.flat()
+    assert.equal(new Set(cells.map((c) => c.seed)).size, cells.length)
+    assert.deepEqual(varied.rows, shared.rows)
+    assert.deepEqual(atlas({ ...state, base: { ...spec.base, solar: 60 } }).tileSeeds, varied.tileSeeds)
+    assert.notDeepEqual(atlas({ ...state, seed: 1 }).tileSeeds, varied.tileSeeds)
+    const saved = JSON.parse(JSON.stringify(recipe(state)))
+    for (const { seed, row, col } of cells) assert.equal(saved.tileSeeds[row][col], seed)
+    assert.deepEqual(atlas(restore(saved)), varied)
+  }
+  assert.throws(
+    () => restore({ ...recipe({ axes: ['rh', 'lift'], n: 2, seed: 0, base: defaults }), varySeeds: 1 }),
+    /seed mode/,
+  )
+})
+
+test('atlas seed draws preserve a pinned shape or size and reproduce a selected cloud', () => {
+  const state = {
+    axes: ['sun', 'exposure'],
+    n: 2,
+    seed: 50,
+    base: { ...defaults, shapeSeed: 0 },
+    varySeeds: true,
+  }
+  const [a, b] = atlas(state).panels[0]
+  const first = cloud(a.seed, a.params, 24),
+    second = cloud(b.seed, b.params, 24)
+  assert.equal(first.form.shapeSeed, 0)
+  assert.notEqual(first.form.widthKm, second.form.widthKm)
+  const saved = recipe(state)
+  assert.deepEqual(cloud(saved.tileSeeds[a.row][a.col], saved.rows[a.row][a.col], 24).sigma, first.sigma)
+  const fixed = atlas({ ...state, base: { ...defaults, sizeSeed: 0 } }).panels[0].map((c) =>
+    cloud(c.seed, c.params, 24),
+  )
+  assert.equal(fixed[0].form.widthKm, fixed[1].form.widthKm)
+  assert.notDeepEqual(fixed[0].sigma, fixed[1].sigma)
+})
