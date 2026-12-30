@@ -1,3 +1,4 @@
+import { foreground } from './foreground.js'
 import { backdrop } from './software.js'
 import { stride } from './field.js'
 // Cholesky factor of the projected covariance maps a unit disc to its ellipse.
@@ -19,6 +20,7 @@ out vec2 xy;
 out vec3 radiance;
 out float extinction;
 uniform float dust;
+${foreground}
 void main(){
  vec2 local=vec2((gl_VertexID&1)==0?-1.:1.,gl_VertexID<2?-1.:1.);
  xy=local*3.3;
@@ -30,7 +32,7 @@ void main(){
  vec2 center2=vec2(dot(center,u),dot(center,v));
  gl_Position=vec4((center2+vec2(a*xy.x,b*xy.x+c*xy.y))*scale*2./viewport,0.,1.);
  if(slice<1.99 && abs(dot(center,cross(u,v)))>slice)gl_Position=vec4(2.,2.,0.,1.);
- vec3 tint=material.yzw;
+ vec3 tint=material.yzw*visibility(center,kind);
  if(kind==0. && light[0].x>0.){
     vec3 incoming=vec3(.085);
     for(int i=0;i<4;i++)if(solo==0||solo==i+1)incoming+=light[i]*power*flux[i]*exp(-opacity*depth[i]);
@@ -111,6 +113,7 @@ export function renderer(canvas, extension) {
       'v',
       'viewport',
       'scale',
+      'bodyRadius',
       'power',
       'opacity',
       'exposure',
@@ -212,6 +215,7 @@ export function renderer(canvas, extension) {
     gl.uniform3f(ids.v, sa * sb, cb, -ca * sb)
     gl.uniform2f(ids.viewport, w, h)
     gl.uniform1f(ids.scale, Math.min(w, h) * 0.49 * p.zoom)
+    gl.uniform1f(ids.bodyRadius, p.bodyRadius ?? 0)
     gl.uniform1f(ids.power, p.power)
     gl.uniform1f(ids.opacity, p.opacity)
     gl.uniform3fv(ids['light[0]'], colors)
@@ -221,7 +225,7 @@ export function renderer(canvas, extension) {
     gl.uniform1i(ids.mode, p.mode)
     gl.uniform1i(ids.solo, p.solo)
     if (rowCount) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, rowCount)
-    extra?.draw(p, w, h, ca, sa, cb, sb)
+    extra?.draw(p, w, h, ca, sa, cb, sb, colors)
     gl.disable(gl.BLEND)
     gl.bindVertexArray(null)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)

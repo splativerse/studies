@@ -1,7 +1,10 @@
 import { crossSection } from './cut.js'
 import { random, noiseField, clamp, blend, renderDisc } from '../../atlas/paint.js'
 const bump = (x, w) => Math.exp(-(x * x) / (w * w))
-export function draw(canvas, size, { body: b, shell: shell, p }, seed, angle = 0, cut = null) {
+export function draw(canvas, size, item, seed, angle = 0, cut = null) {
+  renderDisc(canvas, size, worldSampler(item, seed, size, angle, cut))
+}
+export function worldSampler({ body: b, shell, p }, seed, size = 0, angle = 0, cut = null) {
   const n = noiseField(seed),
     rng = random(seed)
   const face = cut && crossSection(cut, n, size)
@@ -31,7 +34,7 @@ export function draw(canvas, size, { body: b, shell: shell, p }, seed, angle = 0
   const spin = clamp(Math.log10(b.mass + 1) / 4)
   const prev = new Float32Array(size)
   let left = 0
-  renderDisc(canvas, size, (u, v, w, i) => {
+  return (u, v, w, i) => {
     const x = u * ca + w * sa,
       y = v,
       z = w * ca - u * sa
@@ -41,7 +44,7 @@ export function draw(canvas, size, { body: b, shell: shell, p }, seed, angle = 0
     const grainy = n(94 * x, 94 * y, 94 * z)
     const broad = a + 0.48 * c + 0.22 * f + 0.1 * grainy
     const warp = x + 0.07 * c + 0.02 * f
-    if (loose && Math.hypot(u, v * 1.12) > 0.83 + 0.15 * a + 0.039 * c + 0.008 * f) return null
+    if (size && loose && Math.hypot(u, v * 1.12) > 0.83 + 0.15 * a + 0.039 * c + 0.008 * f) return null
     if (face) {
       const rgb = face(u, v)
       if (rgb) return rgb
@@ -113,11 +116,14 @@ export function draw(canvas, size, { body: b, shell: shell, p }, seed, angle = 0
       }
       if (b.family === 'E') rgb = blend(rgb, [223, 195, 155], 0.31 + 0.21 * c)
     }
+    // Field samples use the same geography without screen-space shading.
+    if (!size)
+      return { rgb, relief: loose ? 0.83 + 0.15 * a + 0.039 * c + 0.008 * f : 1 + 0.025 * h, texture: broad }
     const relief = gas ? 1 : Math.min(1.65, Math.max(0.43, 1 + (prev[i] - h + left - h) * size * 0.016))
     prev[i] = left = h
     const light = clamp(0.85 * w - 0.45 * u - 0.39 * v)
     const rim = loose ? 0 : Math.pow(1 - w, 3) * 0.25
     const brightness = (0.18 + 0.87 * light ** 0.64) * relief * (1 + 0.18 * broad + 0.09 * grainy)
     return rgb.map((val) => val * brightness + rim * val)
-  })
+  }
 }

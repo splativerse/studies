@@ -20,7 +20,7 @@ const sliders = {
   dust: ['Peak dust optical depth', 0, 5, 0.05, ''],
 }
 const modes = ['Surface', 'Cutaway', 'Outflow']
-export function experiment(stars, selection) {
+export function experiment(stars, selection, field) {
   let q,
     star,
     mode = location.hash === '#cutaway' ? 'Cutaway' : location.hash === '#wind' ? 'Outflow' : 'Surface'
@@ -270,6 +270,13 @@ export function experiment(stars, selection) {
         low,
         focus.mono ? focus.nm : null,
       )
+    field({
+      star,
+      seed: (+$('seed').value + idx) >>> 0,
+      spots: +$('spots').value / 100,
+      nm: focus.mono ? focus.nm : null,
+      q: { ...q },
+    })
     paint(fast)
     if (fast) timer = setTimeout(() => paint(false), 180)
   }

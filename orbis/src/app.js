@@ -1,3 +1,5 @@
+import { bodyView, settings as fieldSettings } from '../../atlas/body-view.js'
+import { planetField } from './field.js'
 import { preset, validateImpact } from './impact.js'
 import { mixer, report } from './impact-ui.js'
 import { rings, validateDisk } from './ring-ui.js'
@@ -31,7 +33,8 @@ let spec,
   lastPortrait = ''
 const section = interior(inspect)
 let cut = null
-const disk = rings()
+const splats = bodyView('orbis', planetField)
+const disk = rings(splats.update)
 const merge = mixer((changes) => {
   Object.assign(spec.mix, changes)
   update()
@@ -370,15 +373,26 @@ window.addEventListener('resize', track)
 window.addEventListener('themechange', track)
 setup(
   'orbis',
-  () => ({ seed: +$('seed').value, spec, index, angle, items, cutaway: section.save(), disk: disk.save() }),
+  () => ({
+    seed: +$('seed').value,
+    spec,
+    index,
+    angle,
+    items,
+    cutaway: section.save(),
+    disk: disk.save(),
+    splats: splats.save(),
+  }),
   (d) => {
     const { x, y, age, base, weak, lock, mode } = d.spec
+    const field = fieldSettings(d.splats)
     if (d.disk !== undefined) validateDisk(d.disk)
     if (mode === impactMode) {
       if (!Number.isFinite(d.angle) || d.index !== 0) throw Error()
       const mix = validateImpact(d.spec.mix)
       section.load(d.cutaway)
       disk.load(d.disk)
+      splats.load(field)
       stop()
       spec = { mode, mix }
       index = 0
@@ -411,6 +425,7 @@ setup(
       throw Error()
     section.load(d.cutaway)
     disk.load(d.disk)
+    splats.load(field)
     stop()
     index = d.index
     angle = d.angle

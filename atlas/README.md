@@ -1,6 +1,23 @@
 # Atlas rendering and exchange
 
-[Orbis](../orbis/) and [Astra](../astra/) use seeded procedural discs. [Nebulae](../nebulae/) and [Cosmos](../cosmos/) build continuous three-dimensional Gaussian distributions. Every atlas is a standalone HTML file and runs without a server. Shared code is embedded at build time.
+All four space atlases support ordinary Gaussian ellipsoids and Gaussian density distributed along cubic Bézier curves. The individual studies run offline. Each build embeds the shared renderer.
+
+## Curves and ellipsoids
+
+Start with the [protoplanetary disk](https://splativerse.github.io/studies/nebulae/dist/nebulae.html#disk). Choose **Trace** to reveal a sample of the centerlines, then **Ellipsoid** to compare the original parent shapes. **Bézier** hides the guides. Keep the seed fixed and change **Curve share**. At 72%, a disk source of weight W contributes 0.72 W along its arc and 0.28 W to a compact Gaussian on that arc. The central star keeps its original rows. Positive **Weight gradient** favors the end nearer the knot.
+
+| Study | What the curves follow | What can stay compact |
+| --- | --- | --- |
+| [Orbis](https://splativerse.github.io/studies/orbis/dist/orbis.html#splats) | Surface patches, gas bands and orbiting debris inside the calculated fluid limit | Surface grains and debris clumps |
+| [Astra](https://splativerse.github.io/studies/astra/dist/astra.html#splats) | Photospheric patches, wind streams and dipole guides | Bright patches and knots within streams |
+| [Nebulae](https://splativerse.github.io/studies/nebulae/dist/nebulae.html#nursery) | Orbital arcs, shell tangents, gas filaments and dust | Embedded lights, knots and most Oort populations |
+| [Cosmos](https://splativerse.github.io/studies/cosmos/dist/cosmos.html#web) | Galaxy components, filaments and walls | Stellar tracers, clusters and knots |
+
+The [path generator](paths.js) fits local circular arcs for disks and rings. At unit bend, each arc passes through its parent center and follows a fixed radius about the local axis. The debris belt uses its offset center. The angular half-span is capped at 0.82 radians. A larger bend exaggerates the curvature. These are spatial supports at a single instant. The Oort reservoir illustrates a distribution of inclinations without calculating individual orbits.
+
+The [coupling and integration specification](../cosmos/BEZIER.md) applies to all four atlases. **By structure** chooses among compact knots, diffuse sheaths and independent assignment. **Independent** gives whole sources to one representation or the other. The weights are conserved in either case. Relighting uses the parent’s incident flux and optical depth across its entire path. A long curve crossing a shadow can therefore miss a lighting change. The Nebulae observer integrates the expanded mixture when its panel is visible.
+
+Orbis and Astra keep their procedural portraits and cutaways. The separate 3D field samples exterior material. In these exports, the first `surfaceRows` parents are surface tracers. Subsequent rows represent ring material or outflow and magnetic guides. `bodyRadius` uses scene coordinates. **Opaque body** hides rear surface samples and clips distant material whose centers project inside the disk. This approximation can leak at the limb. Both exports retain all sides. Orbis uses the selected world’s radius as its length unit. Astra uses kilometres. Activity, stellar color, rotation and wind speed shape an illustrative outflow. The dipole guides are a visual aid. The field does not calculate magnetohydrodynamics.
 
 ## Relighting a field
 

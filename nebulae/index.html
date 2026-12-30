@@ -168,6 +168,7 @@
               tabindex="0"
               aria-label="Splat field, use arrows to rotate and plus or minus to zoom"
             ></canvas>
+            <canvas id="traces" aria-hidden="true" hidden></canvas>
             <div class="pair top"><span id="title"></span><span id="speed"></span></div>
             <div class="pair bottom">
               <div id="meter">
@@ -195,7 +196,7 @@
             <p id="caption" class="summary"></p>
             <p class="summary" id="bench" role="status"></p>
           </div>
-          <section class="panel read">
+          <section class="panel read" id="columnProbe">
             <div class="pair">
               <h3>Inside the field</h3>
               <button id="saveProbe">Observer data ↓</button>
@@ -279,6 +280,7 @@
           </details>
         </div>
         <aside>
+          <section class="panel" id="kernelPanel"></section>
           <section class="panel" id="wavelength"></section>
           <div class="panel">
             <h3>Projection</h3>
@@ -374,6 +376,12 @@
       </p>
       <h3>Gaussian representation</h3>
       <p>
+        Try Trace on the protoplanetary disk. Cyan curves follow local orbital arcs. By default each arc
+        carries 72% of its source weight, with the rest in a compact knot on that arc. Ellipsoid returns
+        the full weight to the original Gaussian. Use the same controls on gas filaments, dust and shells.
+        Embedded stars stay compact. Each strand shares its parent’s light and shadow samples.
+      </p>
+      <p>
         Fine structure redistributes local weight among diffuse lobes, intermediate filaments and small knots.
         Lower values soften the field. Kernel widths adapt to local sampling and the detail budget. The
         integral stays fixed within each neighborhood. The visible brightness can still change as peaks
@@ -394,7 +402,7 @@
       <h3>Exporting to a renderer</h3>
       <p>
         Save study writes the settings. The larger field JSON keeps emitter positions, softening radii, unit
-        optical depths and an explicit coordinate scale. PLY contains linear degree-zero color, log scales, a
+        optical depths, cubic controls, curve fractions, gradients and a coordinate scale. PLY expands the curves into ordinary Gaussians and contains linear degree-zero color, log scales, a
         scalar-first quaternion and an approximate opacity for each splat. A standard alpha compositor and the
         additive preview will differ. Open restores a saved study.
       </p>

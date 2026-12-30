@@ -1,3 +1,5 @@
+import { bodyView, settings as fieldSettings } from '../../atlas/body-view.js'
+import { starField } from './field.js'
 import { experiment } from './activity-ui.js'
 import '../../atlas/escape.js'
 import { stars, dwarfs, color, physical } from './model.js'
@@ -78,7 +80,8 @@ function diagram() {
     g.fillText(stars[i][0], u + (left ? -13 : 13), v + 4)
   }
 }
-const activity = experiment(stars, () => index)
+const splats = bodyView('astra', starField)
+const activity = experiment(stars, () => index, splats.update)
 function orbit() {
   const [d, a] = params(),
     s = physical(stars[index], 10 ** d, a)
@@ -136,6 +139,7 @@ setup(
     index,
     settings: params(),
     activity: activity.save(),
+    splats: splats.save(),
     star: physical(stars[index], 10 ** params()[0], params()[1]),
   }),
   (d) => {
@@ -147,7 +151,9 @@ setup(
       )
     )
       throw Error()
+    const field = fieldSettings(d.splats)
     activity.load(d.index, d.activity)
+    splats.load(field)
     index = d.index
     controls.forEach((k, i) => ($(k).value = d.settings[i]))
   },

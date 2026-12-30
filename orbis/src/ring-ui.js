@@ -27,7 +27,7 @@ export function validateDisk(q) {
   for (const [k, [, min, max]] of Object.entries(controls))
     if (!Number.isFinite(q[k]) || q[k] < min || q[k] > max) throw Error()
 }
-export function rings() {
+export function rings(field) {
   let item, seed, result, prev, rendered
   for (const [k, [label, min, max, step, value]] of Object.entries(controls)) {
     const el = document.createElement('label'),
@@ -70,9 +70,13 @@ export function rings() {
       request($('ringBody'), 340, item, seed)
       prev = key
     }
-    if (rendered === state) return
+    if (rendered === state) {
+      field({ item, seed, disk: { ...q, result } })
+      return
+    }
     rendered = state
     result = disk({ ...q, amount, density, life: 10 ** q.life })
+    field({ item, seed, disk: { ...q, result } })
     const { limit, initial, mass, reason } = result
     facts('diskFacts', {
       'Fluid Roche limit': fmt(limit) + ' R',

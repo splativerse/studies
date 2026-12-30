@@ -1,7 +1,12 @@
-import { compose, couplingDefaults, types } from './coupling.js'
-import { bake, defaults } from './bezier.js'
-import { sweepRenderer } from './sweep-renderer.js'
-import { initKernels, showKernels, trace } from './kernel-ui.js'
+import {
+  kernelView,
+  kernelDefaults,
+  validateKernels,
+  initKernels,
+  showKernels,
+  trace,
+  installPanel,
+} from './kernel-ui.js'
 import { initial } from './encounter.js'
 import { frame, initPassage, showPassage, validatePassage } from './passage.js'
 import { resolver } from './resolver.js'
@@ -11,21 +16,17 @@ import { $ } from '../../atlas/ui.js'
 import { catalog } from './model.js'
 import { descriptions, galaxies } from './galaxy.js'
 
+installPanel()
 const sample = resolver()
 const anatomy = {
   isGalaxy: (id) => galaxies.includes(id),
-  extension: sweepRenderer,
-  bake: (field, p) => (p?.kernel === 'classic' ? field : bake(p ? compose(field) : field)),
-  prepare: compose,
+  ...kernelView,
   project(p) {
     sample.project(p)
     trace(p)
   },
   limits: {
-    mix: [0, 1, 0.01],
-    gradient: [-1, 1, 0.05],
-    bend: [0, 2, 0.05],
-    reach: [0.35, 1.8, 0.05],
+    ...kernelView.limits,
     arms: [1, 7, 1],
     bulge: [0, 3, 0.05],
     formation: [0, 3, 0.05],
@@ -34,8 +35,7 @@ const anatomy = {
   },
   defaults: (id) => ({
     ...(id === 'pair' ? initial : {}),
-    ...defaults,
-    ...couplingDefaults,
+    ...kernelDefaults,
     resolve: false,
     star: 0,
     group: 'open',
@@ -50,8 +50,7 @@ const anatomy = {
   }),
   validate: (p) => {
     if (p.id === 'pair') validatePassage(p)
-    if (!types.includes(p.coupling)) throw Error()
-    if (!['bezier', 'trace', 'classic'].includes(p.kernel)) throw Error()
+    validateKernels(p)
     if (
       !Number.isInteger(p.star) ||
       p.star < 0 ||

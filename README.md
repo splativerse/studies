@@ -19,7 +19,7 @@ Explore ten scales and processes, from the growth of a leaf to the filaments bet
 
 The studies run locally in your browser. Plantae, Lithos and Hydros use WebGL 2. The field notes explain the models, assumptions and limits of each experiment.
 
-Nebulae and Cosmos use a [shared Gaussian renderer](atlas/) with WebGL 2 and a software projection path. Export a field for relighting or a static 3DGS PLY. Cosmos also generates [matched fields at three scales](cosmos/README.md#paired-fields).
+All four space atlases share a [Gaussian renderer](atlas/). Compare orbital arcs and compact knots in the [protoplanetary disk](https://splativerse.github.io/studies/nebulae/dist/nebulae.html#disk), [planetary rings](https://splativerse.github.io/studies/orbis/dist/orbis.html#splats) and [stellar winds](https://splativerse.github.io/studies/astra/dist/astra.html#splats). Export the curves and ordinary Gaussians together as JSON or expand them into a static 3DGS PLY. Cosmos also generates [matched fields at three scales](cosmos/README.md#paired-fields).
 
 Orbis and Astra include a [VPLanet reference run](https://splativerse.github.io/studies/orbis/dist/orbis.html#vplanet). Follow a young star’s XUV flux and the loss of a mini-Neptune’s hydrogen envelope over ten million years.
 

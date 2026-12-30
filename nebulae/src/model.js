@@ -1,3 +1,4 @@
+import { shape } from './paths.js'
 import { filaments } from './structure.js'
 import { bandwidth } from '../../atlas/bandwidth.js'
 import { background } from './background.js'
@@ -254,5 +255,5 @@ export function generate(p) {
     planetary: [0.018, 2.2, 0.36],
     hii: [0.024, 2.4, 0.38],
   }[id] ?? [0.019 * s * (morphology?.extent ?? 1), 1.8 + k * 1.15, 0.28]
-  return bandwidth(field, p, profile)
+  return shape(bandwidth(field, p, profile), p)
 }

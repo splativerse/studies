@@ -80,7 +80,7 @@ export function factors(r, j) {
   const [x, y, z] = n > 1e-12 ? axis.map((a) => a / n) : [1, 0, 0]
   const quat = [1 + x, 0, -z, y],
     q = Math.hypot(...quat)
-  return { v, k, rotation: q > 1e-8 ? quat.map((a) => a / q) : [0, 0, 1, 0] }
+  return { v, k, axis: [x, y, z], rotation: q > 1e-8 ? quat.map((a) => a / q) : [0, 0, 1, 0] }
 }
 export function ply(field, p) {
   const properties =

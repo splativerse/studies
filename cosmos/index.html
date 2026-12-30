@@ -33,24 +33,6 @@
     </header>
     <main>
       <style>
-        #traces {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          pointer-events: none;
-        }
-        #kernels {
-          gap: 5px;
-        }
-        #kernels button {
-          flex: 1;
-          padding-inline: 6px;
-        }
-        #kernelCount {
-          display: block;
-          margin: 12px 0 0;
-        }
         #finder {
           position: absolute;
           border: 1px solid #8bfae7;
@@ -292,26 +274,7 @@
           </details>
         </div>
         <aside>
-          <section class="panel">
-            <h3>Gaussian shape</h3>
-            <div class="row read" id="kernels" role="group" aria-label="Gaussian shape">
-              <button value="bezier">Bézier</button
-              ><button value="trace" title="Show a sample of the centerlines">Trace</button
-              ><button value="classic">Ellipsoid</button>
-            </div>
-            <span class="mono" id="kernelCount"></span>
-            <div id="curveControls">
-              <label class="pair read"
-                >Coupling<select id="coupling">
-                  <option value="structure">By structure</option>
-                  <option value="independent">Independent</option>
-                  <option value="sheath">Diffuse sheath</option>
-                  <option value="knots">Embedded knots</option>
-                </select></label
-              >
-            </div>
-            <p id="kernelNote" class="summary"></p>
-          </section>
+          <section class="panel" id="kernelPanel"></section>
           <section id="encounter" class="panel" hidden>
             <h3>Gravitational encounter</h3>
             <div class="row read" id="encounterCases"></div>

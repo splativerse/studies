@@ -345,3 +345,70 @@ details p {
     font-size: 14px;
   }
 }
+
+#traces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#kernels {
+  gap: 5px;
+}
+#kernels button {
+  flex: 1;
+  padding-inline: 6px;
+}
+#kernelCount {
+  display: block;
+  margin: 12px 0 0;
+}
+#splats {
+  margin-top: 16px;
+  scroll-margin-top: 12px;
+}
+#splats .grid {
+  margin-top: 20px;
+}
+.field-stage {
+  position: relative;
+  background: #050711;
+  border-radius: 9px;
+  height: clamp(310px, 43vw, 585px);
+  overflow: hidden;
+  color: #d1d8e8;
+  font: var(--mono);
+}
+.field-stage canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+#bodyCPU {
+  pointer-events: none;
+}
+.field-stage span {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  pointer-events: none;
+}
+.field-stage #count {
+  top: 12px;
+  bottom: auto;
+}
+#splats [hidden] {
+  display: none;
+}
+#splats .read {
+  margin-top: 14px;
+}
+@media (max-width: 760px) {
+  .field-stage {
+    height: min(90vw, 450px);
+  }
+}

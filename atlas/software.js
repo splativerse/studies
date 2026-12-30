@@ -1,3 +1,4 @@
+import { visible } from './foreground.js'
 import { stride, illuminate } from './field.js'
 // For software GL, avoid submitting thousands of small instanced quads during motion.
 // Scan the projected ellipse one row at a time using its conditional normal.
@@ -69,7 +70,10 @@ export function softwareRenderer(canvas, fixed = 0) {
       const X = a[j],
         Y = a[j + 1],
         Z = a[j + 2]
-      if (p.slice < 1.99 && Math.abs(-sa * cb * X + sb * Y + ca * cb * Z) > p.slice) continue
+      const depth = -sa * cb * X + sb * Y + ca * cb * Z
+      if (p.slice < 1.99 && Math.abs(depth) > p.slice) continue
+      const visibility = visible(X, Y, Z, depth, a[j + 13], p.bodyRadius)
+      if (!visibility) continue
       const x = w / 2 + (x1 * X + x3 * Z) * scale,
         y = h / 2 + (y1 * X + y2 * Y + y3 * Z) * scale
       const xx = a[j + 3],
@@ -86,7 +90,7 @@ export function softwareRenderer(canvas, fixed = 0) {
       const slope = C / Vy,
         varX = Vx - C * slope,
         inv = 256 / varX
-      const gain = (p.exposure * a[j + 9] * s2) / (6.2831853 * Math.sqrt(varX * Vy))
+      const gain = (visibility * p.exposure * a[j + 9] * s2) / (6.2831853 * Math.sqrt(varX * Vy))
       let red = colors[j] * gain,
         green = colors[j + 1] * gain,
         blue = colors[j + 2] * gain

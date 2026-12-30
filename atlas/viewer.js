@@ -128,7 +128,7 @@ export function viewer(study, catalog, generate, anatomy = null, instrument = nu
       p.exposure = 2
     }
     if (['spiral', 'pair', 'barred'].includes(id)) p.detail = 0.4
-    if (anatomy?.isGalaxy(id)) p.exposure = 0.62
+    if (anatomy?.isGalaxy?.(id)) p.exposure = 0.62
     if (id === 'supercluster') p.zoom = 0.82
     if (id === 'oort') p.exposure = 2.2
     refresh()
@@ -153,7 +153,7 @@ export function viewer(study, catalog, generate, anatomy = null, instrument = nu
       $('structureValue').textContent = Math.round(12 + 24 * p.structure)
     if (p.id === 'cluster') $('structureValue').textContent = Math.round(350 * p.structure)
     if (anatomy) {
-      $('armsValue').textContent = p.arms
+      if (p.arms !== undefined) $('armsValue').textContent = p.arms
       $('mixValue').textContent = Math.round(p.mix * 100) + '%'
     }
     if (['spiral', 'barred', 'flocculent', 'pair'].includes(p.id))
@@ -171,12 +171,28 @@ export function viewer(study, catalog, generate, anatomy = null, instrument = nu
   preview.hidden = true
   el.after(preview)
   const project = softwareRenderer(preview)
+  // The sightline diagnostic needs an expanded CPU mixture. Keep the
+  // compact GPU path while the instrument is offscreen.
+  const visiblePanels = new Set()
+  if (instrument?.panels) {
+    const visibility = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visiblePanels.add(entry.target)
+          else visiblePanels.delete(entry.target)
+        }
+        if (visiblePanels.size && field) draw()
+      },
+      { rootMargin: '100px' },
+    )
+    instrument.panels.forEach((panel) => visibility.observe(panel))
+  }
   let previousProbe, previousField
   function display(motion) {
-    if (instrument) {
+    if (instrument && (!instrument.panels || visiblePanels.size)) {
       const key = [p.yaw, p.pitch, p.nm].join()
       if (previousProbe !== key || field !== previousField) {
-        instrument.show(field, p)
+        instrument.show(anatomy?.bake(subset) ?? field, p)
         previousProbe = key
         previousField = field
       }
