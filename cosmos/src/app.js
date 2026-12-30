@@ -1,18 +1,31 @@
+import { compose, couplingDefaults, types } from './coupling.js'
+import { bake, defaults } from './bezier.js'
+import { sweepRenderer } from './sweep-renderer.js'
+import { initKernels, showKernels, trace } from './kernel-ui.js'
 import { initial } from './encounter.js'
 import { frame, initPassage, showPassage, validatePassage } from './passage.js'
 import { resolver } from './resolver.js'
 import { stellar } from './stars.js'
 import { viewer } from '../../atlas/viewer.js'
 import { $ } from '../../atlas/ui.js'
-import { stride } from '../../atlas/field.js'
 import { catalog } from './model.js'
 import { descriptions, galaxies } from './galaxy.js'
 
 const sample = resolver()
 const anatomy = {
   isGalaxy: (id) => galaxies.includes(id),
-  project: sample.project,
+  extension: sweepRenderer,
+  bake: (field, p) => (p?.kernel === 'classic' ? field : bake(p ? compose(field) : field)),
+  prepare: compose,
+  project(p) {
+    sample.project(p)
+    trace(p)
+  },
   limits: {
+    mix: [0, 1, 0.01],
+    gradient: [-1, 1, 0.05],
+    bend: [0, 2, 0.05],
+    reach: [0.35, 1.8, 0.05],
     arms: [1, 7, 1],
     bulge: [0, 3, 0.05],
     formation: [0, 3, 0.05],
@@ -21,6 +34,8 @@ const anatomy = {
   },
   defaults: (id) => ({
     ...(id === 'pair' ? initial : {}),
+    ...defaults,
+    ...couplingDefaults,
     resolve: false,
     star: 0,
     group: 'open',
@@ -35,6 +50,8 @@ const anatomy = {
   }),
   validate: (p) => {
     if (p.id === 'pair') validatePassage(p)
+    if (!types.includes(p.coupling)) throw Error()
+    if (!['bezier', 'trace', 'classic'].includes(p.kernel)) throw Error()
     if (
       !Number.isInteger(p.star) ||
       p.star < 0 ||
@@ -57,6 +74,7 @@ const anatomy = {
   },
   init(control, settings, refresh, redraw, regenerate) {
     initPassage(settings, regenerate)
+    initKernels(control, settings, regenerate)
     for (const [k, title] of Object.entries({
       arms: 'Arm count',
       bulge: 'Bulge light',
@@ -83,14 +101,13 @@ const anatomy = {
     sample.bind(field, p)
     const rows = field.populations
     $('parts').hidden = $('edge').hidden = $('face').hidden = !rows
-    if (!rows) return field
+    if (!rows) return showKernels(field, p)
     const part = rows.find((x) => x.key === p.layer)
     $('layer').replaceChildren(new Option('Whole galaxy', ''), ...rows.map((x) => new Option(x.label, x.key)))
     $('layer').value = p.layer = part?.key ?? ''
     $('partNote').textContent = part
       ? part.description
       : 'Separate the light of stars and gas from the dust that obscures them.'
-    $('count').textContent = (part?.count ?? p.count).toLocaleString('en-US') + ' splats'
     for (const [k, v] of Object.entries({
       arms: ['pair', 'spiral', 'barred', 'flocculent'].includes(p.id),
       bulge: p.id !== 'irregular',
@@ -100,9 +117,7 @@ const anatomy = {
     })) {
       $(k).parentElement.style.display = v ? 'block' : 'none'
     }
-    return part
-      ? { ...field, rows: field.rows.subarray(part.start * stride, (part.start + part.count) * stride) }
-      : field
+    return showKernels(field, p, part)
   },
 }
 viewer('cosmos', catalog, frame, anatomy)

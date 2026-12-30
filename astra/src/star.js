@@ -1,16 +1,18 @@
+import { continuum, extinction } from '../../atlas/spectral.js'
 import { section } from '../../atlas/section.js'
 import { renderDisc, clamp, noiseField, random, blend } from '../../atlas/paint.js'
 import { color } from './model.js'
 import { zones, variable, wind } from './activity.js'
 
-export function render(canvas, star, s, q, view, seed, spots, fast) {
+export function render(canvas, star, s, q, view, seed, spots, fast, nm) {
   const n = noiseField(seed),
     rnd = random(seed)
   const giant = star[0] === 'Red supergiant'
   const cut = view === 'Cutaway',
     out = view === 'Outflow'
   const v = giant ? variable(q) : { radius: 1, temp: 1, depth: 0, cooling: 1 }
-  const rgb = color(star[1] * v.temp)
+  const rgb = nm ? Array(3).fill(255 * continuum(nm, star[1] * v.temp) ** 0.48) : color(star[1] * v.temp)
+  const dustScale = nm ? extinction(nm) : 1
   const rough = q.rough / 100
   const zone = zones(star).map(([name, end, hex]) => ({
     name,
@@ -56,9 +58,12 @@ export function render(canvas, star, s, q, view, seed, spots, fast) {
       (1 + (0.065 + rough * 0.25) * fine + 0.6 * rough * large + 0.07 * n(x * 94, y * 94, z * 94)) *
       (1 - 0.75 * spot) *
       v.temp ** 4
-    const tint = blend(rgb, [255, 97, 29], rough * clamp(0.38 - large))
+    const tint = nm ? rgb : blend(rgb, [255, 97, 29], rough * clamp(0.38 - large))
     return tint.map(
-      (c, i) => c * intensity * (1 - patch + patch * v.cooling * Math.exp(-v.depth * (0.8 + 0.22 * i))),
+      (c, i) =>
+        c *
+        intensity *
+        (1 - patch + patch * v.cooling * Math.exp(-v.depth * (nm ? dustScale : 0.8 + 0.22 * i))),
     )
   })
   if (!out) return

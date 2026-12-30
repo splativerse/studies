@@ -1,10 +1,12 @@
+import { wavelength } from './wavelength.js'
+import { selectBand, bandDefaults, validateBand } from './spectral.js'
 import { softwareRenderer } from './software.js'
 import { $, fmt, button, save, setup } from './ui.js'
 import { stride } from './field.js'
 import { renderer } from './gaussian.js'
 import { ply, packet } from './export.js'
 const pc = { km: 1 / 3.08567758e13, AU: 1 / 206264.806, pc: 1, kpc: 1000, Mpc: 1e6 }
-export function viewer(study, catalog, generate, anatomy = null) {
+export function viewer(study, catalog, generate, anatomy = null, instrument = null) {
   let subset
   const el = $('view')
   let render,
@@ -16,7 +18,7 @@ export function viewer(study, catalog, generate, anatomy = null) {
     benchmark = 0,
     prev = 0
   try {
-    render = renderer(el)
+    render = renderer(el, anatomy?.extension)
   } catch (e) {
     console.warn(e.message + ' Using the software projector.')
   }
@@ -44,7 +46,7 @@ export function viewer(study, catalog, generate, anatomy = null) {
     slider.oninput = () => {
       p[k] = +slider.value
       readout()
-      if (box === 'shape' || (box === 'popControls' && k !== 'dust')) rebuild()
+      if (box === 'shape' || box === 'curveControls' || (box === 'popControls' && k !== 'dust')) rebuild()
       else interact()
     }
     label.append(out, title, slider)
@@ -59,9 +61,19 @@ export function viewer(study, catalog, generate, anatomy = null) {
   control('shape', 'structure', 'Structure')
   control('shape', 'detail', 'Fine structure')
   control('look', 'backlight', 'Background emission')
+  const band = wavelength(
+    () => {
+      filter()
+      interact()
+    },
+    () => ({ study, settings: p }),
+  )
   function filter() {
     subset = field
     if (anatomy) subset = anatomy.filter(field, p)
+    const { data, scene } = selectBand(subset, p)
+    band(p, data)
+    subset = anatomy?.prepare ? anatomy.prepare(scene) : scene
   }
   if (anatomy)
     anatomy.init(
@@ -81,6 +93,8 @@ export function viewer(study, catalog, generate, anatomy = null) {
       },
     )
   const base = (id) => ({
+    ...bandDefaults,
+    ...instrument?.defaults,
     ...anatomy?.defaults(id),
     id,
     seed: +$('seed').value,
@@ -101,7 +115,13 @@ export function viewer(study, catalog, generate, anatomy = null) {
     dark: id === 'dark',
   })
   function select(id) {
+    const previous = p
     p = base(id)
+    if (previous) {
+      for (const key of ['nm', 'mono', 'kernel', 'coupling', 'gradient', 'mix', 'reach', 'bend'])
+        if (key in previous) p[key] = previous[key]
+    }
+    if (id === 'belt' && instrument) p.offsetAt = 0.55
     if (id === 'web' || id === 'walls') {
       p.zoom = 0.87
       p.slice = 0.37
@@ -132,7 +152,10 @@ export function viewer(study, catalog, generate, anatomy = null) {
     if (p.id === 'web' || p.id === 'walls')
       $('structureValue').textContent = Math.round(12 + 24 * p.structure)
     if (p.id === 'cluster') $('structureValue').textContent = Math.round(350 * p.structure)
-    if (anatomy) $('armsValue').textContent = p.arms
+    if (anatomy) {
+      $('armsValue').textContent = p.arms
+      $('mixValue').textContent = Math.round(p.mix * 100) + '%'
+    }
     if (['spiral', 'barred', 'flocculent', 'pair'].includes(p.id))
       $('structureValue').textContent = fmt((Math.atan(1 / (2.7 * p.structure)) * 180) / Math.PI) + '°'
     $('detailValue').textContent = Math.round(p.detail * 100) + '%'
@@ -148,11 +171,20 @@ export function viewer(study, catalog, generate, anatomy = null) {
   preview.hidden = true
   el.after(preview)
   const project = softwareRenderer(preview)
+  let previousProbe, previousField
   function display(motion) {
+    if (instrument) {
+      const key = [p.yaw, p.pitch, p.nm].join()
+      if (previousProbe !== key || field !== previousField) {
+        instrument.show(field, p)
+        previousProbe = key
+        previousField = field
+      }
+    }
     anatomy?.project(p)
     preview.hidden = !!render && !(motion && software)
     if (preview.hidden) render(subset, p)
-    else project(subset, p, motion ? 270 : 720)
+    else project(anatomy?.bake(subset) ?? subset, p, motion ? 270 : 720)
   }
   let settle,
     moving = false
@@ -201,6 +233,9 @@ export function viewer(study, catalog, generate, anatomy = null) {
     $('material').textContent = material
     const t0 = performance.now()
     field = generate(p)
+    if (field.morphology)
+      $('material').textContent =
+        field.morphology.name + ' · ' + field.morphology.branches + ' branches · ' + material
     buildTime = performance.now() - t0
     $('sourceLabel').hidden = field.lights.length < 2
     $('solo').value = p.solo
@@ -351,7 +386,10 @@ export function viewer(study, catalog, generate, anatomy = null) {
   $('field').onclick = () => save(p.id + '-' + p.seed + '-field.json', packet(field, p, catalog[p.id], study))
   $('ply').onclick = () => {
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([ply(field, p)], { type: 'application/octet-stream' }))
+    const full = p.mono ? selectBand(field, { ...p, layer: '' }).scene : field
+    link.href = URL.createObjectURL(
+      new Blob([ply(anatomy?.bake(full, p) ?? full, p)], { type: 'application/octet-stream' }),
+    )
     link.download = p.id + '-' + p.seed + '.ply'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 2000)
@@ -360,7 +398,16 @@ export function viewer(study, catalog, generate, anatomy = null) {
     study,
     () => ({ seed: p.seed, settings: p }),
     (d) => {
-      const s = { ...anatomy?.defaults(d.settings.id), detail: 0.28, backlight: 1, ...d.settings }
+      const s = {
+        ...bandDefaults,
+        ...instrument?.defaults,
+        ...anatomy?.defaults(d.settings.id),
+        detail: 0.28,
+        backlight: 1,
+        ...d.settings,
+      }
+      validateBand(s)
+      instrument?.validate(s)
       if (anatomy) anatomy.validate(s)
       if (
         !Number.isInteger(s.solo) ||
@@ -384,7 +431,7 @@ export function viewer(study, catalog, generate, anatomy = null) {
     readout()
     draw()
   })
-  select(keys.includes(location.hash.slice(1)) ? location.hash.slice(1) : keys[0])
+  select(instrument?.initial ?? (keys.includes(location.hash.slice(1)) ? location.hash.slice(1) : keys[0]))
   window.addEventListener('hashchange', () => {
     const id = location.hash.slice(1)
     if (keys.includes(id)) select(id)
@@ -399,7 +446,7 @@ export function viewer(study, catalog, generate, anatomy = null) {
     const mini = document.createElement('canvas')
     mini.style.cssText = 'position:absolute;left:-600px;top:0;width:168px;height:115px'
     document.body.append(mini)
-    const paint = render ? renderer(mini) : softwareRenderer(mini)
+    const paint = render ? renderer(mini, anatomy?.extension) : softwareRenderer(mini)
     function next() {
       const id = ordered.shift()
       if (!id) {
@@ -409,7 +456,9 @@ export function viewer(study, catalog, generate, anatomy = null) {
       const [name, width, unit] = catalog[id]
       const q = { ...base(id), seed: 1729, count: 2000 }
       if (id === 'web' || id === 'walls') q.slice = 0.45
-      paint(generate(q), q)
+      const raw = generate(q)
+      const view = anatomy?.prepare ? anatomy.prepare(raw) : raw
+      paint(render ? view : (anatomy?.bake(view) ?? view), q)
       const tile = button(name, () => {
         select(id)
         $('stage').scrollIntoView({ block: 'center' })

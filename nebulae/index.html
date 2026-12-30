@@ -195,8 +195,91 @@
             <p id="caption" class="summary"></p>
             <p class="summary" id="bench" role="status"></p>
           </div>
+          <section class="panel read">
+            <div class="pair">
+              <h3>Inside the field</h3>
+              <button id="saveProbe">Observer data ↓</button>
+            </div>
+            <p class="summary">
+              Look along the camera axis through the horizontal midline. Move from the near side (+) through
+              the center to the far side (−). Offsets use the frame radius. For the belt, try a sideways
+              offset of 0.55.
+            </p>
+            <label class="control"
+              ><output id="depthAtRead"></output>Observer depth<input
+                id="depthAt"
+                type="range"
+                min="-1.5"
+                max="1.5"
+                step="0.01" /></label
+            ><label class="control"
+              ><output id="offsetAtRead"></output>Sideways offset<input
+                id="offsetAt"
+                type="range"
+                min="-1"
+                max="1"
+                step="0.01"
+            /></label>
+            <p class="mono" id="through"></p>
+            <p class="summary">
+              The foreground fraction measures weighted material along a single ray. Human visibility also
+              depends on illumination, contrast and sensitivity.
+            </p>
+          </section>
+          <details id="zodi" class="settings read">
+            <summary>Zodiacal light</summary>
+            <p class="summary">
+              A separate Solar System experiment. The sky spans 360° around the dust plane, with the Sun’s
+              longitude centered. The warm scale compresses brightness. The direct Sun is omitted.
+            </p>
+            <canvas
+              id="zSky"
+              width="336"
+              height="168"
+              style="width: 100%; border-radius: 8px"
+              class="read"
+              aria-label="Zodiacal glow around the Sun's longitude"
+            ></canvas>
+            <div class="pair mono"><span>−180°</span><span>Sun · 0°</span><span>+180°</span></div>
+            <p class="summary" id="elongations"></p>
+            <label class="control"
+              ><output id="zRadiusRead"></output>Orbital radius · AU<input
+                id="zRadius"
+                type="range"
+                min="0.3"
+                max="3"
+                step="0.05" /></label
+            ><label class="control"
+              ><output id="zHeightRead"></output>Height above dust plane · AU<input
+                id="zHeight"
+                type="range"
+                min="-0.5"
+                max="0.5"
+                step="0.01" /></label
+            ><label class="control"
+              ><output id="zDustRead"></output>Dust abundance ×<input
+                id="zDust"
+                type="range"
+                min="0"
+                max="5"
+                step="0.05" /></label
+            ><label class="control"
+              ><output id="zGRead"></output>Forward scattering g<input
+                id="zG"
+                type="range"
+                min="0"
+                max="0.85"
+                step="0.01"
+            /></label>
+            <p class="summary">
+              Change wavelength with the spectrum control. The
+              <a href="https://iopscience.iop.org/article/10.3847/1538-4357/abad3d">smooth cloud model</a>
+              inspires this single-scattering approximation. It omits thermal emission and dust bands.
+            </p>
+          </details>
         </div>
         <aside>
+          <section class="panel" id="wavelength"></section>
           <div class="panel">
             <h3>Projection</h3>
             <div class="pair read">
@@ -260,6 +343,12 @@
       <form method="dialog"><button>Close</button></form>
       <h2>Nebulae field notes</h2>
       <h3>Material and light</h3>
+      <p>
+        Shuffle changes the extent, thickness, orientation and branching of dark clouds, molecular complexes
+        and nurseries. The 300–2,500 nm plot shows relative template strength before internal illumination.
+        Dark nebulae show dust extinction. Use Illuminated view to preview a band. Line widths and strengths
+        are illustrative.
+      </p>
       <p>
         Compare a thin <a href="https://science.nasa.gov/svs/how-planets-are-born/">planet-forming disk</a>, a
         dusty belt and a nearly isotropic

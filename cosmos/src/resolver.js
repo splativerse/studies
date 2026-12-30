@@ -1,3 +1,4 @@
+import { continuum, grid } from '../../atlas/spectral.js'
 import { $, button, fmt, save } from '../../atlas/ui.js'
 import { stellar, rootKernel, resolve } from './stars.js'
 import { catalog } from './model.js'
@@ -52,6 +53,10 @@ export function resolver() {
       settings: p,
       units: 'pc from galaxy center',
       selected: +$('starId').value,
+      selectedContinuum: {
+        unit: 'relative B_lambda, peak in band = 1',
+        samples: grid.map((n) => [n, continuum(n, sample.stars[p.star].temperatureK)]),
+      },
       ...sample,
     })
   canvas.onclick = (e) => {
@@ -103,8 +108,14 @@ export function resolver() {
       const x = 500 + (star.xyzPc[0] - center[0]) * scale,
         y = 200 + (star.xyzPc[2] - center[2]) * scale
       const r = 1.1 + 1.4 * Math.log10(1 + star.luminositySolar * 12)
-      const tint =
-        star.temperatureK > 7000 ? '150,196,255' : star.temperatureK > 5000 ? '255,244,217' : '255,162,106'
+      if (p.mono) ctx.globalAlpha = continuum(p.nm, star.temperatureK) ** 0.5
+      const tint = p.mono
+        ? '255,255,255'
+        : star.temperatureK > 7000
+          ? '150,196,255'
+          : star.temperatureK > 5000
+            ? '255,244,217'
+            : '255,162,106'
       const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 3)
       glow.addColorStop(0, '#fff')
       glow.addColorStop(0.23, 'rgba(' + tint + ',.8)')
@@ -113,6 +124,7 @@ export function resolver() {
       ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6)
       return [x, y]
     })
+    ctx.globalAlpha = 1
     const index = +$('starId').value,
       star = sample.stars[index]
     ctx.strokeStyle = '#7ffadc'
@@ -128,7 +140,11 @@ export function resolver() {
       fmt(star.massSolar) +
       ' M☉ · ' +
       fmt(star.luminositySolar) +
-      ' L☉'
+      ' L☉ · ' +
+      p.nm +
+      ' nm · ' +
+      fmt(continuum(p.nm, star.temperatureK) * 100) +
+      '% of band peak'
   }
   function project(q) {
     if (!q.resolve || !sample || !field.populations) return

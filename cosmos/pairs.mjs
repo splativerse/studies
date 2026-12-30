@@ -1,3 +1,5 @@
+import { link, couplingDefaults } from './src/coupling.js'
+import { defaults } from './src/bezier.js'
 // Write one matched three-scale galaxy as JSON on stdout. No browser required.
 import { initial } from './src/encounter.js'
 import { galaxy, galaxies } from './src/galaxy.js'
@@ -18,6 +20,8 @@ if (
   process.exit(1)
 }
 const settings = {
+  ...defaults,
+  ...couplingDefaults,
   ...(id === 'pair' ? initial : {}),
   id,
   seed: +seed,
@@ -31,7 +35,7 @@ const settings = {
   bulge: 1,
   dust: 1,
 }
-const fine = galaxy(settings)
+const fine = link(galaxy(settings), settings)
 const middle = coarsen(fine.rows, fine.populations, 32)
 const coarse = coarsen(middle.rows, middle.populations, 8)
 function level({ rows, populations, parentOf, bins }) {

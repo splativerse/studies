@@ -127,7 +127,7 @@ export function softwareRenderer(canvas, fixed = 0) {
       if (dust && extinction[i / 4] > 0) {
         const t = extinction[i / 4]
         for (let k = 0; k < 3; k++) {
-          const depth = t * [0.55, 1, 1.6][k]
+          const depth = t * (p.mono ? 1 : [0.55, 1, 1.6][k])
           light[j + k] *= -Math.expm1(-depth) / depth
         }
       }

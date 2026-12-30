@@ -640,7 +640,20 @@ function showParams() {
     el('span', row, '', formatted(k, volume.params[k], volume.params))
   }
 }
+$('anvil').onclick = (e) => {
+  e.preventDefault()
+  openAnvil()
+}
+function openAnvil() {
+  preset('Towering cumulus', state.seed)
+  tab(true)
+  $('systemType').value = '0'
+  $('systemType').dispatchEvent(new Event('change'))
+  $('tilt').value = 80
+  $('tilt').dispatchEvent(new Event('input'))
+}
 preset('Cloud onset')
+if (location.hash === '#anvil') openAnvil()
 if (['#systems', '#isolated', '#front'].includes(location.hash)) {
   tab(true)
   if (location.hash !== '#systems') {

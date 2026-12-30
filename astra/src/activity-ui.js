@@ -1,3 +1,5 @@
+import { wavelength } from '../../atlas/wavelength.js'
+import { bandDefaults, validateBand, grid } from '../../atlas/spectral.js'
 import { $, button, graph, line, facts, fmt } from '../../atlas/ui.js'
 import { activity, wind, zones, variable, emission } from './activity.js'
 import { render } from './star.js'
@@ -27,6 +29,11 @@ export function experiment(stars, selection) {
     frame,
     play = false,
     last = 0
+  const focus = { ...bandDefaults }
+  const band = wavelength(
+    () => update(true),
+    () => ({ study: 'astra', star: star[0], q, focus }),
+  )
   const controls = {}
   for (const [k, [name, min, max, step]] of Object.entries(sliders)) {
     const input = document.createElement('input'),
@@ -120,6 +127,10 @@ export function experiment(stars, selection) {
       g.fillText('1e' + t, 37, top + 4)
     }
     const temp = star[1] * (star[0] === 'Red supergiant' ? variable(q).temp : 1)
+    band(focus, {
+      quantity: 'Photospheric power per nm / total photospheric power',
+      values: grid.map((n) => emission(1239.841984 / n, temp, q).thermal / n),
+    })
     const curves = [
       ['total', getComputedStyle($('peak')).color],
       ['thermal', ink],
@@ -248,7 +259,17 @@ export function experiment(stars, selection) {
     spectrum()
     clearTimeout(timer)
     const paint = (low) =>
-      render($('star'), star, stat, q, mode, +$('seed').value + idx, +$('spots').value / 100, low)
+      render(
+        $('star'),
+        star,
+        stat,
+        q,
+        mode,
+        +$('seed').value + idx,
+        +$('spots').value / 100,
+        low,
+        focus.mono ? focus.nm : null,
+      )
     paint(fast)
     if (fast) timer = setTimeout(() => paint(false), 180)
   }
@@ -264,6 +285,9 @@ export function experiment(stars, selection) {
       }
     }
     stop()
+    const wavelengthSettings = { ...bandDefaults, ...settings?.focus }
+    validateBand(wavelengthSettings)
+    Object.assign(focus, wavelengthSettings)
     $('solar').checked = !!settings?.solar
     star = current
     q = vals
@@ -275,6 +299,7 @@ export function experiment(stars, selection) {
     return {
       mode,
       narrow,
+      focus,
       solar: $('solar').checked,
       q,
       zones: zones(star),

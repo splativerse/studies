@@ -6,15 +6,18 @@ function support(v, b, profile, hardness, edge = false) {
   const [ux, uz] = v.heading
 
   const { x, y, z, length, width, vertical, slope } = b
+  const bent = profile === 'bezier' && b.bow
+  const spread = width + (bent ? Math.abs(b.flare) : 0)
+  const height = vertical + (bent ? Math.abs(b.bow) * 1.1 : 0)
   const extent = length + Math.abs(slope) * vertical
-  const rx = Math.hypot(ux * extent, uz * width),
-    rz = Math.hypot(uz * extent, ux * width)
+  const rx = Math.hypot(ux * extent, uz * spread),
+    rz = Math.hypot(uz * extent, ux * spread)
   const bounds = (i, p, r) => [
     Math.max(0, Math.ceil((p - r - origin[i]) / step[i] - 0.5)),
     Math.min(n - 1, Math.floor((p + r - origin[i]) / step[i] - 0.5)),
   ]
   const [i0, i1] = bounds(0, x, rx),
-    [j0, j1] = bounds(1, y, vertical),
+    [j0, j1] = bounds(1, y, height),
     [k0, k1] = bounds(2, z, rz)
   let norm = 0
   const indices = [],
@@ -26,12 +29,15 @@ function support(v, b, profile, hardness, edge = false) {
         dz = origin[2] + (k + 0.5) * step[2] - z
       for (let i = i0; i <= i1; i++) {
         const dx = origin[0] + (i + 0.5) * step[0] - x
-        const q =
-          ((dx * ux + dz * uz - slope * dy) / length) ** 2 +
-          ((dz * ux - dx * uz) / width) ** 2 +
-          (dy / vertical) ** 2
+        const u = (dx * ux + dz * uz - slope * dy) / length
+        const cross = dz * ux - dx * uz - (bent ? b.flare * u : 0)
+        const rise = dy - (bent ? b.bow * u * u * (1 - 0.1 * u) : 0)
+        const q = u * u + (cross / width) ** 2 + (rise / vertical) ** 2
         if (q >= 1) continue
-        const value = profile === 'gaussian' ? Math.exp(-4.5 * q) : (1 - q ** (hardness / 2)) ** 2
+        const value =
+          profile === 'compact'
+            ? (1 - q ** (hardness / 2)) ** 2
+            : Math.exp(-4.5 * q) * (bent ? 1 + b.gradient * u : 1)
         const index = i + n * (j + n * k)
         const sensitivity = edge ? 1 / (1 + sigma[index] * 250) : 1
         indices.push(index)
@@ -53,7 +59,12 @@ function support(v, b, profile, hardness, edge = false) {
 export function projectBodies(v, profile = 'compact', hardness = 2, rounds = 4) {
   const { sigma } = v
   const predicted = new Float32Array(sigma.length)
-  const bodies = v.bodies.map((b) => support(v, b, profile, hardness)).filter(Boolean)
+  const candidates = v.bodies.slice()
+  if (profile === 'bezier') {
+    // Jointly solve for a straight and a bent candidate on each rib.
+    for (const b of v.bodies) if (b.bow) candidates.push({ ...b, bow: 0, flare: 0, gradient: 0 })
+  }
+  const bodies = candidates.map((b) => support(v, b, profile, hardness)).filter(Boolean)
   // Nonnegative coordinate descent. Each update accounts for the extinction
   // already supplied by every other body. No independently composited slabs.
   for (let pass = 0; pass < rounds; pass++) {

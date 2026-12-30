@@ -17,6 +17,35 @@ export function packet(field, settings, entry, study) {
           ),
         }
       : undefined,
+    bezier: field.sweeps
+      ? {
+          version: 1,
+          density: '6t(1-t) dt on [0,1] convolved with isotropic Gaussian of standard deviation sigma',
+          schema: [
+            'row',
+            'sigma',
+            'x0',
+            'y0',
+            'z0',
+            'x1',
+            'y1',
+            'z1',
+            'x2',
+            'y2',
+            'z2',
+            'x3',
+            'y3',
+            'z3',
+            'curveFraction',
+            'gradient',
+            'attachment',
+            'knotT',
+          ],
+          attachments: ['independent', 'sheath', 'knot'],
+          curves: curveRecords(field.sweeps, field.links),
+        }
+      : undefined,
+    morphology: field.morphology,
     passage: field.passage,
     motion: field.motion,
     populations: field.populations,
@@ -101,4 +130,16 @@ export function ply(field, p) {
     ].forEach(write)
   }
   return bytes
+}
+
+function curveRecords(data, links) {
+  const result = []
+  for (let i = 0; i < data.length; i += 13)
+    if (data[i])
+      result.push([
+        i / 13,
+        ...data.subarray(i, i + 13),
+        ...(links ? links.subarray((i / 13) * 4, (i / 13) * 4 + 4) : [1, 0, 0, 0.5]),
+      ])
+  return result
 }

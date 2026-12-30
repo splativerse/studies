@@ -66,7 +66,7 @@ const tone = `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform sampler2D field;
-uniform bool dark;
+uniform bool dark,mono;
 uniform sampler2D sky;
 uniform vec2 extent;
 uniform float backlight;
@@ -75,7 +75,7 @@ void main(){
  vec4 sum=texture(field,uv);
  vec3 x=sum.rgb;
  if(sum.a>0.){
-    vec3 tau=max(vec3(.0002),sum.a*8.*vec3(.55,1.,1.6));
+    vec3 tau=max(vec3(.0002),sum.a*8.*(mono?vec3(1.):vec3(.55,1.,1.6)));
     x*=(1.-exp(-tau))/tau;
  }
  vec3 bg=vec3(.018,.029,.056);
@@ -83,7 +83,7 @@ void main(){
  if(dark)rgb=texture(sky,vec2(.5)+(uv-.5)*extent).rgb*backlight*exp(-3.*x);
  rgba=vec4(bg+rgb,1.);
 }`
-export function renderer(canvas) {
+export function renderer(canvas, extension) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: false })
   if (!gl) throw Error('This view needs WebGL 2. Enable hardware acceleration or use a WebGL 2 browser.')
   function program(v, f) {
@@ -121,7 +121,8 @@ export function renderer(canvas) {
       'light[0]',
     ].map((k) => [k, loc(k)]),
   )
-  const dark = gl.getUniformLocation(display, 'dark')
+  const dark = gl.getUniformLocation(display, 'dark'),
+    mono = gl.getUniformLocation(display, 'mono')
   const sky = gl.createTexture()
   const sampler = gl.getUniformLocation(display, 'sky'),
     extent = gl.getUniformLocation(display, 'extent'),
@@ -150,6 +151,8 @@ export function renderer(canvas) {
     gl.vertexAttribDivisor(i, 1)
     offset += n
   })
+  const extra = extension?.(gl, program, fragment)
+  let rowCount = 0
   let last = null,
     W = 0,
     H = 0
@@ -180,8 +183,10 @@ export function renderer(canvas) {
     }
     gl.bindVertexArray(vao)
     if (last !== field) {
+      const rows = extra?.prepare(field) ?? field.rows
+      rowCount = rows.length / stride
       gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-      gl.bufferData(gl.ARRAY_BUFFER, field.rows, gl.STATIC_DRAW)
+      gl.bufferData(gl.ARRAY_BUFFER, rows, gl.STATIC_DRAW)
       if (field.background) {
         const bg = backdrop(field)
         gl.activeTexture(gl.TEXTURE1)
@@ -215,7 +220,8 @@ export function renderer(canvas) {
     gl.uniform1f(ids.dust, p.layer === 'dust' ? -1 : (p.dust ?? 1))
     gl.uniform1i(ids.mode, p.mode)
     gl.uniform1i(ids.solo, p.solo)
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, field.rows.length / stride)
+    if (rowCount) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, rowCount)
+    extra?.draw(p, w, h, ca, sa, cb, sb)
     gl.disable(gl.BLEND)
     gl.bindVertexArray(null)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -224,6 +230,7 @@ export function renderer(canvas) {
     gl.uniform1i(sampler, 1)
     gl.uniform2f(extent, w / side, -h / side)
     gl.uniform1f(backlight, p.backlight)
+    gl.uniform1i(mono, p.mono ? 1 : 0)
     gl.uniform1i(dark, p.dark && p.mode === 0 ? 1 : 0)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }

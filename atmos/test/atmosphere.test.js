@@ -128,3 +128,17 @@ test('local horizontal bands are visible even if the whole layer sums cancel', (
   const [x, y, z] = banding(v, u)
   assert.ok(y > 1 && x < 0.1 && z === 0)
 })
+
+test('a tropopause-limited energetic tower spreads a crown with curved and ordinary fitted bodies', () => {
+  const params = { ...recipe.params, temp: 31, rh: 89, lapse: 8.3, cap: 9, lift: 1.4, width: 3 }
+  const v = cellVolume(generate({ ...recipe, params }), 0, 64)
+  assert(v.anvil?.length > 3000)
+  const g = projectBodies(v, 'gaussian'),
+    hybrid = projectBodies(v, 'bezier')
+  assert(hybrid.fitted.some((b) => b.bow && b.weight > 0))
+  assert(hybrid.fitted.some((b) => !b.bow && b.weight > 0))
+  near(sum(hybrid.sigma) / sum(v.sigma), 1)
+  assert.notDeepEqual(hybrid.sigma, g.sigma)
+  const dry = cellVolume(generate({ ...recipe, params: { ...params, rh: 35, lapse: 4, cap: 2 } }), 0, 32)
+  assert.equal(dry.anvil, null)
+})

@@ -1,3 +1,4 @@
+import { outflow, crown } from './anvil.js'
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js'
 import { column } from './parcel.js'
 import { clamp, stream } from './volume.js'
@@ -35,10 +36,12 @@ export function cellVolume(scene, site, n = 160) {
     dz = drift * uz
   const radius = Math.min(0.55 * width + 0.22 * depth, 0.85 * width + depth * 0.11)
   const trail = travel * 0.43
+  const anvil = outflow(local, state, depth, layers.wind, radius)
+  const extension = anvil ? anvil.length * 1.2 : 0
   const extent = [
-    3.4 * radius + Math.abs(dx) + 2 * trail * Math.abs(ux),
+    3.4 * radius + Math.abs(dx) + (extension + 2 * trail) * Math.abs(ux),
     Math.max(1, depth * 1.1),
-    3.4 * radius + Math.abs(dz) + 2 * trail * Math.abs(uz),
+    3.4 * radius + Math.abs(dz) + (extension + 2 * trail) * Math.abs(uz),
   ]
   const origin = [
     a.x * 1000 + dx / 2 - extent[0] / 2,
@@ -64,6 +67,7 @@ export function cellVolume(scene, site, n = 160) {
     state,
     bodies: [],
     heading: [ux, uz],
+    anvil,
   }
   if (!depth) return v
   const rand = stream((seed + Math.imul(site, 0x78b5299d)) >>> 0)
@@ -161,10 +165,10 @@ export function cellVolume(scene, site, n = 160) {
         const mid = N(9 * u, 9 * t, 9 * w)
         const high = N(21 * u, 21 * t, 21 * w) + 0.46 * N(42 * u, 42 * t, 42 * w)
         const rim = clamp(1.55 * (s + (0.22 + turbulence) * (0.51 * low + 0.34 * mid + 0.18 * high) - 0.08))
-        sigma[x + n * (y + n * z)] =
-          factor * rim * rim * clamp(0.58 + 0.22 * low + 0.24 * mid + 0.14 * high)
+        sigma[x + n * (y + n * z)] = factor * rim * rim * clamp(0.58 + 0.22 * low + 0.24 * mid + 0.14 * high)
       }
   }
+  if (anvil) crown(v, a.x * 1000 + dx, base + depth, a.z * 1000 + dz, radius, depth, N)
   return v
 }
 

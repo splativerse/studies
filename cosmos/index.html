@@ -33,6 +33,24 @@
     </header>
     <main>
       <style>
+        #traces {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+        }
+        #kernels {
+          gap: 5px;
+        }
+        #kernels button {
+          flex: 1;
+          padding-inline: 6px;
+        }
+        #kernelCount {
+          display: block;
+          margin: 12px 0 0;
+        }
         #finder {
           position: absolute;
           border: 1px solid #8bfae7;
@@ -194,6 +212,7 @@
               tabindex="0"
               aria-label="Splat field, use arrows to rotate and plus or minus to zoom"
             ></canvas>
+            <canvas id="traces" aria-hidden="true" hidden></canvas>
             <div class="pair top"><span id="title"></span><span id="speed"></span></div>
             <div class="pair bottom">
               <div id="meter">
@@ -273,6 +292,26 @@
           </details>
         </div>
         <aside>
+          <section class="panel">
+            <h3>Gaussian shape</h3>
+            <div class="row read" id="kernels" role="group" aria-label="Gaussian shape">
+              <button value="bezier">Bézier</button
+              ><button value="trace" title="Show a sample of the centerlines">Trace</button
+              ><button value="classic">Ellipsoid</button>
+            </div>
+            <span class="mono" id="kernelCount"></span>
+            <div id="curveControls">
+              <label class="pair read"
+                >Coupling<select id="coupling">
+                  <option value="structure">By structure</option>
+                  <option value="independent">Independent</option>
+                  <option value="sheath">Diffuse sheath</option>
+                  <option value="knots">Embedded knots</option>
+                </select></label
+              >
+            </div>
+            <p id="kernelNote" class="summary"></p>
+          </section>
           <section id="encounter" class="panel" hidden>
             <h3>Gravitational encounter</h3>
             <div class="row read" id="encounterCases"></div>
@@ -288,6 +327,7 @@
             <p class="summary" id="partNote"></p>
             <div id="popControls"></div>
           </div>
+          <section class="panel" id="wavelength"></section>
           <div class="panel">
             <h3>Projection</h3>
             <div class="pair read">
@@ -368,9 +408,9 @@
         >
         developed from small initial density fluctuations through gravitational growth. This geometric
         analogue uses
-        <a href="https://iopscience.iop.org/article/10.1088/0004-637X/723/1/364">Voronoi foam</a>. Points
-        project toward the planes between nearby void centers, the filaments at their intersections, and the
-        nodes where filaments meet. Lower the slice thickness to expose the cells. Superclusters need not be
+        <a href="https://iopscience.iop.org/article/10.1088/0004-637X/723/1/364">Voronoi foam</a>. Shared
+        polygon faces carry the sheets, edges carry filaments and vertices carry concentrated light. The same
+        displacement bends all three. Lower the slice thickness to expose the cells. Superclusters need not be
         gravitationally bound.
       </p>
       <p>The large-scale structures are static. This atlas omits cosmic expansion and redshift.</p>
@@ -407,13 +447,28 @@
         mass function are outside this illustration. The brightness of the sample does not calibrate the
         galaxy.
       </p>
-      <h3>Gaussian representation</h3>
+      <h3>Comparing Bézier and ordinary Gaussians</h3>
+      <p>
+        Trace shows sampled centerlines in cyan and endpoints in amber. Span sets their length. Bend changes
+        their curvature. Curve share selects whole sources in Independent mode. With a diffuse sheath or an
+        embedded knot, it divides each eligible source's weight between the curve and an ordinary Gaussian.
+        Weight gradient moves density toward one end while preserving total weight.
+      </p>
+      <p>
+        The JSON field preserves both representations. Spatial curves shape a source at one instant. Motion
+        curves describe its trajectory through time. PLY expands the selected shape into ordinary splats.
+        Outlines reveal the integration intervals.
+      </p>
+      <h3>Wavelength</h3>
+      <p>
+        The 300–2,500 nm plot uses relative emission templates before lighting. Dust alone shows extinction.
+        Use Illuminated view for a monochrome preview. The spectrum is illustrative and excludes redshift.
+      </p>
       <p>
         In galaxies, Fine structure adjusts kernel widths and the contribution of compact stars. In large
         structures, it redistributes local weight among diffuse lobes, intermediate filaments and small knots.
-        Lower values soften the field. Kernel widths adapt to local sampling and the detail budget. For large
-        structures, the integral stays fixed within each neighborhood. The visible brightness can still change
-        as peaks saturate.
+        Lower values soften the field. Kernel widths adapt to local sampling and the detail budget. Peak
+        brightness can change as the same weight spreads out.
       </p>
       <p>
         Each element has a 3D center, full covariance, integrated weight and intrinsic color. The GPU projects

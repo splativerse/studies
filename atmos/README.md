@@ -2,6 +2,8 @@
 
 An independent, offline cloud study for procedural worlds. Open [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) directly in a browser. The page includes the renderer and generator, with no server, model weights, texture assets or GPU requirements.
 
+Open the [anvil experiment](https://splativerse.github.io/studies/atmos/dist/atmos.html#anvil). Switch between the density field, Gaussian bodies and **Gaussian + Bézier**. [Model and comparison](BODIES.md#energetic-anvils)
+
 ## Compare the latest experiments
 
 - [Water rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#rain) and [methane rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#methaneRain) open the precipitation study. Change drop size and collection threshold, then **Save precipitation** to export a surface event. [Fallout model and scope](FALLOUT.md)

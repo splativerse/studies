@@ -24,6 +24,7 @@ export function groupZip(scene, view) {
       origin: v.origin,
       step: v.step,
       heading: v.heading,
+      anvil: v.anvil,
       layout:
         'Reference extinction in inverse metres, x + n*(y + n*z), centers at origin + step*(index+.5), metres Y up.',
       profile: view.profile ?? 'reference',
@@ -298,10 +299,27 @@ export function groups(get, save, redraw) {
       $('fitSystem').textContent = v.site != null && type !== 0 ? 'Full system' : 'Fit system'
       if (v.site != null) {
         const volume = reference(scene, v.site)
+        if (type === 0 && v.span === systems[0][1]) {
+          v.cx = v.cz = 0
+        }
+        if (type === 0 && volume.anvil && v.span === systems[0][1]) {
+          const [ux, uz] = volume.heading
+          const shift = volume.anvil.direction * volume.anvil.length * 0.00025
+          v.cx = (volume.origin[0] + volume.extent[0] / 2) / 1000 + ux * shift
+          v.cz = (volume.origin[2] + volume.extent[2] / 2) / 1000 + uz * shift
+        }
         precipitationPanel($('cellRain'), volume, save)
         const displayed = fieldFor(volume, v)
         $('fitNote').textContent =
           displayed === volume ? '160³ reference' : displayed.fitted.length + ' weighted bodies'
+        if (volume.anvil)
+          $('fitNote').textContent +=
+            ' · Anvil ' +
+            (volume.anvil.length / 1000).toFixed(1) +
+            ' km spread' +
+            (v.profile === 'bezier'
+              ? ' · ' + displayed.fitted.filter((b) => b.bow && b.weight > 0).length + ' curved ribs'
+              : '')
       }
       const site = scene.evolution.sites[index]
       const h = Math.round(v.level * 10)

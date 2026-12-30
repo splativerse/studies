@@ -1,3 +1,4 @@
+import { wrap } from './bezier.js'
 import { encounter, initial, diskScale } from './encounter.js'
 import { cloud, add, scale, tau, unit } from '../../atlas/field.js'
 import { blend, noiseField } from '../../atlas/paint.js'
@@ -261,8 +262,9 @@ export function galaxy(p, capture) {
     start = end
   }
   const field = { ...finish(), populations, nativeShapes }
-  if (!pair) return field
-  const sample = encounter(field, p)
+  if (!pair) return wrap(field, p)
+  const snapshot = encounter(field, p)
+  const sample = (epoch) => wrap(snapshot(epoch), p)
   capture?.(sample)
   return sample(p.epoch ?? initial.epoch)
 }

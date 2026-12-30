@@ -1,3 +1,4 @@
+import { filaments } from './structure.js'
 import { bandwidth } from '../../atlas/bandwidth.js'
 import { background } from './background.js'
 import { cloud, add, scale, unit, cross, tau } from '../../atlas/field.js'
@@ -103,6 +104,7 @@ export const catalog = {
 }
 export function generate(p) {
   const { id, seed, count: N, spread, structure } = p
+  let morphology
   const cloudlet = cloud(seed)
   const { light, shadows, rand, normal, ball, put, scatter } = cloudlet
   const n = noiseField(seed + 921)
@@ -181,8 +183,10 @@ export function generate(p) {
     const nursery = id === 'nursery',
       reflect = id === 'reflection',
       cirrus = id === 'cirrus'
-    const knots = []
-    const arms = cirrus ? 12 : 7
+    const complex = nursery || id === 'dark' || id === 'molecular' ? filaments(p) : null
+    const knots = complex?.knots ?? []
+    morphology = complex?.morphology
+    const arms = complex ? 0 : cirrus ? 12 : 7
     for (let j = 0; j < arms; j++) {
       const a = (j / arms) * tau
       const x = cirrus ? -1 : Math.cos(a) * 0.84,
@@ -200,14 +204,15 @@ export function generate(p) {
         const width = (0.045 + rand() * 0.085) * s
         const amount = (0.3 + rand() ** 2) * (0.7 + 0.6 * t)
         knots.push({ pos, width, amount, dir: unit(add(curve(t + 0.01), pos, -1)) })
-        shadows.push({ pos, sigma: width * 1.15, weight: amount * width * width * 2.8 })
       }
     }
+    for (const { pos, width, amount } of knots)
+      shadows.push({ pos, sigma: width * 1.15, weight: amount * width * width * 2.8 })
     if (nursery) {
-      light([0.05, 0.02, 0], [1, 0.62, 0.28], 0.44)
-      light(knots[12].pos, [0.25, 0.55, 1], 0.85)
-      light(knots[27].pos, [0.55, 0.82, 1], 0.72)
-      light(knots[42].pos, [1, 0.28, 0.13], 0.58)
+      light(complex.sources[0], [1, 0.62, 0.28], 0.44)
+      light(complex.sources[1], [0.25, 0.55, 1], 0.85)
+      light(complex.sources[2], [0.55, 0.82, 1], 0.72)
+      light(complex.sources[3], [1, 0.28, 0.13], 0.58)
     }
     if (reflect) light([0.34, 0.14, 0.1], [0.36, 0.63, 1], 1.7)
     const clusters = knots.map((q) => Array.from({ length: 9 }, () => add(q.pos, scatter(q.width * 0.67))))
@@ -238,6 +243,7 @@ export function generate(p) {
     }
   }
   const field = cloudlet.finish()
+  if (morphology) field.morphology = morphology
   if (id === 'dark') field.background = background(seed)
   const profile = {
     ring: [0.0038, 6, 0.22],
@@ -247,6 +253,6 @@ export function generate(p) {
     remnant: [0.023, 2.6, 0.38],
     planetary: [0.018, 2.2, 0.36],
     hii: [0.024, 2.4, 0.38],
-  }[id] ?? [0.019 * s, 1.8 + k * 1.15, 0.28]
+  }[id] ?? [0.019 * s * (morphology?.extent ?? 1), 1.8 + k * 1.15, 0.28]
   return bandwidth(field, p, profile)
 }

@@ -1,3 +1,4 @@
+import { link } from './coupling.js'
 import { $, button, fmt } from '../../atlas/ui.js'
 import { initial, start, end } from './encounter.js'
 import { galaxy } from './galaxy.js'
@@ -28,6 +29,9 @@ export function validatePassage(p) {
 // Camera controls and layer selection are independent of orbital dynamics.
 let key, sample
 export function frame(p) {
+  return link(snapshot(p), p)
+}
+function snapshot(p) {
   if (p.id !== 'pair') {
     sample = null
     return generate(p)
@@ -47,6 +51,8 @@ export function frame(p) {
     p.peri,
     p.passSpeed,
     p.incline,
+    p.bend,
+    p.reach,
   ].join('/')
   if (sample && key === signature) return sample(p.epoch)
   key = signature

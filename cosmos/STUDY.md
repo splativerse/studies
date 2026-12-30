@@ -28,9 +28,11 @@ Curves can also describe geometry. [NURBS Splatting](https://arxiv.org/abs/2606.
 
 ## Why the large-scale network looks cellular
 
-The [cosmic web](https://www.esa.int/articles/about-us/directorates/science/planck/the-cosmic-microwave-background-and-the-distribution-of-matter-in-the-universe) emerged through gravitational growth. The [Voronoi foam analogy](https://iopscience.iop.org/article/10.1088/0004-637X/723/1/364) associates each cell interior with a void. At equal distance from two centers lies a plane. Three centers define a filament and four a node. The [generator](src/model.js) projects random positions to these features and broadens them using anisotropic Gaussians. A central slice reveals the walls. No physical surface tension is implied.
+The [cosmic web](https://www.esa.int/articles/about-us/directorates/science/planck/the-cosmic-microwave-background-and-the-distribution-of-matter-in-the-universe) emerged through gravitational growth. The [Voronoi foam analogy](https://iopscience.iop.org/article/10.1088/0004-637X/723/1/364) associates each cell interior with a void. At equal distance from two centers lies a plane. Three centers define a filament and four a node. The [generator](src/web.js) clips bisector polygons against the other sites, samples faces by area and unique edges by length, and excludes artificial box edges from the filaments. A common smooth deformation bends both views. The [Bézier Gaussian experiment](BEZIER.md) distributes weight along cubic sections of those shapes. A central slice reveals the walls. No physical surface tension is implied.
 
 This is a topology experiment. Distances and frequencies are illustrative. It omits velocities, the matter power spectrum, survey selection, redshift and expansion. [Laniakea](https://github.com/manlius/laniakea), [Galaxy simulation](https://github.com/angeluriot/Galaxy_simulation) and [UnityNbodyCluster](https://github.com/ageller/UnityNbodyCluster) were reviewed as MIT-licensed references for observational flow fields and GPU particle dynamics. The atlas contains its own sampler and does not distribute those data or solvers.
+
+See the [wavelength inspector](../atlas/README.md#wavelength-experiments) for the rest-frame templates and their limits.
 
 ## Galaxy anatomy
 
