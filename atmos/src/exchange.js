@@ -1,3 +1,4 @@
+import { coldFront, growthMinutes, frontLift, growColumn } from './front.js'
 import { column, medium, ratio, K } from './parcel.js'
 import { clamp, stream } from './volume.js'
 
@@ -29,14 +30,14 @@ export function links(points, reach) {
   for (const e of edges) e[2] /= Math.max(1, weights[e[0]], weights[e[1]])
   return edges
 }
-export function mix(sites, edges) {
+export function mix(sites, edges, rate = 1) {
   for (const a of sites) a.changes = [0, 0, 0, 0]
   const fields = ['vapor', 'lower', 'upper', 'liquid']
   for (const [i, j, w] of edges) {
     const a = sites[i],
       b = sites[j]
     fields.forEach((key, k) => {
-      const flux = (b[key] - a[key]) * w * (k === 3 ? 0.12 : 0.3)
+      const flux = (b[key] - a[key]) * w * rate * (k === 3 ? 0.12 : 0.3)
       a.changes[k] += flux
       b.changes[k] -= flux
     })
@@ -83,19 +84,23 @@ export function evolve(r, points) {
     return { inventory, energy }
   }
   const before = totals()
-  for (let t = 0; t <= r.minutes; t += 10) {
-    if (t && r.coupled) mix(sites, edges)
+  const step = r.growth ? growthMinutes : 10
+  const rate = step / 10
+  for (let t = 0; t <= r.minutes; t += step) {
+    if (t && r.coupled) mix(sites, edges, rate)
     for (const a of sites) {
       const T = a.temperature + offset + a.lower
       const rh = clamp((a.pressure * 100 * a.vapor) / ((gas.epsilon + a.vapor) * gas.saturation(T)), 0.001, 1)
       const gust = clamp(a.gust * 0.9, 0, 1.5)
+      const push = type === coldFront ? frontLift(r, a, t) : 0
+      if (type === coldFront) a.frontLiftKm = push
       const local = {
         ...p,
         pressure: a.pressure,
         temp: T - offset,
         rh: 100 * rh,
         cap: Math.max(0.1, p.cap - a.ground),
-        lift: p.lift * a.strength + gust + a.orographic,
+        lift: push + p.lift * a.strength + gust + a.orographic,
         heat: p.heat * a.strength,
       }
       const s = column(local, 100, { ...layers, trop: layers.trop - a.ground, upper: a.upper })
@@ -106,22 +111,24 @@ export function evolve(r, points) {
       }
       a.gust = 0
       a.source = s.source
-      a.baseHpa = s.depth ? s.baseP / 100 : null
-      a.top = s.top / 1000
       a.base = (s.base ?? 0) / 1000
-      a.depth = s.depth / 1000
+      const fraction = r.growth ? growColumn(a, s, t) : 1
+      if (!r.growth) a.depth = s.depth / 1000
+      a.baseHpa = a.depth ? s.baseP / 100 : null
+      a.top = (a.ascentM ?? s.top) / 1000
       a.work = s.work
-      a.tau = s.tau
+      a.tau = s.tau * fraction ** 2
       a.free = s.free
       a.lift = s.forced / 1000
       a.rh = 100 * rh
       if (t === r.minutes) continue
       // The diagnostic column only prescribes available supply. Process a
-      // fraction each 10 minutes, then evaporate some falling condensate.
-      const supply = Math.min(0.035 * a.vapor, (s.path / (s.density * 1000)) * 0.22 * a.strength)
+      // fraction scaled to the integration interval, then evaporate some falling condensate.
+      const supply =
+        rate * Math.min(0.035 * a.vapor, ((fraction ** 2 * s.path) / (s.density * 1000)) * 0.22 * a.strength)
       const returned = Math.min(
-        (a.liquid + supply) * 0.18 * (1 - layers.aloft / 100),
-        Math.max(0, ratio(a.pressure * 100, gas.saturation(T), gas) - a.vapor + supply) * 0.3,
+        (a.liquid + supply) * 0.18 * rate * (1 - layers.aloft / 100),
+        Math.max(0, ratio(a.pressure * 100, gas.saturation(T), gas) - a.vapor + supply) * 0.3 * rate,
         Math.max(0, ((T - gas.min) * gas.cp) / gas.Lv),
       )
       a.liquid += supply - returned

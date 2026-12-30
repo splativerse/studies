@@ -181,6 +181,10 @@ export const studies = {
 }
 export function check(seed, p) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) throw Error('Invalid seed')
+  for (const k of ['shapeSeed', 'sizeSeed'])
+    if (p?.[k] !== undefined && (!Number.isInteger(p[k]) || p[k] < 0 || p[k] > 4294967295))
+      throw Error('Invalid ' + k)
+  if (p?.seededSize !== undefined && typeof p.seededSize !== 'boolean') throw Error('Invalid seeded size')
   if (p?.source !== undefined && !['surface', 'pressure'].includes(p.source))
     throw Error('Invalid launch source')
   if (

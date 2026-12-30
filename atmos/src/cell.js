@@ -1,3 +1,4 @@
+import { planeBackground } from './receiver.js'
 import { feedingRegion } from './foot.js'
 import { outflow, crown } from './anvil.js'
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js'
@@ -25,7 +26,7 @@ export function cellVolume(scene, site, n = 160) {
   const state = column(local, 25, { ...layers, trop: layers.trop - a.ground, upper: a.upper })
   const base = a.ground * 1000 + (state.base ?? 0),
     depth = a.depth ? Math.max(0, Math.min(state.depth, a.cloudTop * 1000 - base)) : 0
-  const width = p.width * 1000,
+  const width = a.form.widthKm * 1000,
     wind = ((p.bearing ?? 0) * Math.PI) / 180
   const ux = Math.cos(wind),
     uz = Math.sin(wind)
@@ -63,6 +64,7 @@ export function cellVolume(scene, site, n = 160) {
     wind: layers.wind,
     vertical: p.vertical,
     seed,
+    form: a.form,
     site,
     sigma,
     state,
@@ -71,7 +73,7 @@ export function cellVolume(scene, site, n = 160) {
     anvil,
   }
   if (!depth) return v
-  const rand = stream((seed + Math.imul(site, 0x78b5299d)) >>> 0)
+  const rand = stream(a.form.shapeSeed)
   const noise = new SimplexNoise({ random: rand })
   const N = noise.noise3d.bind(noise)
   const clock = minutes / 60
@@ -82,7 +84,8 @@ export function cellVolume(scene, site, n = 160) {
   // and vertical radii share the same local length scale. Compact spherical
   // caps are warped by advected noise and clipped by the parcel envelope.
   const bubbles = []
-  for (let k = 0; k < 11; k++) {
+  const towers = p.seededSize || p.shapeSeed !== undefined ? 6 + Math.floor(rand() * 11) : 11
+  for (let k = 0; k < towers; k++) {
     const angle = 2.4 * k + 0.6 * rand(),
       d = k ? (0.42 + 0.48 * rand()) * radius : 0
     const reach = k ? 0.3 + 0.59 * rand() : 1
@@ -265,6 +268,10 @@ export function cellMap(scene, view, w, h, section) {
     )
     pixels.set(image)
   }
+  const floor =
+    view.floor && !section && !view.plane && !view.internal
+      ? planeBackground(v.params, v.seed, view, w, h, origin[1] + source.extent[1] / 2, source)
+      : null
   for (let i = 0; i < tau.length; i++) {
     const j = i * 4,
       t = tau[i],
@@ -273,7 +280,8 @@ export function cellMap(scene, view, w, h, section) {
     const bg = section ? [12, 34, 52] : v.params.liquid === 'methane' ? [77, 49, 34] : [16, 46, 69]
     const colors = cut ? [250 * clamp(0.17 * t), 174 + 50 * alpha, 255 - 142 * clamp(0.1 * t)] : null
     for (let k = 0; k < 3; k++)
-      pixels[j + k] = bg[k] * (1 - alpha) + (colors ? colors[k] : pixels[j + k]) * alpha
+      pixels[j + k] =
+        (floor ? floor[i * 3 + k] : bg[k]) * (1 - alpha) + (colors ? colors[k] : pixels[j + k]) * alpha
     pixels[j + 3] = 255
   }
   return { pixels, tau }

@@ -1,3 +1,5 @@
+import { planeBackground } from './receiver.js'
+import { front, coldFront } from './front.js'
 import { pressureFed } from './source.js'
 import { cellMap } from './cell.js'
 import { clamp } from './volume.js'
@@ -53,6 +55,10 @@ export function raster(scene, view, w, h, section = false) {
     }
   }
   const pixels = new Uint8ClampedArray(w * h * 4)
+  const floor =
+    view.floor && !section && !plane
+      ? planeBackground(p, scene.recipe.seed, view, w, h, aim * 1000, null, scene)
+      : null
   const amber = p.liquid === 'methane'
   const sun = Math.sin((p.sun * Math.PI) / 180)
   const exposure = clamp(((p.flux * 2 ** p.exposure) / 1000) ** 0.42, 0, 1.6)
@@ -89,7 +95,10 @@ export function raster(scene, view, w, h, section = false) {
       section || plane
         ? [250 * clamp(0.17 * t), 174 + 50 * depth, 255 - 142 * clamp(0.1 * t)]
         : [255 * lum, 255 * lum ** 0.91, 255 * lum ** 0.74]
-    for (let c = 0; c < 3; c++) pixels[i * 4 + c] = bg[c] + (color[c] - bg[c]) * depth
+    for (let c = 0; c < 3; c++) {
+      const base = floor ? floor[i * 3 + c] : bg[c]
+      pixels[i * 4 + c] = base + (color[c] - base) * depth
+    }
     pixels[i * 4 + 3] = 255
   }
   return { pixels, tau }
@@ -184,6 +193,22 @@ export function paintMap(canvas, scene, v, section = false) {
             ctx.fillRect(i % w, Math.floor(i / w), 1.7, 1.7)
         }
         label('Δ ' + Number(gap.toPrecision(2)) + ' hPa', 16, 32, '#94e8de')
+      }
+    }
+    if (r.type === coldFront && (r.contrast ?? 8) > 0 && !angled && v.site == null) {
+      const position = (j) => w * (0.5 + (front(r, v.cz + (j / h - 0.5) * v.span).x - v.cx) / v.span)
+      ctx.setLineDash([])
+      ctx.lineWidth = 3
+      ctx.strokeStyle = ctx.fillStyle = '#2b78ff'
+      ctx.beginPath()
+      for (let j = 0; j <= h; j += 2) ctx.lineTo(position(j), j)
+      ctx.stroke()
+      for (let j = 24; j < h; j += 52) {
+        ctx.beginPath()
+        ctx.moveTo(position(j - 10), j - 10)
+        ctx.lineTo(position(j) + 17, j)
+        ctx.lineTo(position(j + 10), j + 10)
+        ctx.fill()
       }
     }
     if (v.nodes && !angled) {

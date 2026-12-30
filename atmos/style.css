@@ -983,3 +983,24 @@ section .line label {
 #systems .headline a {
   font-size: 13px;
 }
+
+#variation {
+  padding: 8px 0;
+  font-size: 13px;
+}
+#variation label {
+  margin: 0;
+  min-width: 40px;
+}
+.seed input {
+  min-width: 0;
+  width: 100px;
+}
+#variation .subtle {
+  margin: 0;
+  line-height: 1.45;
+}
+#timeBox label:not([hidden]) {
+  display: block;
+  margin-top: 7px;
+}

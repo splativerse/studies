@@ -12,6 +12,16 @@ export function stream(seed) {
   }
 }
 
+// Numeric overrides pin one stream while the weather seed changes.
+// Pre-variation recipes retain their original dimensions.
+export function variation(seed, p, site = 0) {
+  const shapeSeed = ((p.shapeSeed ?? seed) + Math.imul(site, 0x78b5299d)) >>> 0
+  const sizeSeed = ((p.sizeSeed ?? seed) + Math.imul(site, 0x7fb54cb1)) >>> 0
+  const varied = p.seededSize || p.sizeSeed !== undefined
+  const scale = varied ? 0.58 + 0.94 * stream(sizeSeed ^ 0x67b87623)() : 1
+  return { shapeSeed, sizeSeed, scale, widthKm: p.width * scale }
+}
+
 // Cell centers in metres, Y up. Extinction is scalar and has no illumination
 // or camera dependence. Clear profiles remain exactly empty.
 export function cloud(seed, p, n = 80) {
@@ -19,10 +29,11 @@ export function cloud(seed, p, n = 80) {
   if (!Number.isInteger(n) || n < 12 || n > 192) throw Error('Grid size must be 12–192')
   const state = column(p)
   const { depth, base, free, dz, profile } = state
-  const rand = stream(seed),
+  const form = variation(seed, p)
+  const rand = stream(form.shapeSeed),
     noise = new SimplexNoise({ random: rand })
   const N = noise.noise3d.bind(noise)
-  const width = p.width * 1000
+  const width = form.widthKm * 1000
   const drift = p.shear * depth * 0.1 // 100 s of differential horizontal advection
   const angle = ((p.bearing ?? 0) * Math.PI) / 180
   const dx = drift * Math.cos(angle),
@@ -35,19 +46,22 @@ export function cloud(seed, p, n = 80) {
   const origin = [-extent[0] / 2, (base ?? 0) - 0.04 * depth, -extent[2] / 2]
   const step = extent.map((x) => x / n)
   const sigma = new Float32Array(n ** 3)
-  const model = { seed, params: { ...p }, n, extent, origin, step, sigma, state }
+  const model = { seed, form, params: { ...p }, n, extent, origin, step, sigma, state }
   if (!depth) return model
   const turbulence = p.texture / 100
-  const puff = Array.from({ length: 8 }, (_, i) => {
-    const angle = rand() * Math.PI * 2,
-      dist = i === 0 ? 0 : 0.18 + 0.19 * rand()
-    return {
-      x: dist * Math.cos(angle),
-      z: dist * Math.sin(angle),
-      height: i === 0 ? 0.99 : 0.3 + 0.6 * rand(),
-      width: 0.13 + 0.13 * rand(),
-    }
-  })
+  const puff = Array.from(
+    { length: p.seededSize || p.shapeSeed !== undefined ? 4 + Math.floor(rand() * 10) : 8 },
+    (_, i) => {
+      const angle = rand() * Math.PI * 2,
+        dist = i === 0 ? 0 : 0.18 + 0.19 * rand()
+      return {
+        x: dist * Math.cos(angle),
+        z: dist * Math.sin(angle),
+        height: i === 0 ? 0.99 : 0.3 + 0.6 * rand(),
+        width: 0.13 + 0.13 * rand(),
+      }
+    },
+  )
   const k = 3 / (2 * state.liquidDensity * p.radius * 1e-6)
   const change = depth / width
   const billow = clamp(0.18 + free * 0.8 + 0.3 * change)

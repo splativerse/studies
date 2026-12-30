@@ -2,6 +2,12 @@
 
 An independent, offline cloud study for procedural worlds. Open [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) directly in a browser. The page includes the renderer and generator, with no server, model weights, texture assets or GPU requirements.
 
+[Play a cold front](https://splativerse.github.io/studies/atmos/dist/atmos.html#coldfront). Move **Evolution** to zero and press **Play**. Watch the band form, then try **Cold air contrast** at 0 K. Click a site to compare its lift, growth stage and time of first cloud. **Limit growth by ascent time** also works in the other systems.
+
+Open **Shape & size seeds** to shuffle the cloud outline or width independently. A blank field follows the main seed. **Save group** or **Save array** keeps those choices. [Reproduce the experiment](SYSTEMS.md#cold-front-passage)
+
+Compare [ground shadows](https://splativerse.github.io/studies/atmos/dist/atmos.html#isolated) with the [lower cloud deck](https://splativerse.github.io/studies/atmos/dist/atmos.html#jupiter). Adjust **Sun elevation** to change shadow length. The lower layer is for viewing only.
+
 Open the [anvil experiment](https://splativerse.github.io/studies/atmos/dist/atmos.html#anvil). Switch between the density field, Gaussian bodies and **Gaussian + Bézier**. [Model and comparison](BODIES.md#energetic-anvils)
 
 Compare the [surface-fed tower](https://splativerse.github.io/studies/atmos/dist/atmos.html#isolated) with the [deep hydrogen deck](https://splativerse.github.io/studies/atmos/dist/atmos.html#jupiter). The **Pressure layer** option also works with air, methane and custom blends. [Launch conditions and cloud bases](SYSTEMS.md#where-the-updraft-begins)
@@ -19,7 +25,7 @@ Compare the [surface-fed tower](https://splativerse.github.io/studies/atmos/dist
 
 ## From cells to weather systems
 
-Open [Systems](https://splativerse.github.io/studies/atmos/dist/atmos.html#systems) or choose **Systems** alongside **Cloud atlas**. The same base conditions and seed drive the group. Select one of six organizations from a single tower in a 24 km window to a frontal system in a 3,200 km window.
+Open [Systems](https://splativerse.github.io/studies/atmos/dist/atmos.html#systems) or choose **Systems** alongside **Cloud atlas**. The same base conditions and seed drive the group. Select one of seven organizations from a single tower in a 24 km window to a frontal system in a 3,200 km window.
 
 - Click the map to move the vertical section. Scroll to zoom or use **Cell volume**. Tilt the projection to see the depth of the system. Set tilt to zero for pressure contours. The view uses a flat local coordinate frame.
 - Set **Altitude slice** and move the height slider. The pressure readout follows the cursor. Cell statistics come from the closest potential site. The site overlay distinguishes cloudy and clear locations.
@@ -37,7 +43,7 @@ Open [Systems](https://splativerse.github.io/studies/atmos/dist/atmos.html#syste
 4. Try **Surface convection** with forced lift set to zero. Step through the heat sweep and watch the warmest parcels rise. In **Methane over Titan**, the fluid, units, dry carrier, pressure, gravity and default exposure change together. Both cold studies are exploratory.
 5. Choose 2, 3, 6 or 8 axes. X and Y vary within a panel. Subsequent pairs advance across and down groups of panels. Cubes use one panel per Z. Each axis replaces the corresponding base value. Wind direction sweeps from east (0°) clockwise through north (270°), avoiding duplicate orientations. Forced lift sweeps from 0.75 to 4 km and can be set to zero on the base. The same integer seed drives every cell for controlled comparisons.
 
-New browser studies assign 30% of absorbed direct light to sensible heating, except the deep hydrogen case. The original example recipes and CLI baselines keep solar heating off to reproduce the first study. The atlas uses lower resolution previews. The inspector regenerates the selected case at 96³ and uses a common camera for both fields. True scale in the array sets a common camera distance, centered on each sample. **Save array** writes the two-dimensional parameter array and sweep description. **Save JSON** in the inspector saves a single recipe. **Open** accepts either JSON format. The recipe controls shape, light and Gaussian fitting method. It omits temporary orbit, zoom and divider settings.
+New browser studies assign 30% of absorbed direct light to sensible heating, except the deep hydrogen and cold front examples. The original example recipes and CLI baselines keep solar heating off to reproduce the first study. The atlas uses lower resolution previews. The inspector regenerates the selected case at 96³ and uses a common camera for both fields. True scale in the array sets a common camera distance, centered on each sample. **Save array** writes the two-dimensional parameter array and sweep description. **Save JSON** in the inspector saves a single recipe. **Open** accepts either JSON format. The recipe controls shape, light and Gaussian fitting method. It omits temporary orbit, zoom and divider settings.
 
 ## Research outputs
 

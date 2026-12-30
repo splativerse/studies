@@ -24,7 +24,7 @@ export function crown(v, topX, topY, topZ, radius, depth, noise) {
     sigma,
     heading: [ux, uz],
   } = v
-  const rng = stream(v.seed + v.site * 179 + 372)
+  const rng = stream((v.params.shapeSeed ?? v.seed) + v.site * 179 + 372)
   const H = Math.min(depth * 0.058, radius * 0.16)
   const drift = d * 0.34 * L,
     extent = radius * 0.88 + L * 0.52

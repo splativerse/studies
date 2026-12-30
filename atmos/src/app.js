@@ -9,7 +9,9 @@ import { inventory } from './rain.js'
 import { giant } from './model.js'
 import { atlas, choices, recipe, restore } from './atlas.js'
 import { controlsFor, keys, studies, format as formatted, defaults, sample as sampled } from './model.js'
-import { cloud, clamp } from './volume.js'
+import { underlay } from './receiver.js'
+import { coldFront, frontalAir } from './front.js'
+import { cloud, clamp, variation } from './volume.js'
 import { interior } from './bodies.js'
 import { adaptive, fit, freeFit, reconstruct } from './gaussian.js'
 import { light, camera, render, error, slice, transmissionError } from './render.js'
@@ -50,7 +52,28 @@ function save(name, content) {
 let state,
   scaled = false,
   revision = 0
-const group = groups(() => state, save, draw)
+const group = groups(
+  () => state,
+  save,
+  draw,
+  () => {
+    // The default heat input starts convection across the entire domain.
+    // Offer the demonstration sounding only on the untouched launch preset.
+    const base = state.base
+    if (
+      $('study').value !== 'Cloud onset' ||
+      base.blend ||
+      base.source ||
+      base.liquid !== 'water' ||
+      !keys.every((k) => base[k] === (k === 'solar' ? 30 : defaults[k]))
+    )
+      return false
+    Object.assign(base, frontalAir)
+    $('study').value = 'custom'
+    controls()
+    return true
+  },
+)
 let grouped = false
 mixer(
   () => ({ base: state.base, layers: grouped ? group.recipe().layers : null }),
@@ -61,6 +84,7 @@ mixer(
   },
 )
 function tab(active) {
+  group.stop()
   grouped = active
   for (const id of ['systems', 'systemFields', 'typeLabel', 'systemType', 'timeBox']) $(id).hidden = !active
   for (const id of ['single', 'study', 'studyTitle', 'sweeps', 'inspect']) $(id).hidden = active
@@ -73,12 +97,16 @@ function tab(active) {
 }
 $('singleTab').onclick = () => tab(false)
 $('groupTab').onclick = () => tab(true)
+function formSeeds() {
+  const { shapeSeed, sizeSeed } = state?.base ?? {}
+  return { seededSize: true, shapeSeed, sizeSeed }
+}
 function preset(name, seed = 1729) {
   const [changes, axes] = studies[name]
   state = {
     seed,
     axes: [...axes],
-    base: { ...defaults, solar: 30, ...changes },
+    base: { ...defaults, ...formSeeds(), solar: 30, ...changes },
     n: axes.length === 3 ? 3 : 4,
   }
   controls()
@@ -100,7 +128,7 @@ function controls() {
       ' ↗'
     : 'Edit atmosphere ↗'
   $('mode').value = axes.length
-  $('seed').value = state.seed
+  syncSeeds()
   options(
     $('n'),
     choices(axes).map((x) => [x, x + ' per axis']),
@@ -185,17 +213,40 @@ $('medium').onchange = (e) => {
         ? 'custom'
         : 'Cloud onset'
   $('study').value = name
-  state.base = { ...defaults, solar: 30, ...(name === 'custom' ? giant : studies[name][0]) }
+  state.base = { ...defaults, ...formSeeds(), solar: 30, ...(name === 'custom' ? giant : studies[name][0]) }
   controls()
+}
+function syncSeeds() {
+  $('seed').value = state.seed
+  for (const k of ['shapeSeed', 'sizeSeed']) {
+    $(k).value = state.base[k] ?? ''
+    $(k).placeholder = k === 'sizeSeed' && !state.base.seededSize ? 'Original' : String(state.seed)
+  }
+}
+for (const name of ['Shape', 'Size']) {
+  const k = name.toLowerCase() + 'Seed'
+  $(k).onchange = () => {
+    if ($(k).validity.valid) {
+      if ($(k).value === '') delete state.base[k]
+      else state.base[k] = +$(k).value
+      if (name === 'Size') state.base.seededSize = true
+      draw()
+    }
+    syncSeeds()
+  }
+  $('roll' + name).onclick = () => {
+    $(k).value = crypto.getRandomValues(new Uint32Array(1))[0]
+    $(k).onchange()
+  }
 }
 $('roll').onclick = () => {
   state.seed = crypto.getRandomValues(new Uint32Array(1))[0]
-  $('seed').value = state.seed
+  syncSeeds()
   draw()
 }
 $('seed').onchange = (e) => {
   if (e.target.value && e.target.validity.valid) state.seed = +e.target.value
-  e.target.value = state.seed
+  syncSeeds()
   draw()
 }
 $('mode').onchange = (e) => {
@@ -318,7 +369,11 @@ function draw() {
       }
       const canvas = el('canvas', cell)
       const drift = params.shear * s.depth * 0.1
-      maxSize = Math.max(maxSize, params.width * 1480 + Math.abs(drift) + 0.38 * s.depth, 1.08 * s.depth)
+      maxSize = Math.max(
+        maxSize,
+        variation(seed, params).widthKm * 1480 + Math.abs(drift) + 0.38 * s.depth,
+        1.08 * s.depth,
+      )
       queue.push({ params, canvas })
     }
   }
@@ -412,6 +467,7 @@ function inspect(params, seed, block = -1, keep = false) {
     ['Other heat', params.heat + ' W/m²'],
     ['Surface input', s.energy.toFixed(1) + ' J/kg'],
     ['Parcel warming', s.deltaT.toFixed(s.deltaT < 0.01 ? 4 : 2) + ' K'],
+    ['Effective lift width', volume.form.widthKm.toFixed(2) + ' km'],
     ['Positive buoyancy work', s.work.toFixed(1) + ' J/kg'],
   ]) {
     const row = el('div', $('thermo'), 'values')
@@ -419,6 +475,7 @@ function inspect(params, seed, block = -1, keep = false) {
     el('span', row, '', value)
   }
 
+  $('probeFloorText').textContent = pressureFed(params) ? 'Lower cloud deck' : 'Ground shadows'
   $('sample').textContent = 'Seed ' + seed + ' / 96³'
   $('name').textContent = s.kind
   $('source').textContent = s.stop + ' at ' + km(s.top)
@@ -494,6 +551,7 @@ function relight() {
   showParams()
   $('angle').value = sun + '°'
   const lamp = $('probeLamp').checked
+  $('probeFloor').disabled = lamp
   const source = [volume.n / 2, Math.round((volume.n - 1) * 0.55), volume.n / 2]
   refSun = lamp ? interior(volume, source) : light(volume)
   fitSun = lamp ? interior(proxy, source) : light(proxy)
@@ -546,10 +604,15 @@ function view(low) {
   const size = low ? 190 : 570
   const a = render(volume, refSun, cam, size)
   const b = render(proxy, fitSun, cam, size)
+  $('mae').textContent = (100 * error(a, b)).toFixed(2) + '%'
+  if ($('probeFloor').checked && !$('probeLamp').checked) {
+    underlay(a, volume, cam, size)
+    underlay(b, proxy, cam, size)
+  }
   paint($('reference'), a, size)
   paint($('approx'), b, size)
-  $('mae').textContent = (100 * error(a, b)).toFixed(2) + '%'
 }
+$('probeFloor').onchange = () => schedule()
 function schedule() {
   cancelAnimationFrame(frame)
   clearTimeout(finish)
@@ -657,19 +720,23 @@ function showParams() {
 }
 function openCell(name) {
   const deep = name === 'jupiter'
+  const cold = name === 'coldfront'
   const study = name === 'anvil' ? 'Towering cumulus' : 'Cloud onset'
-  $('study').value = deep ? 'custom' : study
+  $('study').value = deep || cold ? 'custom' : study
   const [changes, axes] = studies[study]
-  const profile = deep ? { ...giant, lift: 4, vertical: 3 } : changes
-  state = { ...state, axes: [...axes], n: 3, base: { ...defaults, solar: 30, ...profile } }
+  const profile = deep ? { ...giant, lift: 4, vertical: 3 } : cold ? frontalAir : changes
+  state = { ...state, axes: [...axes], n: 3, base: { ...defaults, ...formSeeds(), solar: 30, ...profile } }
   tab(true)
-  $('systemType').value = '0'
+  $('minutes').value = 30
+  $('contrast').value = 8
+  $('systemType').value = cold ? String(coldFront) : '0'
   $('systemType').dispatchEvent(new Event('change'))
   $('over').click()
-  $('tilt').value = 80
+  $('systems').scrollTop = 0
+  $('tilt').value = cold ? 0 : 65
   $('tilt').dispatchEvent(new Event('input'))
 }
-for (const name of ['anvil', 'jupiter'])
+for (const name of ['anvil', 'jupiter', 'coldfront'])
   $(name).onclick = (e) => {
     e.preventDefault()
     history.replaceState(null, '', '#' + name)
@@ -677,7 +744,8 @@ for (const name of ['anvil', 'jupiter'])
   }
 preset('Cloud onset')
 function openCellHash() {
-  if (['#anvil', '#isolated', '#jupiter'].includes(location.hash)) openCell(location.hash.slice(1))
+  if (['#anvil', '#isolated', '#jupiter', '#coldfront'].includes(location.hash))
+    openCell(location.hash.slice(1))
 }
 openCellHash()
 window.addEventListener('hashchange', openCellHash)

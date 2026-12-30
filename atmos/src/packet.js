@@ -54,6 +54,7 @@ export function layout(v, f) {
   return {
     ...sampleRecipe(v, f),
     split: split(v.seed),
+    form: v.form,
     grid: { origin: v.origin, step: v.step, extent: v.extent },
     space:
       'Right-handed, Y up, metres. Minimum corner origin. Voxel centers offset by half a step. X fastest, then Y, Z.',

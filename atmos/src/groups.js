@@ -1,3 +1,4 @@
+import { coldFront, front, growthMinutes } from './front.js'
 import { pressureFed } from './source.js'
 import { precipitationPanel, fallout } from './fallout.js'
 import { reference, fieldFor } from './cell.js'
@@ -21,6 +22,7 @@ export function groupZip(scene, view) {
     detail['extinction.f32'] = new Uint8Array(v.sigma.buffer)
     detail['cell.json'] = json({
       site: v.site,
+      form: v.form,
       n: v.n,
       origin: v.origin,
       step: v.step,
@@ -83,7 +85,7 @@ function show(id, rows) {
     $(id).append(row)
   }
 }
-export function groups(get, save, redraw) {
+export function groups(get, save, redraw, prepareFront) {
   let type = 3,
     settings = { ...layers },
     scene,
@@ -99,8 +101,32 @@ export function groups(get, save, redraw) {
     plane: false,
     tilt: 0,
     nodes: false,
+    floor: true,
     contours: true,
   }
+  let timer
+  function stop() {
+    clearTimeout(timer)
+    timer = null
+    $('playTime').textContent = 'Play'
+    $('playTime').setAttribute('aria-pressed', 'false')
+  }
+  $('playTime').onclick = () => {
+    if (timer != null) return stop()
+    const clock = $('minutes')
+    $('playTime').textContent = 'Pause'
+    $('playTime').setAttribute('aria-pressed', 'true')
+    const advance = () => {
+      clock.value = +clock.value >= 60 ? 0 : +clock.value + +clock.step
+      redraw()
+      if (+clock.value >= 60) return stop()
+      timer = setTimeout(advance, 680)
+    }
+    advance()
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop()
+  })
   const recipe = () => ({
     tool: 'Atmos systems',
     version: 1,
@@ -110,9 +136,14 @@ export function groups(get, save, redraw) {
     seed: get().seed,
     minutes: +$('minutes').value,
     coupled: $('coupled').checked,
+    growth: $('growth').checked,
+    ...(type === coldFront ? { contrast: +$('contrast').value } : {}),
   })
   function init() {
+    stop()
     $('systemType').value = type
+    $('contrastBox').hidden = type !== coldFront
+    $('contrastOut').value = $('contrast').value + ' K'
     $('systemFields').replaceChildren()
     for (const [heading, fieldList] of [
       ['Wind & terrain', ['wind', 'relief']],
@@ -155,8 +186,10 @@ export function groups(get, save, redraw) {
   $('systemType').onchange = (e) => {
     type = +e.target.value
     settings.low = systems[type][3]
+    $('growth').checked = type === coldFront
     fit()
     init()
+    if (type === coldFront && prepareFront()) return
     redraw()
   }
   v.subdivision = 0.5
@@ -198,7 +231,16 @@ export function groups(get, save, redraw) {
     paint()
   }
   $('minutes').oninput = () => ($('when').value = $('minutes').value + ' min')
-  $('minutes').onchange = $('coupled').onchange = redraw
+  $('contrast').oninput = () => ($('contrastOut').value = $('contrast').value + ' K')
+  $('minutes').onchange = () => {
+    stop()
+    redraw()
+  }
+  $('coupled').onchange = $('contrast').onchange = $('growth').onchange = redraw
+  $('floor').onchange = () => {
+    v.floor = $('floor').checked
+    paint()
+  }
   $('alt').oninput = () => {
     v.level = +$('alt').value
     paint()
@@ -306,6 +348,7 @@ export function groups(get, save, redraw) {
               0,
               scene.cells.findIndex((c) => c.site === v.site),
             )
+      $('floor').disabled = v.plane || (v.site != null && v.internal)
       $('cellRain').hidden = v.site == null
       $('bodyTools').hidden = v.site == null
       $('fitSystem').textContent = v.site != null && type !== 0 ? 'Full system' : 'Fit system'
@@ -367,6 +410,25 @@ export function groups(get, save, redraw) {
         ['Stellar + other heat', num(power.stellar) + ' + ' + r.params.heat + ' W/m²'],
       ])
       show('exchange', [
+        ...(type === coldFront
+          ? [
+              ['Front speed', num(front(r, site.z).speed) + ' m/s east'],
+              ['Lift from front', num(site.frontLiftKm, 2) + ' km'],
+            ]
+          : []),
+        ...(r.growth
+          ? [
+              [
+                'Stage · first cloud',
+                site.stage + (site.onsetMin == null ? '' : ' · ' + site.onsetMin + ' min'),
+              ],
+              [
+                'Ascent · potential depth',
+                num(site.ascentM / 1000, 2) + ' · ' + num(site.potentialKm, 2) + ' km',
+              ],
+            ]
+          : []),
+        ['Effective lift width', num(site.form.widthKm, 2) + ' km'],
         ['Source mass', num(site.source.massKgM2) + ' kg/m²'],
         [
           'Source Δp · gradient',
@@ -389,7 +451,9 @@ export function groups(get, save, redraw) {
         (pressureFed(r.params)
           ? 'Height above the launch pressure. Fallout can continue below this layer. '
           : '') +
-        'Prescribed layout · ' +
+        (type === coldFront
+          ? 'Contrast drives the eastward front. Lift acts on the warm air. '
+          : 'Prescribed layout · ') +
         (r.params.liquid === 'methane' ? 'liquid methane' : 'liquid water') +
         ' only. Background pressure uses hydrostatic balance. Cuts show extinction on a vertically exaggerated section.'
       paintMap($('plan'), scene, v)
@@ -398,14 +462,22 @@ export function groups(get, save, redraw) {
   }
   init()
   return {
+    stop,
     render() {
+      const step = $('growth').checked ? growthMinutes : 10
+      $('minutes').step = step
+      $('minutes').value = Math.round(+$('minutes').value / step) * step
       $('minutes').oninput()
       const r = recipe()
       const detached = pressureFed(r.params)
+      $('floorText').textContent = detached ? 'Lower cloud deck' : 'Ground shadows'
       $('layer-relief').hidden = detached
       $('systemFields').querySelector('summary').textContent = detached ? 'Wind' : 'Wind & terrain'
       $('layer-trop').firstChild.textContent = detached ? 'Stable lid' : 'Tropopause'
       scene = generate(r)
+      const growing = scene.evolution.sites.filter((a) => a.stage === 'Growing').length
+      $('stages').textContent =
+        scene.cells.length + ' cloudy' + (r.growth ? ' · ' + growing + ' growing' : '')
       paint()
     },
     recipe,
@@ -413,8 +485,11 @@ export function groups(get, save, redraw) {
       validate(r)
       type = r.type
       settings = { ...r.layers }
+      $('minutes').step = r.growth ? growthMinutes : 10
       $('minutes').value = r.minutes
       $('coupled').checked = r.coupled
+      $('growth').checked = !!r.growth
+      $('contrast').value = r.contrast ?? 8
       fit()
       init()
     },

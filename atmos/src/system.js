@@ -2,7 +2,8 @@ import { pressureFed } from './source.js'
 import { evolve } from './exchange.js'
 import { atmosphere } from './parcel.js'
 import { check } from './model.js'
-import { stream, clamp } from './volume.js'
+import { coldFront, growthMinutes } from './front.js'
+import { stream, variation } from './volume.js'
 
 // Positions and widths in km. Layouts prescribe convergence geometry, not a
 // dynamical solution. Cell centers are stable when the sounding changes.
@@ -13,6 +14,7 @@ export const systems = [
   ['Convective complex', 600, 570, 8],
   ['Tropical cyclone', 1200, 1450, 44],
   ['Frontal cyclone', 3200, 2950, 27],
+  ['Cold front', 108, 360, 0],
 ]
 export const controls = {
   mixed: ['Mixed layer', 'km', 0.25, 3, 0.25],
@@ -28,12 +30,15 @@ export function validate(r) {
   if (r.tool !== 'Atmos systems' || r.version !== 1 || !Number.isInteger(r.type) || !systems[r.type])
     throw Error('Invalid system')
   check(r.seed, r.params)
+  if (r.contrast !== undefined && (!Number.isFinite(r.contrast) || r.contrast < 0 || r.contrast > 16))
+    throw Error('Invalid temperature contrast')
+  if (r.growth !== undefined && typeof r.growth !== 'boolean') throw Error('Invalid growth')
   if (
     typeof r.coupled !== 'boolean' ||
     !Number.isInteger(r.minutes) ||
     r.minutes < 0 ||
     r.minutes > 60 ||
-    r.minutes % 10
+    r.minutes % (r.growth ? growthMinutes : 10)
   )
     throw Error('Invalid time or interaction setting')
   for (const [k, [, , lo, hi]] of Object.entries(controls))
@@ -149,6 +154,12 @@ function frontalSites(count, rand) {
 function positions(type, rand) {
   const [, span, count] = systems[type]
   if (type === 5) return frontalSites(count, rand)
+  if (type === coldFront)
+    return Array.from({ length: count }, () => ({
+      x: (rand() - 0.5) * span * 0.94,
+      z: (rand() - 0.5) * span * 0.94,
+      spread: 0.7 + rand() * 0.5,
+    }))
   const normal = () => rand() + rand() + rand() - 1.5
   const points = []
   let x = 0,
@@ -203,12 +214,13 @@ export function generate(r) {
   const ux = Math.cos(angle),
     uz = Math.sin(angle)
   for (const [site, s] of evolution.sites.entries()) {
+    s.form = variation(seed, p, site)
     if (!s.depth) continue
     const { x, z, spread, strength } = s
     const { sheet, fade = 1 } = points[site]
     const base = s.base + s.ground
     const id = cells.length
-    const random = stream((seed + Math.imul(site + 1, 0x78b5299d)) >>> 0)
+    const random = stream((s.form.shapeSeed + 0x78b5299d) >>> 0)
     const depth = s.depth * (0.65 + 0.35 * strength)
     s.cloudTop = base + depth
     const top = base + depth
@@ -217,7 +229,12 @@ export function generate(r) {
       highest = top
       continue
     }
-    const radius = (p.width * 0.42 + depth * 0.23) * (0.65 + random() * 0.7)
+    random() // Original width draw, now independent of the lobe sequence.
+    const scaleFactor =
+      p.seededSize || p.sizeSeed !== undefined
+        ? s.form.scale
+        : 0.65 + stream((seed + Math.imul(site + 1, 0x78b5299d)) >>> 0)() * 0.7
+    const radius = (p.width * 0.42 + depth * 0.23) * scaleFactor
     const drift = p.shear * depth * 0.13
     const retention = 0.25 + (0.75 * layers.aloft) / 100
     const tau = Math.min(600, s.tau) * retention * strength * fade
@@ -230,7 +247,7 @@ export function generate(r) {
       total += mass
     }
 
-    const detail = sheet ? 0 : type === 1 ? 40 : type < 4 ? 14 : 8
+    const detail = sheet ? 0 : type === 1 ? 40 : type < 4 || type === coldFront ? 14 : 8
     for (let i = 0; i < detail; i++) {
       const h = (i + 0.5) / detail
       const angle = turn * random(),

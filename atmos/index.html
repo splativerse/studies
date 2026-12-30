@@ -33,7 +33,14 @@
 <select id="sourceLayer" aria-label="Updraft source" title="Lower boundary of the sounding"><option value="surface">Surface-fed</option><option value="pressure">Pressure layer</option></select>
 <label id="feedLabel" hidden title="Thickness as a percentage of local launch pressure. More gas shares the heat in a thicker layer.">Source thickness <output id="feedOut"></output><input type="range" min="1" max="10" step="0.5" value="2" id="feedPercent"></label>
 <div class="line seed"><label for="seed">Seed</label><input type="number" id="seed" min="0" max="4294967295" step="1"><button id="roll" aria-label="New random seed" title="New random seed"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h3c5 0 7 14 12 14h3m-3-3 3 3-3 3M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg></button></div>
+<details id="variation"><summary>Shape &amp; size seeds</summary>
+<div class="line seed"><label for="shapeSeed">Shape</label><input id="shapeSeed" type="number" min="0" max="4294967295" step="1"><button id="rollShape" aria-label="Shuffle cloud shape">↻</button></div>
+<div class="line seed"><label for="sizeSeed">Size</label><input id="sizeSeed" type="number" min="0" max="4294967295" step="1"><button id="rollSize" aria-label="Shuffle cloud size">↻</button></div>
+<p class="subtle">Leave either seed blank to follow the main seed. Size varies the lift width.</p></details>
 <div id="timeBox" hidden><label>Evolution <output id="when"></output><input type="range" id="minutes" min="0" max="60" step="10" value="30"></label>
+<div class="line"><button id="playTime" aria-pressed="false">Play</button><span id="stages" class="subtle"></span></div>
+<label id="contrastBox" hidden>Cold air contrast <output id="contrastOut">8 K</output><input type="range" id="contrast" min="0" max="16" value="8" step="0.5"></label>
+<label><input type="checkbox" id="growth"> Limit growth by ascent time</label>
 <label><input type="checkbox" id="coupled" checked> Exchange between cells</label></div>
 <button id="inspect">Inspect base sample ↗</button>
 </div>
@@ -55,9 +62,10 @@
 <div id="scroll"><div id="atlas"></div></div>
 <div id="status" role="status"></div>
 </main><main id="systems" hidden>
-<div class="line headline"><h1>Storm systems</h1><span id="systemCount"></span><a href="#anvil" id="anvil">Anvil</a> <a href="#jupiter" id="jupiter">Deep deck</a>
+<div class="line headline"><h1>Storm systems</h1><span id="systemCount"></span><a id="coldfront" href="#coldfront">Cold front</a> <a href="#anvil" id="anvil">Anvil</a> <a href="#jupiter" id="jupiter">Deep deck</a>
 <div class="line options"><button id="fitSystem">Fit system</button><button id="exportSystem" class="primary">Export group ↓</button></div></div>
 <div class="line sysTools"><div class="switch"><button id="over" aria-pressed="true">Overhead</button><button id="levelView" aria-pressed="false">Altitude slice</button></div>
+<label><input id="floor" type="checkbox" checked> <span id="floorText">Ground shadows</span></label>
 <label><input id="isobars" type="checkbox" checked> Isobars</label><label><input id="nodes" type="checkbox"> Cell sites</label>
 <div class="line options"><button id="zoomOut" aria-label="Zoom out">−</button><span id="footprint"></span><button id="zoomIn" aria-label="Zoom in">+</button></div></div>
 <div id="bodyTools" hidden>
@@ -109,6 +117,7 @@
 <div class="values" title="Mean absolute error in direct transmission, weighted by the original extinction"><span>Internal transmission error</span><span id="transmission"></span></div>
 <div class="values" title="Local variation of the fitting error between horizontal layers. Lower means smoother."><span>Horizontal bands · Y</span><span id="bandsY"></span></div>
 <div class="values" title="Same score across vertical planes, perpendicular to X and Z."><span>Vertical bands · X / Z</span><span id="bandsXZ"></span></div>
+<label><input type="checkbox" id="probeFloor" checked> <span id="probeFloorText">Ground shadows</span></label>
 <label><input type="checkbox" id="probeLamp"> Internal light preview</label>
 <label>Sun elevation <output id="angle"></output><input type="range" min="4" max="86" id="sun"></label>
 <div class="line exports"><button id="zip" class="primary">Export study ↓</button><button id="json">Save JSON</button></div>
@@ -150,6 +159,8 @@
 <p>Systems starts with a convective complex. Switch organization to compare a single tower, cluster, squall line, complex and two rotating layouts. Each has a prescribed pattern of potential cells. The parcel solver determines which ones activate. The geometry represents idealized groups on a flat local plane.</p>
 <p>The gold crosshair sets the vertical section. Altitude sets the turquoise isobars and horizontal slice. Brighter cyan to yellow in the cuts indicates greater extinction. The nearest site's readouts follow the cursor. Cell sites marks active locations in orange and inactive ones in blue. Pressure is a background sounding with a prescribed central low and horizontal gradient. Terrain below the chosen level can hide part of a section.</p>
 <p>Choose <b>Surface-fed</b> for a 250 m source over land or liquid. Choose <b>Pressure layer</b> for elevated convection or a deep atmosphere. Zero kilometres then marks the launch pressure. Source thickness sets the mass that shares the heat. Pressure falls with height, while buoyancy and forced lift govern ascent. In the deep deck example, falling particles may pass through the launch level and continue below the model.</p>
+<p>Try <b>Cold front</b> and press Play or move Evolution from 0 to 60 minutes. Blue triangles point into the warm air. Compare with zero contrast. The model adds lift near a moving density current and checks saturation at each site. Growth limits the distance parcels can rise in each step. Existing clouds can shrink as the lift moves away.</p>
+<p>Set separate shape and size seeds to change cloud outlines and widths while keeping the same weather. Shadows fall on flat ground or a lower cloud deck for pressure-fed sources. These are preview layers. Sections, extinction grids and exported Gaussian fits contain only the modeled cloud.</p>
 <p>Try a ridge with wind toward 0° (east), then 180° (west). Local terrain rise over ten minutes adds lift. Positive vertical wind adds ascent. A negative value opposes it. Use the time slider to let moisture and heat move among neighboring cells. Switch exchange off to isolate the effect of neighbors. Each snapshot starts from the seed.</p>
 <p>Group exports include the selected cell volume or regional Gaussian parameters, cell membership, site balances, the probe sounding and a replay recipe. Regional overviews use direct Gaussian projections. The isolated cell and Cell volume use a 160³ extinction field. Compare the reference with wind-oriented Gaussian or metaball bodies. For deep energetic convection, Gaussian + Bézier fits curved anvil ribs and ordinary bodies together. Subdivision adds smaller bodies where the hybrid misses density. Hardness changes metaball falloff. Detail adds signed corrections at progressively finer scales. Internal light places a diagnostic source inside the field. The warm rain estimate converts excess liquid to drops over 15 minutes in warm air. The separate precipitation panel estimates fallout, evaporation and delivery for three sizes. Its saved event uses the selected diameter. ZIP files use 1.5 mm and 1 g/kg dry gas. Thresholds for non-Earth mixtures and frozen particles are experimental.</p>
 <h3>Reading the array</h3>

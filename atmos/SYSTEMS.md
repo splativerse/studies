@@ -14,10 +14,41 @@ See [Density fields and lighting](BODIES.md) for the revised isolated and fronta
 | Convective complex | 600 km | 570 | Groups of cells sharing broad outflow |
 | Tropical cyclone | 1,200 km | 1,450 | Eyewall and four spiral bands around a low |
 | Frontal cyclone | 3,200 km | 2,950 | Comma head and two elongated frontal bands |
+| Cold front | 108 km | 360 | An eastward band of uplift crosses fixed sites |
 
 The scales and patterns draw on [NSSL storm types](https://www.nssl.noaa.gov/education/svrwx101/thunderstorms/types/), [NOAA tropical cyclone structure](https://noaa.gov/jetstream/tropical/tropical-cyclone-introduction/tropical-cyclone-structure) and [NOAA synoptic scales](https://noaa.gov/jetstream-synoptic-large-scale-meteorology). These layouts are hypotheses imposed on a local plane. A frontal layout does not solve frontogenesis. Rotation, planetary curvature, spherical circulation, moving fronts and storm trajectories are outside the model. The largest window is particularly sensitive to those omissions.
 
 **Wind reversal.** Open the two ridge recipes. Both use seed 1729, 19 m/s wind and the same synthetic ridge. The eastward case has 16 cloudy sites with mean X of −2.70 km. Reversing the wind gives 15 with mean X of −0.49 km. The field includes random variation in lifting strength. A reversal need not mirror the entire group.
+
+## Cold front passage
+
+Open the [cold front example](dist/atmos.html#coldfront). Set **Evolution** to zero, press **Play** and follow the blue triangles. Turn on **Cell sites** to compare clear sites with those producing cloud. Pause, move the section, then open **Cell volume** to track one site as the front passes. The selected site stays fixed even when its cloud disappears.
+
+With seed 1729, the preset holds the starting air at 24 °C, humidity at 76%, background forced lift at 0.15 km and the inversion at 7 km. It sets the sensible share of sunlight to zero to isolate mechanical lift. At 30 minutes, the following runs keep the same 360 opportunities for cloud.
+
+| Cold air contrast | Launch humidity | Cloudy sites |
+| ---: | ---: | ---: |
+| 8 K | 76% | 93 |
+| 8 K | 35% | 11 |
+| 0 K | 76% | 0 |
+
+These counts are model outputs. Strong heating, terrain or vertical wind can produce clouds even at zero contrast. The [UCAR description of weather fronts](https://scied.ucar.edu/learning-zone/how-weather-works/weather-fronts) motivates lifting warm air at the boundary. For this short local experiment, the [front model](src/front.js) borrows a speed scale from [density current research](https://journals.ametsoc.org/view/journals/atsc/82/8/JAS-D-24-0136.1.xml). The front moves east relative to the warm air at `sqrt(g H ΔT / T)`, with mixed layer depth H in metres and absolute temperature T in kelvin. The example gives about 19.9 m/s. A curved band centered slightly ahead of the boundary displaces air by a fraction of H, depending on speed and site strength. The parcel calculation then tests for saturation. Background winds still control drift and terrain lift. The contrast drives mechanical lift only. No cold air mass replaces the background sounding, and the study does not solve a synoptic front.
+
+**Limit growth by ascent time** starts each site at its launch level. Every two minutes the model advances its parcel by a speed estimated from forced displacement over 600 seconds plus `0.14 sqrt(2 W)`, where W is positive parcel work in J/kg. The speed factor is illustrative. The current sounding caps the rise. Water supply and regional optical depth scale with the square of the fraction of potential depth reached. The detailed view samples the actual profile up to the growing top. The [NWS storm life cycle](https://www.weather.gov/spotterguide/life) provides context. Here the labels growing, mature, weakening and dissipated describe changes in modeled depth. They do not diagnose downdrafts or rainfall. A site can clear as soon as its lift falls short. The model does not transport an old cloud away from the source.
+
+Recipes store `growth`, elapsed `minutes` and front `contrast` in K. Group ZIPs include `exchange.json` with site histories summarized by first onset (`onsetMin` when reached), current stage, ascent in metres and potential cloud depth in kilometres. The local mechanical contribution is `frontLiftKm`. Replaying from time zero gives the same result regardless of slider history.
+
+## Independent seeds
+
+The main seed controls the weather layout. Shape and size follow it unless you supply an unsigned 32-bit override, including zero. The atlas shares each draw across a sweep. Systems derive a separate pair for each fixed site, including clear sites. Changing the shape or size seed preserves the environmental profile, site positions, exchange and onset. Shape controls the turbulent field and the arrangement of plumes. Size multiplies the nominal width by a factor from 0.58 up to 1.52. Actual cloud dimensions also depend on ascent, shear and outflow. Read the effective lift width beside the site or in the inspector.
+
+Browser recipes use `params.seededSize` and optional `shapeSeed` and `sizeSeed` in the same parameter object. Arrays store them in `base`. Original recipes without these fields retain their original widths and plume sequence. Group sites, selected cells and single-volume manifests include the resolved `form`. The regional and detailed representations share the seed pair and use different levels of geometric detail.
+
+## Shadows and lower decks
+
+The [shadow preview](src/receiver.js) projects extinction along the same solar direction as the volume lighting. A layer at height h above the receiver shifts east by `h / tan(elevation)`. Each voxel contributes its extinction times the slanted path length. The regional renderer projects Gaussian variance and integrated optical depth onto a smaller map. Direct transmission follows `exp(−τ)` with an illustrative ambient fill.
+
+Surface-fed scenes use a flat plane at zero height, even over a ridge. Pressure-fed scenes use a textured, opaque cloud top 1.2 km below launch. This separation is a viewing choice. The deck has no independent microphysics or interaction with the upper cloud. Toggle it in Systems or in the inspector. Slices and internal lighting omit the receiver. Exported densities, fitted bodies, opacity errors and precipitation calculations exclude it.
 
 ## Where the updraft begins
 
@@ -43,9 +74,11 @@ The background temperature drops at 85% of the dry adiabatic rate through the mi
 
 ## Interacting cells
 
+With growth enabled, exchange and phase transfer use two-minute steps with rates scaled to the shorter interval.
+
 Each candidate represents equal reference dry-air masses in a lower and an upper reservoir. The original profile supplies a forced parcel at each time step. The evolving variables are vapor and suspended condensate mixing ratios, plus lower and upper temperature anomalies. The same external heating is used as a launch condition at every step. It is outside the internal transfer budget.
 
-1. Every ten minutes the parcel column supplies a potential condensed mass per area. A fraction, limited to 3.5% of the remaining vapor per step, transfers from vapor to liquid. The corresponding latent heat warms the upper reservoir.
+1. In the default ten-minute exchange model the parcel column supplies a potential condensed mass per area. A fraction, limited to 3.5% of the remaining vapor per ten minutes, transfers from vapor to liquid. The corresponding latent heat warms the upper reservoir.
 2. Some retained liquid evaporates into unsaturated air. The return is limited by available condensate, humidity deficit and the liquid temperature cutoff. Evaporation cools the lower reservoir. This uses the fluid's latent heat. No mass leaves the group as rainfall.
 3. Neighboring sites exchange vapor, condensate and thermal anomalies along symmetric distance-weighted edges with a reach of 12–46 km. Normalization limits the total outgoing fraction. A cold neighbor adds a heuristic lift increment on the warm side. The altered humidity, temperatures and lift enter the next parcel calculation. Turning off exchange disables these links and leaves local phase changes running.
 
