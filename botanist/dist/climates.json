@@ -1,0 +1,2305 @@
+{
+  "version": 1,
+  "study": "botanist-profiles",
+  "synthetic": true,
+  "conventions": {
+    "monthly": "January to December, Northern Hemisphere",
+    "growingMonths": "Number of monthly means above 5 °C",
+    "growingTemperatureC": "Average over growing months. Null when none qualify.",
+    "context": "Illustrative latitude, elevation, soil, wetness and sunlight. Pressure from standard atmosphere.",
+    "gasMix": "Fixed Earth scenario. CO2 in ppm and oxygen in volume percent.",
+    "soilWaterFraction": "Estimated m³/m³. Null for ice.",
+    "wetness": "Plantae index 0–100",
+    "daylightPPFD": "Approximate µmol/m²/s",
+    "thermalEmissionWm2": "Upward longwave proxy at emissivity 0.97",
+    "surfaceSolarWm2": "Daily mean incoming shortwave at surface",
+    "stellarFluxWm2": "Top of atmosphere, normal incidence",
+    "weight": "Illustrative sampling probability within class"
+  },
+  "profiles": [
+    {
+      "code": "Af",
+      "monthlyTemperatureC": [
+        24,
+        24.2679,
+        25,
+        26,
+        27,
+        27.7321,
+        28,
+        27.7321,
+        27,
+        26,
+        25,
+        24.2679
+      ],
+      "monthlyPrecipitationMm": [
+        193.8931,
+        174.5038,
+        193.8931,
+        213.2824,
+        232.6718,
+        252.0611,
+        232.6718,
+        213.2824,
+        193.8931,
+        213.2824,
+        232.6718,
+        193.8931
+      ],
+      "annualTemperatureC": 26,
+      "annualTemperatureK": 299.15,
+      "annualPrecipitationMm": 2540,
+      "coldestMonthC": 24,
+      "warmestMonthC": 28,
+      "growingMonths": 12,
+      "growingTemperatureC": 26,
+      "latitudeDegN": 3,
+      "elevationM": 120,
+      "pressureKPa": 99.9687,
+      "surfaceSolarWm2": 177,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 440.5526,
+      "soil": "Clay",
+      "soilWaterFraction": 0.4449,
+      "wetness": 71,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 708,
+      "name": "Tropical rainforest",
+      "growthForms": [
+        {
+          "id": "canopy",
+          "name": "Evergreen broadleaf",
+          "weight": 0.2857142857142857
+        },
+        {
+          "id": "vine",
+          "name": "Climbing liana",
+          "weight": 0.23809523809523808
+        },
+        {
+          "id": "fern",
+          "name": "Forest fern",
+          "weight": 0.19047619047619047
+        },
+        {
+          "id": "palm",
+          "name": "Fan palm",
+          "weight": 0.14285714285714285
+        },
+        {
+          "id": "understory",
+          "name": "Understory shrub",
+          "weight": 0.09523809523809523
+        },
+        {
+          "id": "mat",
+          "name": "Lichen or moss mat",
+          "weight": 0.047619047619047616
+        }
+      ]
+    },
+    {
+      "code": "Am",
+      "monthlyTemperatureC": [
+        22,
+        22.4689,
+        23.75,
+        25.5,
+        27.25,
+        28.5311,
+        29,
+        28.5311,
+        27.25,
+        25.5,
+        23.75,
+        22.4689
+      ],
+      "monthlyPrecipitationMm": [
+        58.5,
+        39,
+        58.5,
+        117,
+        214.5,
+        292.5,
+        351,
+        312,
+        234,
+        136.5,
+        78,
+        58.5
+      ],
+      "annualTemperatureC": 25.5,
+      "annualTemperatureK": 298.65,
+      "annualPrecipitationMm": 1950,
+      "coldestMonthC": 22,
+      "warmestMonthC": 29,
+      "growingMonths": 12,
+      "growingTemperatureC": 25.5,
+      "latitudeDegN": 14,
+      "elevationM": 210,
+      "pressureKPa": 98.9053,
+      "surfaceSolarWm2": 195,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 437.7362,
+      "soil": "Loam",
+      "soilWaterFraction": 0.3328,
+      "wetness": 64,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 780,
+      "name": "Tropical monsoon",
+      "growthForms": [
+        {
+          "id": "canopy",
+          "name": "Evergreen broadleaf",
+          "weight": 0.2857142857142857
+        },
+        {
+          "id": "palm",
+          "name": "Fan palm",
+          "weight": 0.23809523809523808
+        },
+        {
+          "id": "bamboo",
+          "name": "Clonal cane",
+          "weight": 0.19047619047619047
+        },
+        {
+          "id": "vine",
+          "name": "Climbing liana",
+          "weight": 0.14285714285714285
+        },
+        {
+          "id": "seasonal",
+          "name": "Dry-season broadleaf",
+          "weight": 0.09523809523809523
+        },
+        {
+          "id": "fern",
+          "name": "Forest fern",
+          "weight": 0.047619047619047616
+        }
+      ]
+    },
+    {
+      "code": "Aw",
+      "monthlyTemperatureC": [
+        20,
+        20.6699,
+        22.5,
+        25,
+        27.5,
+        29.3301,
+        30,
+        29.3301,
+        27.5,
+        25,
+        22.5,
+        20.6699
+      ],
+      "monthlyPrecipitationMm": [
+        9.75,
+        9.75,
+        29.25,
+        48.75,
+        97.5,
+        165.75,
+        224.25,
+        175.5,
+        117,
+        58.5,
+        29.25,
+        9.75
+      ],
+      "annualTemperatureC": 25,
+      "annualTemperatureK": 298.15,
+      "annualPrecipitationMm": 975,
+      "coldestMonthC": 20,
+      "warmestMonthC": 30,
+      "growingMonths": 12,
+      "growingTemperatureC": 25,
+      "latitudeDegN": 12,
+      "elevationM": 440,
+      "pressureKPa": 96.2292,
+      "surfaceSolarWm2": 224,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 434.9997,
+      "soil": "Loam",
+      "soilWaterFraction": 0.2184,
+      "wetness": 42,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 896,
+      "name": "Tropical savanna",
+      "growthForms": [
+        {
+          "id": "tallgrass",
+          "name": "Tall savanna grass",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "savanna",
+          "name": "Flat-topped tree",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "seasonal",
+          "name": "Dry-season broadleaf",
+          "weight": 0.2
+        },
+        {
+          "id": "forb",
+          "name": "Flowering forb",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "bottle",
+          "name": "Water-storing tree",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "BWh",
+      "monthlyTemperatureC": [
+        15,
+        16.4067,
+        20.25,
+        25.5,
+        30.75,
+        34.5933,
+        36,
+        34.5933,
+        30.75,
+        25.5,
+        20.25,
+        16.4067
+      ],
+      "monthlyPrecipitationMm": [
+        6.7176,
+        6.0458,
+        6.7176,
+        7.3893,
+        8.0611,
+        8.7328,
+        8.0611,
+        7.3893,
+        6.7176,
+        7.3893,
+        8.0611,
+        6.7176
+      ],
+      "annualTemperatureC": 25.5,
+      "annualTemperatureK": 298.65,
+      "annualPrecipitationMm": 88,
+      "coldestMonthC": 15,
+      "warmestMonthC": 36,
+      "growingMonths": 12,
+      "growingTemperatureC": 25.5,
+      "latitudeDegN": 25,
+      "elevationM": 320,
+      "pressureKPa": 97.618,
+      "surfaceSolarWm2": 262,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 439.1787,
+      "soil": "Sand",
+      "soilWaterFraction": 0.0176,
+      "wetness": 6,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 1048,
+      "name": "Hot desert",
+      "growthForms": [
+        {
+          "id": "shrub",
+          "name": "Desert shrub",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "rosette",
+          "name": "Succulent rosette",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "cactus",
+          "name": "Columnar succulent",
+          "weight": 0.2
+        },
+        {
+          "id": "annual",
+          "name": "Rain-pulse annual",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "tuft",
+          "name": "Bunchgrass",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "BWk",
+      "monthlyTemperatureC": [
+        -7,
+        -4.8564,
+        1,
+        9,
+        17,
+        22.8564,
+        25,
+        22.8564,
+        17,
+        9,
+        1,
+        -4.8564
+      ],
+      "monthlyPrecipitationMm": [
+        8.5496,
+        7.6947,
+        8.5496,
+        9.4046,
+        10.2595,
+        11.1145,
+        10.2595,
+        9.4046,
+        8.5496,
+        9.4046,
+        10.2595,
+        8.5496
+      ],
+      "annualTemperatureC": 9,
+      "annualTemperatureK": 282.15,
+      "annualPrecipitationMm": 112,
+      "coldestMonthC": -7,
+      "warmestMonthC": 25,
+      "growingMonths": 7,
+      "growingTemperatureC": 17.5304,
+      "latitudeDegN": 41,
+      "elevationM": 1220,
+      "pressureKPa": 87.5869,
+      "surfaceSolarWm2": 204,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 351.9452,
+      "soil": "Rock",
+      "soilWaterFraction": 0.0192,
+      "wetness": 9,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 816,
+      "name": "Cold desert",
+      "growthForms": [
+        {
+          "id": "shrub",
+          "name": "Desert shrub",
+          "weight": 0.4
+        },
+        {
+          "id": "tuft",
+          "name": "Bunchgrass",
+          "weight": 0.3
+        },
+        {
+          "id": "annual",
+          "name": "Rain-pulse annual",
+          "weight": 0.2
+        },
+        {
+          "id": "cushion",
+          "name": "Cushion plant",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "BSh",
+      "monthlyTemperatureC": [
+        14,
+        15.2058,
+        18.5,
+        23,
+        27.5,
+        30.7942,
+        32,
+        30.7942,
+        27.5,
+        23,
+        18.5,
+        15.2058
+      ],
+      "monthlyPrecipitationMm": [
+        34.7328,
+        31.2595,
+        34.7328,
+        38.2061,
+        41.6794,
+        45.1527,
+        41.6794,
+        38.2061,
+        34.7328,
+        38.2061,
+        41.6794,
+        34.7328
+      ],
+      "annualTemperatureC": 23,
+      "annualTemperatureK": 296.15,
+      "annualPrecipitationMm": 455,
+      "coldestMonthC": 14,
+      "warmestMonthC": 32,
+      "growingMonths": 12,
+      "growingTemperatureC": 23,
+      "latitudeDegN": 19,
+      "elevationM": 500,
+      "pressureKPa": 95.5409,
+      "surfaceSolarWm2": 237,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 424.2601,
+      "soil": "Sand",
+      "soilWaterFraction": 0.0675,
+      "wetness": 23,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 948,
+      "name": "Hot steppe",
+      "growthForms": [
+        {
+          "id": "tuft",
+          "name": "Bunchgrass",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "thorn",
+          "name": "Thorn scrub",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "savanna",
+          "name": "Flat-topped tree",
+          "weight": 0.2
+        },
+        {
+          "id": "annual",
+          "name": "Rain-pulse annual",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "rosette",
+          "name": "Succulent rosette",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "BSk",
+      "monthlyTemperatureC": [
+        -4,
+        -2.0574,
+        3.25,
+        10.5,
+        17.75,
+        23.0574,
+        25,
+        23.0574,
+        17.75,
+        10.5,
+        3.25,
+        -2.0574
+      ],
+      "monthlyPrecipitationMm": [
+        20.916,
+        18.8244,
+        20.916,
+        23.0076,
+        25.0992,
+        27.1908,
+        25.0992,
+        23.0076,
+        20.916,
+        23.0076,
+        25.0992,
+        20.916
+      ],
+      "annualTemperatureC": 10.5,
+      "annualTemperatureK": 283.65,
+      "annualPrecipitationMm": 274,
+      "coldestMonthC": -4,
+      "warmestMonthC": 25,
+      "growingMonths": 7,
+      "growingTemperatureC": 18.2307,
+      "latitudeDegN": 44,
+      "elevationM": 850,
+      "pressureKPa": 91.6044,
+      "surfaceSolarWm2": 180,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 358.8452,
+      "soil": "Loam",
+      "soilWaterFraction": 0.1456,
+      "wetness": 28,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 720,
+      "name": "Cold steppe",
+      "growthForms": [
+        {
+          "id": "tuft",
+          "name": "Bunchgrass",
+          "weight": 0.4
+        },
+        {
+          "id": "sage",
+          "name": "Sagebrush form",
+          "weight": 0.3
+        },
+        {
+          "id": "forb",
+          "name": "Flowering forb",
+          "weight": 0.2
+        },
+        {
+          "id": "grass",
+          "name": "Perennial grass",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "Csa",
+      "monthlyTemperatureC": [
+        9,
+        10.1388,
+        13.25,
+        17.5,
+        21.75,
+        24.8612,
+        26,
+        24.8612,
+        21.75,
+        17.5,
+        13.25,
+        10.1388
+      ],
+      "monthlyPrecipitationMm": [
+        108.2353,
+        94.7059,
+        81.1765,
+        54.1176,
+        33.8235,
+        13.5294,
+        6.7647,
+        13.5294,
+        33.8235,
+        60.8824,
+        81.1765,
+        108.2353
+      ],
+      "annualTemperatureC": 17.5,
+      "annualTemperatureK": 290.65,
+      "annualPrecipitationMm": 690,
+      "coldestMonthC": 9,
+      "warmestMonthC": 26,
+      "growingMonths": 12,
+      "growingTemperatureC": 17.5,
+      "latitudeDegN": 37,
+      "elevationM": 160,
+      "pressureKPa": 99.4949,
+      "surfaceSolarWm2": 208,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 393.5299,
+      "soil": "Rock",
+      "soilWaterFraction": 0.0747,
+      "wetness": 35,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 832,
+      "name": "Dry summer · hot summer",
+      "growthForms": [
+        {
+          "id": "oak",
+          "name": "Hard-leaved oak",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "scrub",
+          "name": "Evergreen scrub",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.2
+        },
+        {
+          "id": "annual",
+          "name": "Rain-pulse annual",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "tuft",
+          "name": "Bunchgrass",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "Csb",
+      "monthlyTemperatureC": [
+        5,
+        5.9378,
+        8.5,
+        12,
+        15.5,
+        18.0622,
+        19,
+        18.0622,
+        15.5,
+        12,
+        8.5,
+        5.9378
+      ],
+      "monthlyPrecipitationMm": [
+        108.2353,
+        94.7059,
+        81.1765,
+        54.1176,
+        33.8235,
+        13.5294,
+        6.7647,
+        13.5294,
+        33.8235,
+        60.8824,
+        81.1765,
+        108.2353
+      ],
+      "annualTemperatureC": 12,
+      "annualTemperatureK": 285.15,
+      "annualPrecipitationMm": 690,
+      "coldestMonthC": 5,
+      "warmestMonthC": 19,
+      "growingMonths": 11,
+      "growingTemperatureC": 12.6364,
+      "latitudeDegN": 40,
+      "elevationM": 310,
+      "pressureKPa": 97.7345,
+      "surfaceSolarWm2": 182,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 364.3019,
+      "soil": "Loam",
+      "soilWaterFraction": 0.2184,
+      "wetness": 42,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 728,
+      "name": "Dry summer · warm summer",
+      "growthForms": [
+        {
+          "id": "oak",
+          "name": "Hard-leaved oak",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "scrub",
+          "name": "Evergreen scrub",
+          "weight": 0.2
+        },
+        {
+          "id": "forb",
+          "name": "Flowering forb",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "grass",
+          "name": "Perennial grass",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "Csc",
+      "monthlyTemperatureC": [
+        2,
+        2.6364,
+        4.375,
+        6.75,
+        9.125,
+        10.8636,
+        11.5,
+        10.8636,
+        9.125,
+        6.75,
+        4.375,
+        2.6364
+      ],
+      "monthlyPrecipitationMm": [
+        108.2353,
+        94.7059,
+        81.1765,
+        54.1176,
+        33.8235,
+        13.5294,
+        6.7647,
+        13.5294,
+        33.8235,
+        60.8824,
+        81.1765,
+        108.2353
+      ],
+      "annualTemperatureC": 6.75,
+      "annualTemperatureK": 279.9,
+      "annualPrecipitationMm": 690,
+      "coldestMonthC": 2,
+      "warmestMonthC": 11.5,
+      "growingMonths": 7,
+      "growingTemperatureC": 9.2825,
+      "latitudeDegN": 47,
+      "elevationM": 1520,
+      "pressureKPa": 84.4352,
+      "surfaceSolarWm2": 152,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 337.886,
+      "soil": "Rock",
+      "soilWaterFraction": 0.0939,
+      "wetness": 44,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 608,
+      "name": "Dry summer · cool summer",
+      "growthForms": [
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.4
+        },
+        {
+          "id": "heath",
+          "name": "Dwarf heath",
+          "weight": 0.3
+        },
+        {
+          "id": "tuft",
+          "name": "Bunchgrass",
+          "weight": 0.2
+        },
+        {
+          "id": "cushion",
+          "name": "Cushion plant",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "Cwa",
+      "monthlyTemperatureC": [
+        9,
+        10.1388,
+        13.25,
+        17.5,
+        21.75,
+        24.8612,
+        26,
+        24.8612,
+        21.75,
+        17.5,
+        13.25,
+        10.1388
+      ],
+      "monthlyPrecipitationMm": [
+        11,
+        11,
+        33,
+        55,
+        110,
+        187,
+        253,
+        198,
+        132,
+        66,
+        33,
+        11
+      ],
+      "annualTemperatureC": 17.5,
+      "annualTemperatureK": 290.65,
+      "annualPrecipitationMm": 1100,
+      "coldestMonthC": 9,
+      "warmestMonthC": 26,
+      "growingMonths": 12,
+      "growingTemperatureC": 17.5,
+      "latitudeDegN": 26,
+      "elevationM": 550,
+      "pressureKPa": 94.9703,
+      "surfaceSolarWm2": 165,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 393.5299,
+      "soil": "Clay",
+      "soilWaterFraction": 0.3321,
+      "wetness": 53,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 660,
+      "name": "Dry winter · hot summer",
+      "growthForms": [
+        {
+          "id": "seasonal",
+          "name": "Dry-season broadleaf",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "bamboo",
+          "name": "Clonal cane",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "laurel",
+          "name": "Laurel forest tree",
+          "weight": 0.2
+        },
+        {
+          "id": "fern",
+          "name": "Forest fern",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "grass",
+          "name": "Perennial grass",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "Cwb",
+      "monthlyTemperatureC": [
+        5,
+        5.9378,
+        8.5,
+        12,
+        15.5,
+        18.0622,
+        19,
+        18.0622,
+        15.5,
+        12,
+        8.5,
+        5.9378
+      ],
+      "monthlyPrecipitationMm": [
+        11,
+        11,
+        33,
+        55,
+        110,
+        187,
+        253,
+        198,
+        132,
+        66,
+        33,
+        11
+      ],
+      "annualTemperatureC": 12,
+      "annualTemperatureK": 285.15,
+      "annualPrecipitationMm": 1100,
+      "coldestMonthC": 5,
+      "warmestMonthC": 19,
+      "growingMonths": 11,
+      "growingTemperatureC": 12.6364,
+      "latitudeDegN": 22,
+      "elevationM": 1750,
+      "pressureKPa": 82.0817,
+      "surfaceSolarWm2": 192,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 364.3019,
+      "soil": "Loam",
+      "soilWaterFraction": 0.2652,
+      "wetness": 51,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 768,
+      "name": "Dry winter · warm summer",
+      "growthForms": [
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "oak",
+          "name": "Hard-leaved oak",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "grass",
+          "name": "Perennial grass",
+          "weight": 0.2
+        },
+        {
+          "id": "forb",
+          "name": "Flowering forb",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "fern",
+          "name": "Forest fern",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "Cwc",
+      "monthlyTemperatureC": [
+        2,
+        2.6364,
+        4.375,
+        6.75,
+        9.125,
+        10.8636,
+        11.5,
+        10.8636,
+        9.125,
+        6.75,
+        4.375,
+        2.6364
+      ],
+      "monthlyPrecipitationMm": [
+        11,
+        11,
+        33,
+        55,
+        110,
+        187,
+        253,
+        198,
+        132,
+        66,
+        33,
+        11
+      ],
+      "annualTemperatureC": 6.75,
+      "annualTemperatureK": 279.9,
+      "annualPrecipitationMm": 1100,
+      "coldestMonthC": 2,
+      "warmestMonthC": 11.5,
+      "growingMonths": 7,
+      "growingTemperatureC": 9.2825,
+      "latitudeDegN": 20,
+      "elevationM": 3230,
+      "pressureKPa": 68.1748,
+      "surfaceSolarWm2": 209,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 337.886,
+      "soil": "Rock",
+      "soilWaterFraction": 0.0917,
+      "wetness": 43,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 836,
+      "name": "Dry winter · cool summer",
+      "growthForms": [
+        {
+          "id": "tuft",
+          "name": "Bunchgrass",
+          "weight": 0.4
+        },
+        {
+          "id": "heath",
+          "name": "Dwarf heath",
+          "weight": 0.3
+        },
+        {
+          "id": "cushion",
+          "name": "Cushion plant",
+          "weight": 0.2
+        },
+        {
+          "id": "forb",
+          "name": "Flowering forb",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "Cfa",
+      "monthlyTemperatureC": [
+        9,
+        10.1388,
+        13.25,
+        17.5,
+        21.75,
+        24.8612,
+        26,
+        24.8612,
+        21.75,
+        17.5,
+        13.25,
+        10.1388
+      ],
+      "monthlyPrecipitationMm": [
+        83.9695,
+        75.5725,
+        83.9695,
+        92.3664,
+        100.7634,
+        109.1603,
+        100.7634,
+        92.3664,
+        83.9695,
+        92.3664,
+        100.7634,
+        83.9695
+      ],
+      "annualTemperatureC": 17.5,
+      "annualTemperatureK": 290.65,
+      "annualPrecipitationMm": 1100,
+      "coldestMonthC": 9,
+      "warmestMonthC": 26,
+      "growingMonths": 12,
+      "growingTemperatureC": 17.5,
+      "latitudeDegN": 31,
+      "elevationM": 130,
+      "pressureKPa": 99.8501,
+      "surfaceSolarWm2": 166,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 393.5299,
+      "soil": "Loam",
+      "soilWaterFraction": 0.3172,
+      "wetness": 61,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 664,
+      "name": "No dry season · hot summer",
+      "growthForms": [
+        {
+          "id": "laurel",
+          "name": "Laurel forest tree",
+          "weight": 0.2857142857142857
+        },
+        {
+          "id": "hardwood",
+          "name": "Deciduous canopy",
+          "weight": 0.23809523809523808
+        },
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.19047619047619047
+        },
+        {
+          "id": "vine",
+          "name": "Climbing liana",
+          "weight": 0.14285714285714285
+        },
+        {
+          "id": "fern",
+          "name": "Forest fern",
+          "weight": 0.09523809523809523
+        },
+        {
+          "id": "palm",
+          "name": "Fan palm",
+          "weight": 0.047619047619047616
+        }
+      ]
+    },
+    {
+      "code": "Cfb",
+      "monthlyTemperatureC": [
+        5,
+        5.9378,
+        8.5,
+        12,
+        15.5,
+        18.0622,
+        19,
+        18.0622,
+        15.5,
+        12,
+        8.5,
+        5.9378
+      ],
+      "monthlyPrecipitationMm": [
+        83.9695,
+        75.5725,
+        83.9695,
+        92.3664,
+        100.7634,
+        109.1603,
+        100.7634,
+        92.3664,
+        83.9695,
+        92.3664,
+        100.7634,
+        83.9695
+      ],
+      "annualTemperatureC": 12,
+      "annualTemperatureK": 285.15,
+      "annualPrecipitationMm": 1100,
+      "coldestMonthC": 5,
+      "warmestMonthC": 19,
+      "growingMonths": 11,
+      "growingTemperatureC": 12.6364,
+      "latitudeDegN": 50,
+      "elevationM": 220,
+      "pressureKPa": 98.7877,
+      "surfaceSolarWm2": 128,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 364.3019,
+      "soil": "Loam",
+      "soilWaterFraction": 0.3068,
+      "wetness": 59,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 512,
+      "name": "No dry season · warm summer",
+      "growthForms": [
+        {
+          "id": "hardwood",
+          "name": "Deciduous canopy",
+          "weight": 0.2857142857142857
+        },
+        {
+          "id": "fir",
+          "name": "Fir or spruce",
+          "weight": 0.23809523809523808
+        },
+        {
+          "id": "fern",
+          "name": "Forest fern",
+          "weight": 0.19047619047619047
+        },
+        {
+          "id": "grass",
+          "name": "Perennial grass",
+          "weight": 0.14285714285714285
+        },
+        {
+          "id": "heath",
+          "name": "Dwarf heath",
+          "weight": 0.09523809523809523
+        },
+        {
+          "id": "forb",
+          "name": "Flowering forb",
+          "weight": 0.047619047619047616
+        }
+      ]
+    },
+    {
+      "code": "Cfc",
+      "monthlyTemperatureC": [
+        2,
+        2.6364,
+        4.375,
+        6.75,
+        9.125,
+        10.8636,
+        11.5,
+        10.8636,
+        9.125,
+        6.75,
+        4.375,
+        2.6364
+      ],
+      "monthlyPrecipitationMm": [
+        83.9695,
+        75.5725,
+        83.9695,
+        92.3664,
+        100.7634,
+        109.1603,
+        100.7634,
+        92.3664,
+        83.9695,
+        92.3664,
+        100.7634,
+        83.9695
+      ],
+      "annualTemperatureC": 6.75,
+      "annualTemperatureK": 279.9,
+      "annualPrecipitationMm": 1100,
+      "coldestMonthC": 2,
+      "warmestMonthC": 11.5,
+      "growingMonths": 7,
+      "growingTemperatureC": 9.2825,
+      "latitudeDegN": 59,
+      "elevationM": 120,
+      "pressureKPa": 99.9687,
+      "surfaceSolarWm2": 98,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 337.886,
+      "soil": "Loam",
+      "soilWaterFraction": 0.3172,
+      "wetness": 61,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 392,
+      "name": "No dry season · cool summer",
+      "growthForms": [
+        {
+          "id": "fir",
+          "name": "Fir or spruce",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "heath",
+          "name": "Dwarf heath",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "sedge",
+          "name": "Sedge colony",
+          "weight": 0.2
+        },
+        {
+          "id": "mat",
+          "name": "Lichen or moss mat",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "birch",
+          "name": "Birch form",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "Dsa",
+      "monthlyTemperatureC": [
+        -8,
+        -5.7894,
+        0.25,
+        8.5,
+        16.75,
+        22.7894,
+        25,
+        22.7894,
+        16.75,
+        8.5,
+        0.25,
+        -5.7894
+      ],
+      "monthlyPrecipitationMm": [
+        86.2745,
+        75.4902,
+        64.7059,
+        43.1373,
+        26.9608,
+        10.7843,
+        5.3922,
+        10.7843,
+        26.9608,
+        48.5294,
+        64.7059,
+        86.2745
+      ],
+      "annualTemperatureC": 8.5,
+      "annualTemperatureK": 281.65,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -8,
+      "warmestMonthC": 25,
+      "growingMonths": 7,
+      "growingTemperatureC": 17.297,
+      "latitudeDegN": 40,
+      "elevationM": 920,
+      "pressureKPa": 90.8331,
+      "surfaceSolarWm2": 199,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 349.6818,
+      "soil": "Loam",
+      "soilWaterFraction": 0.1768,
+      "wetness": 34,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 796,
+      "name": "Dry summer · hot summer",
+      "growthForms": [
+        {
+          "id": "oak",
+          "name": "Hard-leaved oak",
+          "weight": 0.4
+        },
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.3
+        },
+        {
+          "id": "grass",
+          "name": "Perennial grass",
+          "weight": 0.2
+        },
+        {
+          "id": "sage",
+          "name": "Sagebrush form",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "Dsb",
+      "monthlyTemperatureC": [
+        -12,
+        -9.8564,
+        -4,
+        4,
+        12,
+        17.8564,
+        20,
+        17.8564,
+        12,
+        4,
+        -4,
+        -9.8564
+      ],
+      "monthlyPrecipitationMm": [
+        86.2745,
+        75.4902,
+        64.7059,
+        43.1373,
+        26.9608,
+        10.7843,
+        5.3922,
+        10.7843,
+        26.9608,
+        48.5294,
+        64.7059,
+        86.2745
+      ],
+      "annualTemperatureC": 4,
+      "annualTemperatureK": 277.15,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -12,
+      "warmestMonthC": 20,
+      "growingMonths": 5,
+      "growingTemperatureC": 15.9426,
+      "latitudeDegN": 45,
+      "elevationM": 1150,
+      "pressureKPa": 88.3358,
+      "surfaceSolarWm2": 174,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 327.7672,
+      "soil": "Loam",
+      "soilWaterFraction": 0.2132,
+      "wetness": 41,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 696,
+      "name": "Dry summer · warm summer",
+      "growthForms": [
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.4
+        },
+        {
+          "id": "fir",
+          "name": "Fir or spruce",
+          "weight": 0.3
+        },
+        {
+          "id": "grass",
+          "name": "Perennial grass",
+          "weight": 0.2
+        },
+        {
+          "id": "scrub",
+          "name": "Evergreen scrub",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "Dsc",
+      "monthlyTemperatureC": [
+        -18,
+        -15.8564,
+        -10,
+        -2,
+        6,
+        11.8564,
+        14,
+        11.8564,
+        6,
+        -2,
+        -10,
+        -15.8564
+      ],
+      "monthlyPrecipitationMm": [
+        86.2745,
+        75.4902,
+        64.7059,
+        43.1373,
+        26.9608,
+        10.7843,
+        5.3922,
+        10.7843,
+        26.9608,
+        48.5294,
+        64.7059,
+        86.2745
+      ],
+      "annualTemperatureC": -2,
+      "annualTemperatureK": 271.15,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -18,
+      "warmestMonthC": 14,
+      "growingMonths": 5,
+      "growingTemperatureC": 9.9426,
+      "latitudeDegN": 57,
+      "elevationM": 1300,
+      "pressureKPa": 86.7373,
+      "surfaceSolarWm2": 147,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 300.4256,
+      "soil": "Rock",
+      "soilWaterFraction": 0.0768,
+      "wetness": 36,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 588,
+      "name": "Dry summer · short summer",
+      "growthForms": [
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "larch",
+          "name": "Deciduous conifer",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "heath",
+          "name": "Dwarf heath",
+          "weight": 0.2
+        },
+        {
+          "id": "tuft",
+          "name": "Bunchgrass",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "mat",
+          "name": "Lichen or moss mat",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "Dsd",
+      "monthlyTemperatureC": [
+        -45,
+        -40.9138,
+        -29.75,
+        -14.5,
+        0.75,
+        11.9138,
+        16,
+        11.9138,
+        0.75,
+        -14.5,
+        -29.75,
+        -40.9138
+      ],
+      "monthlyPrecipitationMm": [
+        86.2745,
+        75.4902,
+        64.7059,
+        43.1373,
+        26.9608,
+        10.7843,
+        5.3922,
+        10.7843,
+        26.9608,
+        48.5294,
+        64.7059,
+        86.2745
+      ],
+      "annualTemperatureC": -14.5,
+      "annualTemperatureK": 258.65,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -45,
+      "warmestMonthC": 16,
+      "growingMonths": 3,
+      "growingTemperatureC": 13.2758,
+      "latitudeDegN": 63,
+      "elevationM": 800,
+      "pressureKPa": 92.1586,
+      "surfaceSolarWm2": 129,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 256.4559,
+      "soil": "Rock",
+      "soilWaterFraction": 0.0661,
+      "wetness": 31,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 516,
+      "name": "Dry summer · severe winter",
+      "growthForms": [
+        {
+          "id": "larch",
+          "name": "Deciduous conifer",
+          "weight": 0.4
+        },
+        {
+          "id": "birch",
+          "name": "Birch form",
+          "weight": 0.3
+        },
+        {
+          "id": "mat",
+          "name": "Lichen or moss mat",
+          "weight": 0.2
+        },
+        {
+          "id": "tuft",
+          "name": "Bunchgrass",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "Dwa",
+      "monthlyTemperatureC": [
+        -8,
+        -5.7894,
+        0.25,
+        8.5,
+        16.75,
+        22.7894,
+        25,
+        22.7894,
+        16.75,
+        8.5,
+        0.25,
+        -5.7894
+      ],
+      "monthlyPrecipitationMm": [
+        5.5,
+        5.5,
+        16.5,
+        27.5,
+        55,
+        93.5,
+        126.5,
+        99,
+        66,
+        33,
+        16.5,
+        5.5
+      ],
+      "annualTemperatureC": 8.5,
+      "annualTemperatureK": 281.65,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -8,
+      "warmestMonthC": 25,
+      "growingMonths": 7,
+      "growingTemperatureC": 17.297,
+      "latitudeDegN": 39,
+      "elevationM": 220,
+      "pressureKPa": 98.7877,
+      "surfaceSolarWm2": 165,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 349.6818,
+      "soil": "Loam",
+      "soilWaterFraction": 0.2548,
+      "wetness": 49,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 660,
+      "name": "Dry winter · hot summer",
+      "growthForms": [
+        {
+          "id": "hardwood",
+          "name": "Deciduous canopy",
+          "weight": 0.4
+        },
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.3
+        },
+        {
+          "id": "grass",
+          "name": "Perennial grass",
+          "weight": 0.2
+        },
+        {
+          "id": "forb",
+          "name": "Flowering forb",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "Dwb",
+      "monthlyTemperatureC": [
+        -12,
+        -9.8564,
+        -4,
+        4,
+        12,
+        17.8564,
+        20,
+        17.8564,
+        12,
+        4,
+        -4,
+        -9.8564
+      ],
+      "monthlyPrecipitationMm": [
+        5.5,
+        5.5,
+        16.5,
+        27.5,
+        55,
+        93.5,
+        126.5,
+        99,
+        66,
+        33,
+        16.5,
+        5.5
+      ],
+      "annualTemperatureC": 4,
+      "annualTemperatureK": 277.15,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -12,
+      "warmestMonthC": 20,
+      "growingMonths": 5,
+      "growingTemperatureC": 15.9426,
+      "latitudeDegN": 47,
+      "elevationM": 460,
+      "pressureKPa": 95.9993,
+      "surfaceSolarWm2": 150,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 327.7672,
+      "soil": "Loam",
+      "soilWaterFraction": 0.234,
+      "wetness": 45,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 600,
+      "name": "Dry winter · warm summer",
+      "growthForms": [
+        {
+          "id": "birch",
+          "name": "Birch form",
+          "weight": 0.4
+        },
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.3
+        },
+        {
+          "id": "larch",
+          "name": "Deciduous conifer",
+          "weight": 0.2
+        },
+        {
+          "id": "grass",
+          "name": "Perennial grass",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "Dwc",
+      "monthlyTemperatureC": [
+        -18,
+        -15.8564,
+        -10,
+        -2,
+        6,
+        11.8564,
+        14,
+        11.8564,
+        6,
+        -2,
+        -10,
+        -15.8564
+      ],
+      "monthlyPrecipitationMm": [
+        5.5,
+        5.5,
+        16.5,
+        27.5,
+        55,
+        93.5,
+        126.5,
+        99,
+        66,
+        33,
+        16.5,
+        5.5
+      ],
+      "annualTemperatureC": -2,
+      "annualTemperatureK": 271.15,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -18,
+      "warmestMonthC": 14,
+      "growingMonths": 5,
+      "growingTemperatureC": 9.9426,
+      "latitudeDegN": 56,
+      "elevationM": 610,
+      "pressureKPa": 94.2892,
+      "surfaceSolarWm2": 132,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 300.4256,
+      "soil": "Loam",
+      "soilWaterFraction": 0.2028,
+      "wetness": 39,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 528,
+      "name": "Dry winter · short summer",
+      "growthForms": [
+        {
+          "id": "larch",
+          "name": "Deciduous conifer",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "birch",
+          "name": "Birch form",
+          "weight": 0.2
+        },
+        {
+          "id": "heath",
+          "name": "Dwarf heath",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "mat",
+          "name": "Lichen or moss mat",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "Dwd",
+      "monthlyTemperatureC": [
+        -45,
+        -40.9138,
+        -29.75,
+        -14.5,
+        0.75,
+        11.9138,
+        16,
+        11.9138,
+        0.75,
+        -14.5,
+        -29.75,
+        -40.9138
+      ],
+      "monthlyPrecipitationMm": [
+        5.5,
+        5.5,
+        16.5,
+        27.5,
+        55,
+        93.5,
+        126.5,
+        99,
+        66,
+        33,
+        16.5,
+        5.5
+      ],
+      "annualTemperatureC": -14.5,
+      "annualTemperatureK": 258.65,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -45,
+      "warmestMonthC": 16,
+      "growingMonths": 3,
+      "growingTemperatureC": 13.2758,
+      "latitudeDegN": 64,
+      "elevationM": 460,
+      "pressureKPa": 95.9993,
+      "surfaceSolarWm2": 115,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 256.4559,
+      "soil": "Rock",
+      "soilWaterFraction": 0.0683,
+      "wetness": 32,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 460,
+      "name": "Dry winter · severe winter",
+      "growthForms": [
+        {
+          "id": "larch",
+          "name": "Deciduous conifer",
+          "weight": 0.4
+        },
+        {
+          "id": "heath",
+          "name": "Dwarf heath",
+          "weight": 0.3
+        },
+        {
+          "id": "mat",
+          "name": "Lichen or moss mat",
+          "weight": 0.2
+        },
+        {
+          "id": "sedge",
+          "name": "Sedge colony",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "Dfa",
+      "monthlyTemperatureC": [
+        -8,
+        -5.7894,
+        0.25,
+        8.5,
+        16.75,
+        22.7894,
+        25,
+        22.7894,
+        16.75,
+        8.5,
+        0.25,
+        -5.7894
+      ],
+      "monthlyPrecipitationMm": [
+        41.9847,
+        37.7863,
+        41.9847,
+        46.1832,
+        50.3817,
+        54.5802,
+        50.3817,
+        46.1832,
+        41.9847,
+        46.1832,
+        50.3817,
+        41.9847
+      ],
+      "annualTemperatureC": 8.5,
+      "annualTemperatureK": 281.65,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -8,
+      "warmestMonthC": 25,
+      "growingMonths": 7,
+      "growingTemperatureC": 17.297,
+      "latitudeDegN": 42,
+      "elevationM": 180,
+      "pressureKPa": 99.2587,
+      "surfaceSolarWm2": 158,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 349.6818,
+      "soil": "Loam",
+      "soilWaterFraction": 0.286,
+      "wetness": 55,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 632,
+      "name": "No dry season · hot summer",
+      "growthForms": [
+        {
+          "id": "hardwood",
+          "name": "Deciduous canopy",
+          "weight": 0.4
+        },
+        {
+          "id": "grass",
+          "name": "Perennial grass",
+          "weight": 0.3
+        },
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.2
+        },
+        {
+          "id": "forb",
+          "name": "Flowering forb",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "Dfb",
+      "monthlyTemperatureC": [
+        -12,
+        -9.8564,
+        -4,
+        4,
+        12,
+        17.8564,
+        20,
+        17.8564,
+        12,
+        4,
+        -4,
+        -9.8564
+      ],
+      "monthlyPrecipitationMm": [
+        41.9847,
+        37.7863,
+        41.9847,
+        46.1832,
+        50.3817,
+        54.5802,
+        50.3817,
+        46.1832,
+        41.9847,
+        46.1832,
+        50.3817,
+        41.9847
+      ],
+      "annualTemperatureC": 4,
+      "annualTemperatureK": 277.15,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -12,
+      "warmestMonthC": 20,
+      "growingMonths": 5,
+      "growingTemperatureC": 15.9426,
+      "latitudeDegN": 49,
+      "elevationM": 280,
+      "pressureKPa": 98.0845,
+      "surfaceSolarWm2": 140,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 327.7672,
+      "soil": "Loam",
+      "soilWaterFraction": 0.286,
+      "wetness": 55,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 560,
+      "name": "No dry season · warm summer",
+      "growthForms": [
+        {
+          "id": "hardwood",
+          "name": "Deciduous canopy",
+          "weight": 0.2857142857142857
+        },
+        {
+          "id": "birch",
+          "name": "Birch form",
+          "weight": 0.23809523809523808
+        },
+        {
+          "id": "fir",
+          "name": "Fir or spruce",
+          "weight": 0.19047619047619047
+        },
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.14285714285714285
+        },
+        {
+          "id": "fern",
+          "name": "Forest fern",
+          "weight": 0.09523809523809523
+        },
+        {
+          "id": "forb",
+          "name": "Flowering forb",
+          "weight": 0.047619047619047616
+        }
+      ]
+    },
+    {
+      "code": "Dfc",
+      "monthlyTemperatureC": [
+        -18,
+        -15.8564,
+        -10,
+        -2,
+        6,
+        11.8564,
+        14,
+        11.8564,
+        6,
+        -2,
+        -10,
+        -15.8564
+      ],
+      "monthlyPrecipitationMm": [
+        41.9847,
+        37.7863,
+        41.9847,
+        46.1832,
+        50.3817,
+        54.5802,
+        50.3817,
+        46.1832,
+        41.9847,
+        46.1832,
+        50.3817,
+        41.9847
+      ],
+      "annualTemperatureC": -2,
+      "annualTemperatureK": 271.15,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -18,
+      "warmestMonthC": 14,
+      "growingMonths": 5,
+      "growingTemperatureC": 9.9426,
+      "latitudeDegN": 58,
+      "elevationM": 330,
+      "pressureKPa": 97.5017,
+      "surfaceSolarWm2": 120,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 300.4256,
+      "soil": "Loam",
+      "soilWaterFraction": 0.2704,
+      "wetness": 52,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 480,
+      "name": "No dry season · short summer",
+      "growthForms": [
+        {
+          "id": "fir",
+          "name": "Fir or spruce",
+          "weight": 0.2857142857142857
+        },
+        {
+          "id": "pine",
+          "name": "Open pine",
+          "weight": 0.23809523809523808
+        },
+        {
+          "id": "birch",
+          "name": "Birch form",
+          "weight": 0.19047619047619047
+        },
+        {
+          "id": "heath",
+          "name": "Dwarf heath",
+          "weight": 0.14285714285714285
+        },
+        {
+          "id": "mat",
+          "name": "Lichen or moss mat",
+          "weight": 0.09523809523809523
+        },
+        {
+          "id": "sedge",
+          "name": "Sedge colony",
+          "weight": 0.047619047619047616
+        }
+      ]
+    },
+    {
+      "code": "Dfd",
+      "monthlyTemperatureC": [
+        -45,
+        -40.9138,
+        -29.75,
+        -14.5,
+        0.75,
+        11.9138,
+        16,
+        11.9138,
+        0.75,
+        -14.5,
+        -29.75,
+        -40.9138
+      ],
+      "monthlyPrecipitationMm": [
+        41.9847,
+        37.7863,
+        41.9847,
+        46.1832,
+        50.3817,
+        54.5802,
+        50.3817,
+        46.1832,
+        41.9847,
+        46.1832,
+        50.3817,
+        41.9847
+      ],
+      "annualTemperatureC": -14.5,
+      "annualTemperatureK": 258.65,
+      "annualPrecipitationMm": 550,
+      "coldestMonthC": -45,
+      "warmestMonthC": 16,
+      "growingMonths": 3,
+      "growingTemperatureC": 13.2758,
+      "latitudeDegN": 65,
+      "elevationM": 320,
+      "pressureKPa": 97.618,
+      "surfaceSolarWm2": 111,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 256.4559,
+      "soil": "Rock",
+      "soilWaterFraction": 0.0896,
+      "wetness": 42,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 444,
+      "name": "No dry season · severe winter",
+      "growthForms": [
+        {
+          "id": "larch",
+          "name": "Deciduous conifer",
+          "weight": 0.4
+        },
+        {
+          "id": "birch",
+          "name": "Birch form",
+          "weight": 0.3
+        },
+        {
+          "id": "heath",
+          "name": "Dwarf heath",
+          "weight": 0.2
+        },
+        {
+          "id": "mat",
+          "name": "Lichen or moss mat",
+          "weight": 0.1
+        }
+      ]
+    },
+    {
+      "code": "ET",
+      "monthlyTemperatureC": [
+        -21,
+        -19.1244,
+        -14,
+        -7,
+        0,
+        5.1244,
+        7,
+        5.1244,
+        0,
+        -7,
+        -14,
+        -19.1244
+      ],
+      "monthlyPrecipitationMm": [
+        21.374,
+        19.2366,
+        21.374,
+        23.5115,
+        25.6489,
+        27.7863,
+        25.6489,
+        23.5115,
+        21.374,
+        23.5115,
+        25.6489,
+        21.374
+      ],
+      "annualTemperatureC": -7,
+      "annualTemperatureK": 266.15,
+      "annualPrecipitationMm": 280,
+      "coldestMonthC": -21,
+      "warmestMonthC": 7,
+      "growingMonths": 3,
+      "growingTemperatureC": 5.7496,
+      "latitudeDegN": 70,
+      "elevationM": 140,
+      "pressureKPa": 99.7316,
+      "surfaceSolarWm2": 93,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 278.2792,
+      "soil": "Rock",
+      "soilWaterFraction": 0.1003,
+      "wetness": 47,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 372,
+      "name": "Tundra",
+      "growthForms": [
+        {
+          "id": "sedge",
+          "name": "Sedge colony",
+          "weight": 0.3333333333333333
+        },
+        {
+          "id": "mat",
+          "name": "Lichen or moss mat",
+          "weight": 0.26666666666666666
+        },
+        {
+          "id": "cushion",
+          "name": "Cushion plant",
+          "weight": 0.2
+        },
+        {
+          "id": "heath",
+          "name": "Dwarf heath",
+          "weight": 0.13333333333333333
+        },
+        {
+          "id": "tuft",
+          "name": "Bunchgrass",
+          "weight": 0.06666666666666667
+        }
+      ]
+    },
+    {
+      "code": "EF",
+      "monthlyTemperatureC": [
+        -37,
+        -34.9234,
+        -29.25,
+        -21.5,
+        -13.75,
+        -8.0766,
+        -6,
+        -8.0766,
+        -13.75,
+        -21.5,
+        -29.25,
+        -34.9234
+      ],
+      "monthlyPrecipitationMm": [
+        8.7023,
+        7.8321,
+        8.7023,
+        9.5725,
+        10.4427,
+        11.313,
+        10.4427,
+        9.5725,
+        8.7023,
+        9.5725,
+        10.4427,
+        8.7023
+      ],
+      "annualTemperatureC": -21.5,
+      "annualTemperatureK": 251.65,
+      "annualPrecipitationMm": 114,
+      "coldestMonthC": -37,
+      "warmestMonthC": -6,
+      "growingMonths": 0,
+      "growingTemperatureC": null,
+      "latitudeDegN": 78,
+      "elevationM": 2150,
+      "pressureKPa": 78.1152,
+      "surfaceSolarWm2": 98,
+      "stellarFluxWm2": 1361,
+      "thermalEmissionWm2": 223.0943,
+      "soil": "Ice",
+      "soilWaterFraction": null,
+      "wetness": 0,
+      "co2Ppm": 420,
+      "oxygenPercent": 21,
+      "daylightPPFD": 392,
+      "name": "Permanent ice",
+      "growthForms": []
+    }
+  ]
+}

@@ -2,11 +2,12 @@
 
 **[Open the interactive studies](https://splativerse.github.io/studies/)**
 
-Explore ten scales and processes, from the growth of a leaf to the filaments between galaxies. Each study lets you change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
+Explore eleven scales and processes, from the growth of a leaf to the filaments between galaxies. Each study lets you change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
 
 | Run in your browser | Try this | Documentation |
 | --- | --- | --- |
-| [Plantae](https://splativerse.github.io/studies/plantae/dist/plantae.html) | Change the axial tilt and follow a tree through its seasons. | [Guide](plantae/) · [Field notes](plantae/STUDY.md) |
+| [Plantae](https://splativerse.github.io/studies/plantae/dist/plantae.html) | Follow a tree [from sprout to windfall](https://splativerse.github.io/studies/plantae/dist/plantae.html#lifecycle). | [Guide](plantae/) · [Field notes](plantae/STUDY.md) |
+| [Botanist](https://splativerse.github.io/studies/botanist/dist/botanist.html) | Sample plant communities across a climate gradient or download [30 climate profiles](https://splativerse.github.io/studies/botanist/dist/climates.json). | [Guide](botanist/) · [Field notes](botanist/STUDY.md) |
 | [Lithos](https://splativerse.github.io/studies/lithos/dist/lithos.html) | Compare fresh fractures and weathered surfaces on Earth, Titan and Pluto. | [Guide](lithos/) · [Field notes](lithos/STUDY.md) |
 | [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) | Build a cloud system or compare [water rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#rain) with [methane rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#methaneRain). | [Guide](atmos/) · [Field notes](atmos/STUDY.md) |
 | [Hydros](https://splativerse.github.io/studies/hydros/dist/hydros.html) | Watch a wave cross a shelf or freeze the surface of a [methane lake](https://splativerse.github.io/studies/hydros/dist/hydros.html#ice). | [Guide](hydros/) · [Field notes](hydros/TRANSFER.md) |
@@ -17,7 +18,7 @@ Explore ten scales and processes, from the growth of a leaf to the filaments bet
 | [Nebulae](https://splativerse.github.io/studies/nebulae/dist/nebulae.html) | Isolate one star inside a dusty nursery and vary the obscuration. | [Guide](nebulae/) · [Field notes](nebulae/STUDY.md) |
 | [Cosmos](https://splativerse.github.io/studies/cosmos/dist/cosmos.html) | Resolve stars in a galaxy or slice through the [cosmic web](https://splativerse.github.io/studies/cosmos/dist/cosmos.html#web). | [Guide](cosmos/) · [Field notes](cosmos/STUDY.md) |
 
-The studies run locally in your browser. Plantae, Lithos and Hydros use WebGL 2. The field notes explain the models, assumptions and limits of each experiment.
+The studies run locally in your browser. Plantae, Botanist, Lithos and Hydros use WebGL 2. The field notes explain the models, assumptions and limits of each experiment.
 
 All four space atlases share a [Gaussian renderer](atlas/). Compare orbital arcs and compact knots in the [protoplanetary disk](https://splativerse.github.io/studies/nebulae/dist/nebulae.html#disk), [planetary rings](https://splativerse.github.io/studies/orbis/dist/orbis.html#splats) and [stellar winds](https://splativerse.github.io/studies/astra/dist/astra.html#splats). Export the curves and ordinary Gaussians together as JSON or expand them into a static 3DGS PLY. Cosmos also generates [matched fields at three scales](cosmos/README.md#paired-fields).
 
@@ -27,7 +28,7 @@ The two audio studies share a [propagation model](acoustics/) and use measuremen
 
 ## Appearance
 
-Use the top row to switch studies or select **Studies** to return to the launcher. The monitor button follows your system theme. Choose the sun for light mode or the moon for dark mode. The website remembers the setting across all six studies when browser storage is available.
+Use the top row to switch studies or select **Studies** to return to the launcher. The monitor button follows your system theme. Choose the sun for light mode or the moon for dark mode. The website remembers the setting across all studies when browser storage is available.
 
 ## Run offline
 
@@ -45,6 +46,8 @@ npm run build
 ```
 
 Open `dist/hydros.html` to check the result. Substitute the corresponding folder and filename for another study. GitHub Pages serves the root of `main`, so commit the rebuilt HTML alongside source changes.
+
+Botanist uses Plantae to generate its specimens. Install dependencies in both directories and rebuild Botanist when changing the plant generator.
 
 ## Add a study
 

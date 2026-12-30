@@ -567,3 +567,15 @@ if (location.hash === '#lifecycle') {
   $('study').onchange()
   inspect({ ...state.base, age: 76 }, '· Lifecycle')
 }
+
+if (location.hash.startsWith('#botanist=')) {
+  try {
+    const recipe = JSON.parse(decodeURIComponent(location.hash.slice(10)))
+    state = restore({ version: recipe.version, seed: recipe.seed, parameters: recipe.parameters })
+    $('study').value = 'Custom'
+    setup()
+    inspect(state.base, '· Botanist')
+  } catch {
+    alert('Unable to load this Botanist specimen.')
+  }
+}

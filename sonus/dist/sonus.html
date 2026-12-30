@@ -940,6 +940,11 @@ pre {
       paper: 'light-dark(#dce6d3, #2c483c)', ink: 'light-dark(#305840, #c2e5c3)',
     },
     {
+      id: 'botanist', title: 'Botanist', field: 'Plant communities',
+      description: 'Follow a climate gradient and see where neighboring plant communities overlap.',
+      paper: 'light-dark(#e2e4c7, #364935)', ink: 'light-dark(#49602b, #d7ecaa)',
+    },
+    {
       id: 'lithos', title: 'Lithos', field: 'Geology',
       description: 'Compare rock and ice through formation, fracture and weathering.',
       paper: 'light-dark(#ecdfcc, #513e31)', ink: 'light-dark(#8d4c29, #ffd0a6)',
@@ -986,7 +991,7 @@ pre {
     },
   ]
   const path = id => id + '/dist/' + id + '.html'
-  const href = id => path(id) + '?v=6'
+  const href = id => path(id) + '?v=7'
   const number = n => String(n).padStart(2, '0')
   const catalog = document.getElementById('catalog')
   if (catalog) {

@@ -1,0 +1,110 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { climates, classify } from '../src/climate.js'
+import {
+  settings,
+  survey,
+  initial,
+  references,
+  sites,
+  forms,
+  anomalies,
+  between,
+  localWeather,
+  transect,
+} from '../src/model.js'
+import { validate } from '../../plantae/src/model.js'
+import { restore } from '../../plantae/src/array.js'
+const close = (x, y) => assert.ok(Math.abs(x - y) < 1e-8)
+test('all 30 reference climates classify correctly and carry environmental values', () => {
+  assert.equal(references().length, 30)
+  assert.deepEqual(Object.keys(sites).sort(), Object.keys(climates).sort())
+  for (const e of references()) {
+    const weather = { temp: e.monthlyTemperatureC, rain: e.monthlyPrecipitationMm }
+    assert.equal(classify(weather), e.code)
+    assert.equal(weather.temp.length, 12)
+    assert.equal(weather.rain.length, 12)
+    assert.ok(e.pressureKPa > 60 && e.pressureKPa < 102)
+    close(e.annualTemperatureC + 273.15, e.annualTemperatureK)
+    assert.ok(e.surfaceSolarWm2 > 0 && e.thermalEmissionWm2 > 0)
+    for (const item of e.growthForms) assert.ok(forms[item.id])
+    close(
+      e.growthForms.reduce((n, f) => n + f.weight, 0),
+      e.code === 'EF' ? 0 : 1,
+    )
+    const s = survey({ ...initial, from: e.code, spread: 0, position: 0 })
+    assert.deepEqual(s.weights, [{ code: e.code, n: 512, weight: 1 }])
+    assert.equal(s.bare, e.code === 'EF' ? 1 : 0)
+    assert.equal(s.environment.code, e.code)
+    assert.ok(s.plots.every((p) => !!p.plant === (e.code !== 'EF')))
+  }
+})
+test('classification discriminates seasonality and aridity and temperature', () => {
+  assert.equal(classify({ temp: Array(12).fill(25), rain: Array(12).fill(1) }), 'BWh')
+  assert.equal(classify({ temp: Array(12).fill(25), rain: Array(12).fill(60) }), 'Af')
+  const dry = climates.Csa
+  assert.equal(classify({ ...dry, rain: dry.rain.slice(6).concat(dry.rain.slice(0, 6)) }), 'Cwa')
+  assert.equal(classify({ temp: Array(12).fill(-2), rain: Array(12).fill(50) }), 'EF')
+})
+test('local spread preserves each monthly mean, mixes nearby zones and leaves endpoints intact', () => {
+  const draws = anomalies(71, 75)
+  const a = between('Cfb', 'Dfc', 0.35)
+  const samples = draws.map((d) => localWeather(a, d))
+  for (const k of ['temp', 'rain'])
+    a[k].forEach((v, i) => close(v, samples.reduce((s, d) => s + d[k][i], 0) / samples.length))
+  const cols = transect(initial)
+  assert.ok(cols[12].length > 1)
+  for (const col of cols)
+    close(
+      col.reduce((s, d) => s + d.weight, 0),
+      1,
+    )
+  assert.equal(classify(between('Cfb', 'Dfc', 0)), 'Cfb')
+  assert.equal(classify(between('Cfb', 'Dfc', 1)), 'Dfc')
+})
+test('survey replay yields normalized weights and valid Plantae recipes for mixed zones and both seed extremes', () => {
+  assert.deepEqual(survey(initial), survey({ ...initial }))
+  assert.notDeepEqual(survey(initial).plots, survey({ ...initial, seed: 14 }).plots)
+  for (const seed of [0, 4294967295])
+    for (const from of Object.keys(sites)) {
+      const s = survey({ ...initial, seed, from, to: 'ET', position: 5, spread: 100, age: 91 })
+      close(
+        s.plants.reduce((n, p) => n + p.weight, s.bare),
+        1,
+      )
+      assert.equal(s.plots.length, 32)
+      for (const p of [...s.plants, ...s.plots.map((d) => d.plant).filter(Boolean)]) {
+        validate(p.seed, p.parameters)
+        assert.equal(p.parameters.age, 91)
+        assert.deepEqual(restore(p).base, p.parameters)
+      }
+    }
+  for (const invalid of [
+    { from: 'XX' },
+    { from: ['Af'] },
+    { position: 101 },
+    { spread: -1 },
+    { seed: 4294967296 },
+    { age: NaN },
+  ]) {
+    assert.throws(() => settings({ ...initial, ...invalid }))
+  }
+})
+
+test('environmental units and local inputs survive the survey export', () => {
+  const ice = references().find((e) => e.code === 'EF')
+  assert.equal(ice.growingMonths, 0)
+  assert.equal(ice.growingTemperatureC, null)
+  assert.equal(ice.soilWaterFraction, null)
+  const s = JSON.parse(JSON.stringify(survey(initial)))
+  for (const { environment: e, plant } of s.plots) {
+    assert.equal(plant.parameters.pressure, e.pressureKPa)
+    assert.equal(plant.parameters.wetness, e.wetness)
+    assert.equal(plant.parameters.soil, e.soil)
+    assert.equal(plant.parameters.temp, e.growingTemperatureC)
+    assert.ok(e.soilWaterFraction > 0 && e.soilWaterFraction < 1)
+    assert.equal(e.stellarFluxWm2, 1361)
+    assert.ok(e.daylightPPFD > 0)
+    assert.ok(Math.abs(e.annualPrecipitationMm - e.monthlyPrecipitationMm.reduce((a, v) => a + v, 0)) < 0.001)
+  }
+})

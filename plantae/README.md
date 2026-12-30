@@ -4,6 +4,8 @@
 
 ![An 8 by 8 array sweeping dominance across columns and branching down rows](examples/plane.png)
 
+Start with a climate in [Botanist](https://splativerse.github.io/studies/botanist/dist/botanist.html) and select a plant to open its exact recipe here.
+
 ## Explore the life of a crown
 
 [Open a tree in decline](https://splativerse.github.io/studies/plantae/dist/plantae.html#lifecycle). Jump to **Mature** and select **Lock view**, then compare **Sprout**, **Young** and **End**. **Plant lifecycles** sweeps generative age across the atlas. **Snags & windfalls** compares standing, stripped and branched trees at the end of life.

@@ -1,0 +1,44 @@
+# Botanist
+
+[Explore the atlas](https://splativerse.github.io/studies/botanist/dist/botanist.html) · [Download the climate profiles](https://splativerse.github.io/studies/botanist/dist/climates.json) · [Model and sources](STUDY.md)
+
+How far into the tundra would you still expect to see a conifer? Choose **Treeline**, set **Local variation** to zero and drag **Position** toward the tundra. Raise local variation to see pockets of woodland persist where the mean climate has crossed the boundary.
+
+Choose any two Köppen–Geiger codes or select a row under **All 30 climate profiles** to start from one reference site. The bands show the fraction of 512 local climates in each class. The title describes the climate at the mean.
+
+The 32 marks are individual draws. A portrait shows a representative of each possible growth form, its probability and its observed count in those draws. Select a mark or portrait to inspect that individual in [Plantae](../plantae/). Each portrait fits its frame, so compare the heights in metres.
+
+**Shuffle** changes the seed. **Save survey** records the settings, mean environment, class weights, form probabilities, individual sites and Plantae recipes. **Open** regenerates the survey from the saved settings.
+
+## Use the data
+
+The version 1 [reference file](dist/climates.json) contains a `profiles` array indexed here by climate code. All values describe hypothetical sites. See the [field definitions](STUDY.md#environmental-values) before using them in a simulation.
+
+```js
+const data = await fetch('https://splativerse.github.io/studies/botanist/dist/climates.json').then(r => r.json())
+const climates = new Map(data.profiles.map(site => [site.code, site]))
+const { monthlyTemperatureC, pressureKPa, soilWaterFraction, growthForms } = climates.get('Cfb')
+```
+
+For a seeded transition, run this from the repository root in an ES module after installing the dependencies.
+
+```js
+import { initial, survey } from './botanist/src/model.js'
+const { environment, weights, plots } = survey({ ...initial, from: 'Dfc', to: 'ET', position: 55, spread: 70, seed: 81 })
+```
+
+Each plot has an `environment` and a `plant` with a seed and parameters. On permanent ice the plant is null. The `bare` probability and all form weights sum to one.
+
+## Build
+
+The bundled page runs offline. Keep the repository folders together to open a specimen in Plantae. WebGL 2 powers the portraits.
+
+```sh
+npm ci --prefix plantae
+cd botanist
+npm ci
+npm test
+npm run build
+```
+
+The build regenerates both the standalone HTML and the climate data in `dist/`.
