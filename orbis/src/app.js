@@ -7,6 +7,8 @@ import { interior } from './section-ui.js'
 import '../../atlas/escape.js'
 import { $, fmt, button, setup, graph, line, facts } from '../../atlas/ui.js'
 import { axes, experiments, defaults, grid, classes, evolve, surface, bounds, thermal } from './model.js'
+import { climates } from './climate.js'
+import { scenarioTable } from './scenario-ui.js'
 import { classEditor } from './class-ui.js'
 import { blank, taxonomy, fromItem, specimen, validateWorld } from './classification.js'
 import { request as draw } from './draw.js'
@@ -43,6 +45,14 @@ const merge = mixer((changes) => {
 })
 const impactMode = 'Impact remnants'
 const classMode = 'Planet classes'
+const showCases = scenarioTable(
+  () => spec.specimen,
+  (q) => {
+    spec.specimen = q
+    rebuild()
+    $('classPanel').scrollIntoView({ block: 'start' })
+  },
+)
 const editor = classEditor((q) => {
   spec.specimen = q
   update()
@@ -64,10 +74,10 @@ function stop() {
   clock = null
   $('play').textContent = '▶ Evolve'
 }
-function choose(mode) {
+function choose(mode, example = climates['Rock and sea']) {
   stop()
   if (mode === classMode) {
-    spec = { mode, specimen: { ...blank } }
+    spec = { mode, specimen: { ...blank, ...example } }
     angle = index = 0
     rebuild()
     return
@@ -129,7 +139,8 @@ function rebuild() {
   for (const tab of $('experiments').children) tab.setAttribute('aria-pressed', tab.textContent === spec.mode)
   const mixing = spec.mode === impactMode
   const editing = spec.mode === classMode
-  $('classPanel').hidden = !editing
+  $('whatif').hidden = $('classPanel').hidden = !editing
+  if (editing) showCases()
   $('classSummary').hidden = editing
   editor.clear()
   if (editing) editor.fill(spec.specimen)
@@ -476,4 +487,12 @@ setup(
   },
   rebuild,
 )
-choose(location.hash === '#classes' ? classMode : location.hash === '#impact' ? impactMode : 'Growth paths')
+function openCases() {
+  if (spec?.mode !== classMode) choose(classMode)
+  $('whatif').scrollIntoView({ block: 'start' })
+}
+$('experiments').append(button('What if ↓', openCases))
+if (location.hash === '#whatif') openCases()
+else if (location.hash === '#venus') choose(classMode, climates.Venus)
+else
+  choose(location.hash === '#classes' ? classMode : location.hash === '#impact' ? impactMode : 'Growth paths')

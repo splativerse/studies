@@ -4,6 +4,8 @@
 
 [Planet classes](https://splativerse.github.io/studies/orbis/dist/orbis.html#classes) lets you change a world’s temperature, exposed liquids, bulk composition and mass. Compare **Ice below** with **Steam veil** to see how the same water budget can yield a Super-Earth or a Mini-Neptune. Choose **Edit in Planet classes** on any growth track or impact remnant to explore a copy. The [classification guide](STUDY.md#classification) explains the thresholds.
 
+[What if](https://splativerse.github.io/studies/orbis/dist/orbis.html#whatif) checks 2,142 combinations of bulk composition, temperature, atmosphere and surface liquid. Try [Venus](https://splativerse.github.io/studies/orbis/dist/orbis.html#venus). Hold mass and composition, temperatures and heating, and pressure and gas. Generate the table to see which liquid requests fail. Open any row to change one input, or download all filtered cases as CSV. [Screening rules and limits](STUDY.md#what-if)
+
 Open the [Gaussian field](https://splativerse.github.io/studies/orbis/dist/orbis.html#splats). Pick a world and change the debris experiment. Rings follow the calculated inner disk and disappear when the model leaves no bound debris. [Bézier and standard Gaussian fields](../atlas/README.md#curves-and-ellipsoids)
 
 - **Remnants** samples small solid budgets without gas. Each portrait fits its own frame.

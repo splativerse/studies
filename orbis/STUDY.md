@@ -27,7 +27,15 @@ Try **Rock and sea** and **Methane lakes**. The first has little water by mass b
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Lower edge in K | 0 | 90 | 170 | 250 | 330 | 500 | 1,000 |
 
-Temperature in a growth or impact study is the equilibrium estimate below. In a specimen it is a reference temperature you supply. Temperate says nothing about habitability.
+Growth and impact scenarios supply an equilibrium estimate. Specimens use the entered surface temperature, or a reference level for deep envelopes. If this field is blank, the temperature band is explicitly labeled as an equilibrium estimate. The older thermal code, shell and portrait follow the same choice. Temperate says nothing about habitability.
+
+[Venus](https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html) illustrates the difference. Its surface reaches 737 K despite an equilibrium estimate of 226.6 K. The [runaway greenhouse](https://science.nasa.gov/venus/venus-facts/) label is a scenario input. A positive temperature difference alone cannot identify the cause. For [Mercury](https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html), we use the 440 K average and the published upper pressure bound. The reference portraits, abundances and interiors are illustrative. The dominant gas describes atmospheric composition separately from the whole-body budget.
+
+| Surface pressure in bar | Below 10⁻⁹ | From 10⁻⁹ | From 0.001 | From 0.1 | From 10 | From 100 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pressure class | Airless | Trace | Thin | Moderate | Dense | Massive |
+
+These labels use surface pressure alone. Computing local gas density would also require composition, temperature and an equation of state.
 
 | Exposed surface | Orbis rule |
 | --- | --- |
@@ -60,6 +68,22 @@ Among the remaining cases, **Volatile envelope** covers at least 1% H/He, over 2
 Entries are inclusive lower edges. The editor uses 318 Earth masses per Jupiter, rounded from [JPL’s planetary masses](https://ssd.jpl.nasa.gov/planets/phys_par.html). Auto keeps the growth atlas’s irregular shape below 0.0001 Earth masses for exposed bodies. Select Round or Irregular to change this assumption. Irregular bodies skip the mass prefix. The upper mass bins say nothing about fusion.
 
 **Edit in Planet classes** copies mass, temperature, texture seed and bulk shares. On growth tracks the dry metal share comes from the cutaway slider. Delivered volatiles stand in for condensed water. Impact copies count both buried and exposed water and include metal mixed into the mantle. The new specimen starts with unknown pressure and its own schematic layers. It does not continue the formation history. For the illustrative cutaway, carbon compounds use 3 g/cm³, other volatiles 1.3 and the hot water envelope 0.8.
+
+### What if
+
+The [table generator](src/scenarios.js) crosses nine combinations of temperature and heating with seven surface requests. Each of four solid compositions gets eight pressure and gas pairs. The two deep envelopes each get one atmospheric state because they lack a surface pressure reference. This produces (4 × 8 + 2) × 9 × 7 = 2,142 cases. Some are deliberately inconsistent. Counts describe these choices alone.
+
+Use the checkboxes to hold one or more input groups from the current specimen. **Generate table** takes a snapshot. Opening a row copies its inputs into the editor and leaves the table unchanged. Change the seed to vary geography. It has no effect on these checks. **Download filtered CSV** includes every matching case across all pages, the current seed, the input fields, the name and the reasons. Blank temperatures and pressures denote unknown values. Units are K, bar, Earth masses, km and percent by mass or area. **Save study** records the selected specimen and its check. Filters and table snapshots last only for the browser session.
+
+#### Reading the result
+
+The [screen](src/climate.js) tests a uniform surface with one pure liquid. **Excluded** means at least one requested condition breaks an assumption. **Review** means a check remains unresolved. **Pass** means the checks found no conflict. The screen cannot establish atmospheric retention, climate stability or habitability.
+
+- A deep envelope hides a proposed liquid surface. An airless world cannot sustain exposed liquid or greenhouse heating in this experiment. A greenhouse scenario below 0.1 bar or without a positive temperature offset calls for review. The temperature pair and heating label are inputs. The screen does not derive opacity.
+- For [water](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Mask=4), [methane](https://webbook.nist.gov/cgi/cbook.cgi?ID=C74828&Mask=4) and [ammonia](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7664417&Mask=4), the screen checks triple-point pressure, critical temperature and approximate freezing. Below freezing, the screen defers to review within 2 K of the transition or above 10 bar. Mixed hydrocarbons, brines and other liquids need separate phase data.
+- In the published NIST Antoine fit intervals, log₁₀(P in bar) = A − B/(T in K + C). Below 98% of the vapor pressure, the exposed liquid boils in this model. The ±2% band, gaps in the fits and otherwise unresolved cases above 100 bar go to review. At 390 K water fails at one bar and passes this boiling check at ten bar.
+- Atmospheric condensation is a review flag. Total pressure gives an upper bound on partial pressure. Orbis uses [nitrogen](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7727379&Mask=4) and [carbon dioxide](https://webbook.nist.gov/cgi/cbook.cgi?ID=C124389&Mask=4) phase data and the three liquid fits. The CO₂ check above the triple temperature flags pressures at or above the triple pressure until the critical temperature. This is a broad screen. It does not solve the gas mixture.
+- An exposed liquid needs a matching inventory. Methane draws on carbon compounds and ammonia on other volatiles. The water check estimates a sphere of radius 6,371 km × mass in Earth units raised to the one-third power. For mean depth d and radius R the minimum water share in percent is approximated as coverage in percent × [1 − (1 − d/R)³] / 5.51. This uses water density 1 g/cm³ and an Earth-like mean density. A shortfall triggers review, and a requirement above twice the available water triggers exclusion under this approximation. The factor of two is a study tolerance. The estimate ignores compression, local basins and ice at depth.
 
 ### Growth code
 

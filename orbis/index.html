@@ -68,7 +68,7 @@
         }
         #examples, .planetInputs {
           display: grid;
-          grid-template-columns: repeat(5, minmax(0,1fr));
+          grid-template-columns: repeat(6, minmax(0,1fr));
           gap: 6px;
         }
         #examples button {
@@ -84,6 +84,28 @@
           background: #84ead719;
         }
         #examples canvas { display: block; width: 80%; max-width: 94px; aspect-ratio: 1; margin: auto; }
+        #whatif { margin-top: 16px; scroll-margin-top: 10px; }
+        #whatif .row { margin: 12px 0; gap: 10px; }
+        #whatif .scroll { overflow-x: auto; }
+        #whatif table { width: 100%; min-width: 805px; border-collapse: collapse; text-align: left; font-size: 13px; }
+        #whatif :is(th, td) { padding: 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+        #whatif td:last-child { width: 27%; font-weight: 600; }
+        #whatif small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+        #whatif tbody tr:hover { background: var(--tint); }
+        #whatif td button { padding: 5px 8px; color: var(--accent); }
+        #caseCheck { padding: 9px; background: var(--paper); border-radius: 6px; }
+        [data-status="Excluded"] td:last-child, #caseCheck[data-status="Excluded"] { color: light-dark(#aa3221,#ff9e88); }
+        [data-status="Review"] td:last-child, #caseCheck[data-status="Review"] { color: light-dark(#87570d,#ffc77b); }
+        [data-status="Pass"] td:last-child, #caseCheck[data-status="Pass"] { color: var(--accent); }
+        @media(max-width: 860px) {
+          #whatif table, #whatif tbody { display: block; min-width: 0; }
+          #whatif thead { display: none; }
+          #whatif tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border: 1px solid var(--line); border-radius: 8px; margin-top: 10px; }
+          #whatif td { border: none; }
+          #whatif td:last-child { width: auto; grid-column: 1/-1; border-top: 1px solid var(--line); }
+          #whatif td::before { display:block; content: attr(data-label); color: var(--muted); font-size: 11px; font-weight: 400; }
+          #whatif #filters select { max-width: 100%; }
+        }
         #designation {
           position: sticky;
           top: 8px;
@@ -393,13 +415,16 @@
           <h2 id="designation" aria-live="polite"></h2>
           <div class="panel">
             <div class="pair">
-              <h3>Mass and temperature</h3>
+              <h3>Mass, atmosphere and heating</h3>
               <select id="massUnit" aria-label="Mass unit">
                 <option value="Earth">Earth masses · M⊕</option>
                 <option value="Jupiter">Jupiter masses · M♃</option>
               </select>
             </div>
             <div id="worldSize" class="planetInputs"></div>
+            <p id="climateNote" class="summary"></p>
+            <p id="caseCheck" aria-live="polite"></p>
+            <a href="#whatif">Compare combinations in What if ↓</a>
             <div role="alert" id="classError"></div>
             <hr />
             <div class="pair"><h3>Bulk composition · mass %</h3><small>Silicates fill the balance</small></div>
@@ -407,10 +432,10 @@
             <div id="worldBudget" class="planetInputs"></div>
             <div id="worldPhase" class="planetInputs"></div>
             <hr />
-            <h3>Atmosphere and surface liquids</h3>
+            <h3>Surface liquids</h3>
             <div id="worldSurface" class="planetInputs"></div>
             <p id="surfaceHelp" class="summary"></p>
-            <p class="summary">These are hypothetical worlds. Set the temperature, phase and surface conditions independently to test a name. Orbis does not check whether that climate can persist.</p>
+            <p class="summary">The check uses pure liquids at a single temperature. It cannot establish long-term climate stability.</p>
           </div>
         </section>
         <section id="mixPanel" hidden>
@@ -542,6 +567,31 @@
           </div>
         </aside>
       </div>
+      <section id="whatif" class="panel" hidden>
+        <div class="pair"><h2>What if</h2><button id="casesCSV">Download filtered CSV ↓</button></div>
+        <p class="summary">Combine six bulk compositions with temperature pairs, atmospheres and surface liquids. Select a case number to edit it above.
+          Excluded cases conflict with the model assumptions. Review marks an unresolved check. A pass leaves long-term stability open.</p>
+        <div class="row">
+          <strong>Hold from current specimen</strong>
+          <label><input type="checkbox" id="hold-body" /> Mass and composition</label>
+          <label><input type="checkbox" id="hold-thermal" /> Temperatures and heating</label>
+          <label><input type="checkbox" id="hold-air" /> Pressure and gas</label>
+          <label><input type="checkbox" id="hold-surface" /> Liquids</label>
+          <button id="generateCases">Generate table</button>
+        </div>
+        <small id="held"></small>
+        <div class="pair">
+          <div id="filters" class="row"></div>
+          <div id="totals" class="row"></div>
+        </div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Scenario table">
+          <table><thead><tr><th>Case</th><th>Bulk</th><th>Reference / eq. K</th><th>Air</th><th>Liquid request</th><th>Result</th></tr></thead><tbody id="cases"></tbody></table>
+        </div>
+        <div class="pair">
+          <div class="row"><button id="prevCases">Previous</button><span id="casePage" aria-live="polite"></span><button id="nextCases">Next</button></div>
+          <p class="summary">Counts describe the sample grid. They carry no probability weight.</p>
+        </div>
+      </section>
       <section id="rings" class="panel" style="margin-top: 16px">
         <div class="pair">
           <h2>Debris rings</h2>
@@ -616,6 +666,28 @@
         2 and 10 Jupiter masses (318 Earth masses each). Auto treats exposed bodies below 0.0001 Earth
         masses as irregular. Choose Round to test smaller moons.
       </p>
+      <h3>Atmosphere and heating</h3>
+      <p>
+        <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html">Venus</a> has a 737 K surface
+        and a 226.6 K equilibrium estimate. <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html">Mercury</a>
+        averages 440 K at the surface. Orbis uses the surface or envelope reference temperature when supplied.
+        Clearing it reveals the equilibrium band. The heating regime is a hypothesis you select.
+      </p>
+      <p>
+        Atmospheric labels describe pressure. Trace, Thin, Moderate, Dense and Massive begin at
+        10⁻⁹, 0.001, 0.1, 10 and 100 bar. Surface gas composition is separate from the planet’s bulk inventory.
+      </p>
+      <h3>What if</h3>
+      <p>
+        Hold inputs from your specimen and generate a fresh table. Each case checks the requested liquid
+        at one temperature and pressure. The checks use NIST data for
+        <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&amp;Mask=4">water</a>,
+        <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C74828&amp;Mask=4">methane</a> and
+        <a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C7664417&amp;Mask=4">ammonia</a>.
+        A rough water budget assumes Earth’s mean density. Review marks cases near a boundary,
+        potential atmospheric condensation or missing data. A pass makes no prediction of long-term stability.
+        See the <a href="https://github.com/splativerse/studies/blob/main/orbis/STUDY.md#what-if">screening rules</a>.
+      </p>
       <h3>Reading the growth code</h3>
       <p>
         This study adapts
@@ -628,7 +700,7 @@
       <p>
         The digits are local to Orbis. Mass bins 0–9 increase at 10⁻¹², 10⁻⁸, 10⁻⁴, 0.01, 0.3, 2, 10, 50 and
         1,300 Earth masses. Thermal bands T0–T9 run from hot to cold, changing below 1,500, 900, 500, 350,
-        250, 180, 120, 80 and 40 K. T is equilibrium temperature at 0.3 Bond albedo with full redistribution.
+        250, 180, 120, 80 and 40 K. On growth tracks T is equilibrium temperature at 0.3 Bond albedo with full redistribution.
         It excludes greenhouse and internal heating.
       </p>
       <h3>How a core becomes a giant</h3>

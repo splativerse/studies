@@ -1,3 +1,4 @@
+import { climate, climateDefaults, screen } from './climate.js'
 import { classify, defaults, surface } from './model.js'
 
 // Orbis conventions. World inventories are percentages of total mass.
@@ -27,6 +28,7 @@ export function massClass(mass, family) {
 export const blank = {
   mass: 1,
   temp: 288,
+  ...climateDefaults,
   shape: 'Auto',
   metal: 32,
   carbon: 0,
@@ -37,13 +39,15 @@ export const blank = {
   pressure: 1,
   coverage: 71,
   liquid: 'Water',
-  depth: 4,
+  depth: 3.7,
   floor: 'None',
 }
 export const choices = {
   shape: ['Auto', 'Round', 'Irregular'],
   phase: ['Condensed', 'Vapor', 'Supercritical'],
-  liquid: ['Water', 'Hydrocarbons', 'Ammonia', 'Other'],
+  atmosphere: ['Unknown', 'N₂', 'CO₂', 'H₂/He', 'H₂O', 'CH₄', 'NH₃', 'Other'],
+  heating: ['Unknown', 'Radiative', 'Greenhouse', 'Runaway greenhouse', 'Internally heated'],
+  liquid: ['Water', 'Methane', 'Hydrocarbons', 'Ammonia', 'Other'],
   floor: ['None', 'VI', 'VII'],
 }
 export function silicates(q) {
@@ -51,13 +55,14 @@ export function silicates(q) {
   return Math.abs(left) < 1e-12 ? 0 : left
 }
 export function validateWorld(input) {
+  input = { ...climateDefaults, ...input }
   const q = {}
   for (const k of Object.keys(blank)) {
     const v = input[k]
     if (choices[k]) {
       if (!choices[k].includes(v)) throw Error('Choose a valid ' + k + '.')
-    } else if (k !== 'pressure' || v !== null) {
-      const max = { mass: 1e6, temp: 1e6, pressure: 1e12, depth: 1e6 }[k] ?? 100
+    } else if (!['pressure', 'temp', 'equilibrium'].includes(k) || v !== null) {
+      const max = { mass: 1e6, temp: 1e6, equilibrium: 1e6, pressure: 1e12, depth: 1e6 }[k] ?? 100
       if (!Number.isFinite(v) || v < 0 || v > max || (k === 'mass' && v < 1e-30))
         throw Error(
           'Check ' + k + ' and enter a value from ' + (k === 'mass' ? '1e-30' : '0') + ' to ' + max + '.',
@@ -65,6 +70,7 @@ export function validateWorld(input) {
     }
     q[k] = v
   }
+  if (q.temp === null && q.equilibrium === null) throw Error('Enter a surface or equilibrium temperature.')
   if (silicates(q) < 0) throw Error('The ingredients exceed 100% of the total mass. Reduce one share.')
   return q
 }
@@ -101,14 +107,18 @@ export function taxonomy(q) {
   const mass = irregular ? null : massClass(q.mass, family)
   const surface = exposure(q, hidden)
   const wet = ['Lakes', 'Seas', 'Ice-floored ocean', 'Global ocean'].includes(surface)
-  const thermal = temperature(q.temp)
+  const thermal = temperature(q.temp ?? q.equilibrium)
+  const conditions = climate(q, hidden)
   const name = [
-    thermal,
+    q.temp === null ? thermal + ' (equilibrium)' : thermal,
     surface === 'Unknown' ? 'Surface unknown' : surface,
     composition,
     mass ? mass.name + ' class' : 'Irregular body',
+    ...(['Unknown', 'Airless', 'Deep envelope'].includes(conditions.pressure) ? [] : [conditions.air]),
+    ...(conditions.heating === 'Unknown' ? [] : [conditions.heating]),
   ].join(' · ')
-  return { thermal, surface, composition, overlap, mass, name, hidden, wet }
+  const t = { thermal, surface, composition, overlap, mass, name, hidden, wet, ...conditions }
+  return { ...t, check: screen(q, t) }
 }
 
 // Growth has no speciation or atmospheric pressure solution. Use the supplied
@@ -119,7 +129,8 @@ export function fromItem({ body: b, p, impact: m }, dryMetal) {
   return {
     ...blank,
     mass: b.mass,
-    temp: b.temp,
+    temp: null,
+    equilibrium: b.temp,
     water: percent(water),
     gas: percent(b.gas),
     metal: percent(m ? m.core + m.mixedMetal : ((b.core - water) * dryMetal) / 100),
@@ -132,7 +143,8 @@ export function fromItem({ body: b, p, impact: m }, dryMetal) {
 export function specimen(input) {
   const q = validateWorld(input)
   const type = taxonomy(q)
-  const { mass, temp } = q,
+  const temp = q.temp ?? q.equilibrium
+  const { mass } = q,
     fraction = q.gas / 100
   const body = {
     ...classify(mass, fraction, (q.water + q.other) / 100, temp),
