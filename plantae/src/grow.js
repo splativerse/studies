@@ -49,7 +49,9 @@ export function grow(seed, p, site = {}) {
   const phase = rand() * Math.PI * 2
   const axes = [],
     leaves = []
-  const roots = 1 + Math.round(12 * (1 - habit) ** 2)
+  const grass =
+    p.forks === 0 && p.support <= 25 && p.blade <= 30 && p.blade > 0 && !p.storage && submerged < 0.2
+  const roots = 1 + Math.round((grass ? 31 : 12) * (1 - habit) ** 2)
   const heightFactor = clamp((Math.log10(p.stature) + 1.6) / 3.6)
   const clonal = ['Rhizome', 'Runner'].includes(p.extension)
   const vine = p.extension === 'Twining'
@@ -90,6 +92,7 @@ export function grow(seed, p, site = {}) {
       const t = i / count
       const wobble = (0.055 + 0.21 * (1 - wood)) * (order ? 1 : 1 - habit * 0.73) * (1 - 0.92 * storage)
       dir = around(dir, rng() * wobble, rng() * 6.28)
+      if (grass) dir.y += 0.13 * (1 - t)
       dir.y += order ? 0.045 * lift - 0.02 : 0.055 * (lift - 0.43) - 0.064 * t * (1 - wood)
       dir.x += submerged * 0.16 * Math.cos(t * 7 + wave)
       dir.z += submerged * 0.07 * Math.sin(t * 9 + wave)
@@ -174,6 +177,8 @@ export function grow(seed, p, site = {}) {
         const turn = k * golden + phase
         leafDir.set(Math.cos(turn), 1.7 * f - 0.88, Math.sin(turn)).normalize()
       }
+      if (grass) leafDir.y = Math.max(0.38, leafDir.y)
+      leafDir.normalize()
       const side = new V()
         .crossVectors(leafDir, Math.abs(leafDir.y) > 0.98 ? new V(1, 0, 0) : up)
         .normalize()
@@ -201,9 +206,11 @@ export function grow(seed, p, site = {}) {
         dir: leafDir,
         side,
         len,
-        half: foliage
-          ? len * foliage.width * 0.58
-          : len * (0.035 + 0.32 * width ** 1.54 + 0.085 * wood * habit) * (1 - 0.69 * submerged),
+        half: grass
+          ? Math.min(0.007, len * 0.023)
+          : foliage
+            ? len * foliage.width * 0.58
+            : len * (0.035 + 0.32 * width ** 1.54 + 0.085 * wood * habit) * (1 - 0.69 * submerged),
         color,
         bend: (foliage ? 0.36 : 1) * (0.18 + 0.39 * rng()) * (1 - wood * 0.7) * (1 - 1.55 * submerged),
         twist: rng() * 2 - 1,
@@ -216,7 +223,7 @@ export function grow(seed, p, site = {}) {
     for (let i = 0; i < roots; i++) {
       const a = phase + i * 1.4
       const point = new V(
-        (i - (roots - 1) / 2) * 0.37,
+        (i - (roots - 1) / 2) * (grass ? 0.075 : 0.37),
         p.extension === 'Rhizome' ? -0.075 : 0.012,
         0.14 * Math.sin(a),
       ).multiplyScalar(reach)
@@ -235,12 +242,14 @@ export function grow(seed, p, site = {}) {
   }
   for (let i = 0; i < roots; i++) {
     const a = phase + golden * i
-    const tilt = (1 - lift) * (clonal ? 0.4 : 1.56) * (0.56 + 0.58 * rand())
+    const tilt = (1 - lift) * (grass ? 0.64 : clonal ? 0.4 : 1.56) * (0.56 + 0.58 * rand())
     const dir = new V(Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a))
     const length = reach * (i === 0 ? 1 : 0.53 + 0.49 * rand())
-    const radius = vine
-      ? 0.006
-      : 0.006 + 0.019 * wood + 0.018 * (1 - blade) * (1 - wood) + 0.085 * swollen + 0.21 * barrel
+    const radius = grass
+      ? 0.0028
+      : vine
+        ? 0.006
+        : 0.006 + 0.019 * wood + 0.018 * (1 - blade) * (1 - wood) + 0.085 * swollen + 0.21 * barrel
     const j = clonal ? axes[0].pts.length - roots + i : 0
     shoot(
       clonal ? 0 : -1,

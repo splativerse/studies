@@ -1,4 +1,5 @@
 import { clamp, surface, litter } from './surface.js'
+import { groundField } from './ground.js'
 import { wavelet } from './wavelet.js'
 
 export const defaults = { warp: 0, drift: 0, fine: 100, medium: 100, relief: 100 }
@@ -9,14 +10,37 @@ export function bake(recipe, seed, n, controls = defaults) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff)
     throw Error('Expected an unsigned 32-bit seed')
   const params = { ...defaults, ...controls }
+  const f = fields(recipe, seed, n, params)
+  if (recipe.edgeSeed !== undefined && recipe.edgeSeed !== seed) {
+    const edge = fields(recipe, recipe.edgeSeed, n, params)
+    // Preserve a full AO stencil around each edge, even after wavelet drift.
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const d = Math.min(x, y, n - 1 - x, n - 1 - y) / n
+        const t = clamp((d - 1 / 32) * 10)
+        if (t >= 1) continue
+        const w = t * t * (3 - 2 * t)
+        for (let k = 0; k < 5; k++) {
+          const i = 5 * (x + n * y) + k
+          f[i] = edge[i] + w * (f[i] - edge[i])
+        }
+      }
+  }
+  return finish(f, n, (recipe.depth * params.relief) / 100)
+}
+function fields(recipe, seed, n, params) {
   let f = new Float32Array(5 * n * n)
-  const sample = surface(recipe, seed)
+  const sample = recipe.mix ? groundField(recipe, seed) : surface(recipe, seed)
+  const allowed = recipe.mix && recipe.litter?.length ? new Uint8Array(n * n) : null
   for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) sample((x + 0.5) / n, (y + 0.5) / n, f, 5 * (x + n * y))
-  if (recipe.litter?.length) litter(f, n, recipe, seed)
+    for (let x = 0; x < n; x++) {
+      const land = sample((x + 0.5) / n, (y + 0.5) / n, f, 5 * (x + n * y))
+      if (allowed) allowed[x + n * y] = land
+    }
+  if (recipe.litter?.length) litter(f, n, recipe, seed, allowed)
   if (params.warp || params.drift || params.fine !== 100 || params.medium !== 100)
     f = wavelet(f, n, seed, params)
-  return finish(f, n, (recipe.depth * params.relief) / 100)
+  return f
 }
 export function finish(f, n, depth) {
   const maps = Object.fromEntries(channels.map((k) => [k, new Uint8ClampedArray(n * n * 4)]))

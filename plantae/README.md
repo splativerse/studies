@@ -1,6 +1,8 @@
 # Plantae
 
-Open **PBR textures** from any specimen to sample its foliage, stem and litter. [Try the texture viewer](https://splativerse.github.io/studies/plantae/dist/plantae.html#textures) · [Wavelet controls and PBR exports](../materials/)
+Open **Ground & PBR preview** in a specimen or mixed stand. Drag to orbit, then select a map to inspect the tile.
+
+Try [lichen on rock or bark](https://splativerse.github.io/studies/plantae/dist/plantae.html#lichen) or see the [tree scale audit](../botanist/TREE_SCALE.md). [Try the texture viewer](https://splativerse.github.io/studies/plantae/dist/plantae.html#textures) · [Wavelet controls and PBR exports](../materials/)
 
 [Open the Three.js atlas](https://splativerse.github.io/studies/plantae/dist/plantae.html) in a WebGL 2 browser. The single file includes the engine and needs no server. [Study notes and sources](STUDY.md) describe the experiment, assumptions and results.
 

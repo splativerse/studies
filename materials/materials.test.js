@@ -9,6 +9,11 @@ import { rockSurfaces } from '../lithos/src/surfaces.js'
 import { defaults as rock, worlds } from '../lithos/src/model.js'
 import { survey, initial } from '../botanist/src/model.js'
 import { collection } from '../botanist/src/surfaces.js'
+import { bedSurfaces } from '../lithos/src/surfaces.js'
+import { deposit } from '../lithos/src/rock.js'
+import { plantBed } from '../plantae/src/surfaces.js'
+import { grow } from '../plantae/src/grow.js'
+import { groundField, blendGround } from './ground.js'
 
 const recipes = [
   ...plantSurfaces(plant),
@@ -115,4 +120,80 @@ test('site and material choices drive the collection and geological surfaces', (
   const ice = collection(survey({ ...initial, from: 'EF', position: 0, spread: 0 }))
   assert.equal(ice.length, 1)
   assert.equal(ice[0].label, 'Ice · ground')
+})
+
+test('selected deposit, stand and prairie compositions replay and share a periodic spatial mask', () => {
+  const p = { ...rock, size: 84 }
+  const group = deposit(341, p, 70, 85, 'Basalt', 27)
+  const [bed] = bedSurfaces(p, group)
+  assert.equal(bed.populations.length, 2)
+  assert.equal(
+    bed.populations.reduce((s, b) => s + b.count, 0),
+    group.children.length,
+  )
+  assert.equal(bed.tileMeters, 0.336)
+  assert.notDeepEqual(bed, bedSurfaces(p)[0])
+  const stand = plantBed(
+    [0, 1, 2].map((seed) => ({ plant: grow(seed, { ...plant, blade: 30 + 11 * seed }) })),
+    { mode: 'Mixed' },
+  )
+  assert.equal(stand.litter.length, 3)
+  const site = survey({ ...initial, habitat: 'Grassland', from: 'BSk', to: 'Cfb', position: 27 })
+  const [prairie] = collection(site)
+  assert.ok(prairie.mix.some((c) => c.recipe.label === 'Grass thatch'))
+  assert.deepEqual(prairie.soils, site.soils)
+  assert.ok(!collection(survey(initial))[0].litter.some((p) => p.id === 'mat'))
+  for (const recipe of [bed, stand, prairie]) {
+    assert.ok(Math.abs(recipe.mix.reduce((s, c) => s + c.weight, 0) - 1) < 1e-9)
+    const sample = groundField(recipe, 17)
+    const at = (x, y) => {
+      const f = new Float32Array(5)
+      sample(x, y, f, 0)
+      assert.ok(f.every(Number.isFinite))
+      return f
+    }
+    for (const x of [0.01, 0.5, 0.882]) assert.deepEqual(at(x, x), at(x + 1, x - 1))
+    const maps = bake(recipe, 9, 64, deformed)
+    assert.deepEqual(maps, bake(JSON.parse(JSON.stringify(recipe)), 9, 64, deformed))
+    const onlyFirst = { ...recipe, mix: [recipe.mix[0]] }
+    assert.notDeepEqual(maps.albedo, bake(onlyFirst, 9, 64, deformed).albedo)
+  }
+})
+
+test('matching tiles have different interiors and identical edges after drift, normals and AO', () => {
+  const [bed] = bedSurfaces(rock)
+  const n = 128
+  const first = bake(bed, 4294967295, n, deformed)
+  const second = bake({ ...bed, edgeSeed: 4294967295 }, 0, n, deformed)
+  for (const ch of channels) {
+    assert.notDeepEqual(first[ch], second[ch])
+    for (let i = 0; i < n; i++)
+      for (const p of [i, n * i, n * i + n - 1, n * (n - 1) + i]) {
+        assert.deepEqual(first[ch].slice(p * 4, p * 4 + 4), second[ch].slice(p * 4, p * 4 + 4))
+      }
+  }
+})
+
+test('ground manifests can combine across independent studies at matching physical scales', () => {
+  const [river] = bedSurfaces({ ...rock, size: 84 })
+  const [prairie] = collection(
+    survey({ ...initial, habitat: 'Grassland', from: 'BSk', to: 'Cfb', position: 27 }),
+  )
+  const before = structuredClone(prairie)
+  const mix = blendGround(prairie, { tiles: [{ recipe: river }] })
+  assert.deepEqual(before, prairie)
+  assert.equal(mix.mix.length, river.mix.length + prairie.mix.length)
+  assert.equal(mix.mix.at(-1).recipe.repeat, 3)
+  assert.equal(mix.tileMeters, 1)
+  assert.ok(mix.litter.length > 0)
+  const maps = bake(mix, 48, 64)
+  assert.deepEqual(maps, bake(JSON.parse(JSON.stringify(mix)), 48, 64))
+  assert.notDeepEqual(maps.albedo, bake(prairie, 48, 64).albedo)
+  for (const broken of [
+    null,
+    { tiles: [] },
+    { tiles: [{ recipe: { ...river, tileMeters: 1e-8 } }] },
+    { tiles: [{ recipe: { ...river, count: 1e8 } }] },
+  ])
+    assert.throws(() => blendGround(prairie, broken))
 })

@@ -124,3 +124,33 @@ test('deposit keeps the central sample and separates every footprint', () => {
     for (let j = 0; j < i; j++)
       assert.ok(a.position.distanceTo(group.children[j].position) >= radii[i] + radii[j])
 })
+
+test('gap fill preserves primary stones and respects all footprints, seeds and material shares', () => {
+  const p = { ...defaults, size: 84, exposure: 93 }
+  const a = deposit(17, p, 40, 0, 'Basalt', 35)
+  const b = deposit(17, p, 40, 92, 'Basalt', 35)
+  assert.ok(b.children.length > 180)
+  assert.deepEqual(
+    b.children.slice(0, 45).map((m) => m.position),
+    a.children.map((m) => m.position),
+  )
+  assert.ok(b.children.some((m) => m.userData.params.material === 'Basalt'))
+  const replay = deposit(17, p, 40, 92, 'Basalt', 35)
+  assert.deepEqual(
+    b.children.map((m) => m.userData),
+    replay.children.map((m) => m.userData),
+  )
+  assert.deepEqual(
+    b.children.map((m) => m.position),
+    replay.children.map((m) => m.position),
+  )
+  const radii = b.children.map((m) => {
+    const { x, z } = m.geometry.boundingBox.getSize(new Vector3())
+    return Math.hypot(x, z) / 2
+  })
+  for (const [i, m] of b.children.entries())
+    for (let j = 0; j < i; j++)
+      assert.ok(m.position.distanceTo(b.children[j].position) >= radii[i] + radii[j])
+  assert.throws(() => restore({ ...b.userData, fill: Infinity }))
+  assert.throws(() => restore({ ...b.userData, secondary: 'Unknown' }))
+})

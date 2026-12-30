@@ -110,6 +110,16 @@ export function surface(recipe, seed) {
       h =
         0.54 + 0.21 * broad + 0.1 * detail + 0.16 * (c.id - 0.5) + 0.13 * fibre + 0.047 * grit - 0.39 * split
       rough = 0.18 * split + 0.21 * grit - 0.14 * fibre
+    } else if (kind === 'gravel') {
+      // A rounded crown over each grain. Cell edges truncate colliding grains.
+      const size = 0.34 + 0.32 * c.id
+      const dome = smooth(clamp((size - c.radius) * 3.3)) * smooth(clamp(c.edge * 5))
+      const stone = dome ** (0.68 + 0.5 * (recipe.rounding ?? 0.6))
+      const material = clamp(stone * 8)
+      pigment =
+        0.13 * broad + 0.35 * grit + 0.23 * detail + (c.id - 0.5) * 1.36 * material - 0.52 * (1 - material)
+      h = 0.21 + 0.62 * stone * (0.69 + 0.31 * c.id) + 0.08 * grit + 0.09 * broad + 0.05 * detail
+      rough = 0.15 * grit + 0.24 * (1 - material)
     } else {
       const g = grain(u, v)
       const streak = Math.sin(tau * (v * 9 + phase + noise(u, v, 5, 2) * (recipe.fold || 0.24)))
@@ -148,7 +158,7 @@ export function surface(recipe, seed) {
 
 // Stamp each piece across wrapped pixel addresses. Avoid clipped litter
 // at the borders and keep its dimensions independent of output resolution.
-export function litter(f, n, recipe, seed) {
+export function litter(f, n, recipe, seed, allowed) {
   const rng = random(seed ^ 0x714bc)
   const leaves = recipe.litter
   const mask = n - 1
@@ -158,8 +168,13 @@ export function litter(f, n, recipe, seed) {
     const angle = rng() * Math.PI * 2,
       cs = Math.cos(angle),
       sn = Math.sin(angle)
-    const twig = rng() < 0.14
-    const length = (0.023 + 0.064 * rng()) * n * (twig ? 1.4 : 1)
+    const twig = rng() < (leaf.twig ?? 0.14)
+    const length =
+      (leaf.length
+        ? Math.min(0.16, leaf.length / (2 * recipe.tileMeters)) * (0.8 + 0.4 * rng())
+        : 0.023 + 0.064 * rng()) *
+      n *
+      (twig ? 1.4 : 1)
     const wide = twig ? 0.003 * n : length * (0.05 + 0.44 * leaf.width)
     const bend = (rng() - 0.5) * 0.39
     const cx = rng() * n,
@@ -176,6 +191,7 @@ export function litter(f, n, recipe, seed) {
         const outline = twig ? 1 : (1 - a * a) * (0.91 + 0.07 * Math.cos(32 * a))
         if (Math.abs(b) > outline) continue
         const i = 5 * ((y & mask) * n + (x & mask))
+        if (allowed && !allowed[i / 5]) continue
         const vein = clamp(1 - Math.abs(b) * 13) + 0.34 * ridge(a * 4 - Math.abs(b) * 0.69, 0.11)
         const grain = f[i + 3] - 0.5
         for (let j = 0; j < 3; j++) f[i + j] = hue[j] * (0.94 + 0.24 * vein + 0.27 * grain + 0.08 * a)

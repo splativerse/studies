@@ -1,6 +1,6 @@
 import { zipSync } from 'three/addons/libs/fflate.module.js'
 import { materials } from '../../materials/ui.js'
-import { rockSurfaces } from './surfaces.js'
+import { bedSurfaces } from './surfaces.js'
 import { Vector3 } from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { defaults, derive, fields, format, grade, keys, origins, sample, studies } from './model.js'
@@ -255,12 +255,17 @@ let ui,
   selected,
   pile = false,
   fresh = false
+options($('secondary'), names(fields.material.items), 'Local')
 function inspect(p, id, settings = {}) {
   $('tip').hidden = true
   selected = { ...p }
   pile = !!settings.deposit
   fresh = false
   $('sorting').value = settings.sorting ?? 50
+  const river = !settings.deposit && p.world === 'Earth river' && p.material === 'Local' && p.size >= 2
+  $('fill').value = settings.fill ?? (settings.deposit ? 0 : 65)
+  $('secondary').value = settings.secondary ?? (river ? 'Basalt' : 'Local')
+  $('fraction').value = settings.fraction ?? (river ? 35 : 0)
   $('sample').textContent = (id || 'Base') + '  /  Seed ' + state.seed
   $('modal').showModal()
   $('modal').scrollTop = 0
@@ -272,7 +277,9 @@ function update(keep = false) {
   const p = { ...selected, exposure: fresh ? 0 : selected.exposure }
   const seed = state.seed,
     sorting = +$('sorting').value
-  model = pile ? deposit(seed, p, sorting) : specimen(seed, p)
+  model = pile
+    ? deposit(seed, p, sorting, +$('fill').value, $('secondary').value, +$('fraction').value)
+    : specimen(seed, p)
   const focus = pile ? model.children[0] : model
   const g = focus.geometry,
     stats = measure(g),
@@ -287,6 +294,10 @@ function update(keep = false) {
   $('age').value = p.exposure
   $('ageOut').textContent = p.exposure + '%'
   $('sortBox').hidden = !pile
+  $('depositControls').hidden = !pile
+  $('fillOut').textContent = $('fill').value + '%'
+  $('fractionOut').textContent = $('fraction').value + '%'
+  $('pile').textContent = pile ? 'Deposit · ' + model.children.length : 'Deposit'
   $('sortOut').textContent = sorting + '%'
   const mass = stats.volume * e.r.density
   const massText =
@@ -346,7 +357,7 @@ $('age').oninput = () => {
   fresh = false
   update(true)
 }
-$('sorting').oninput = () => update()
+for (const k of ['sorting', 'fill', 'fraction', 'secondary']) $(k).oninput = () => update()
 $('single').onclick = () => {
   pile = false
   update()
@@ -412,7 +423,18 @@ $('file').onchange = async (e) => {
 choose('World survey')
 
 const showTextures = materials(zipSync)
-$('textures').onclick = () => showTextures(rockSurfaces(state.base), state.seed)
+$('textures').onclick = () =>
+  showTextures(bedSurfaces(state.base), state.seed, () => ({
+    object: specimen(state.seed, state.base),
+    owned: true,
+  }))
 $('sampleTextures').onclick = () =>
-  showTextures(rockSurfaces({ ...selected, exposure: fresh ? 0 : selected.exposure }), state.seed)
+  showTextures(bedSurfaces(model.userData.params, pile ? model : null), state.seed, () => ({ object: model }))
+if (location.hash === '#cobbles') {
+  $('study').value = 'River cobbles'
+  choose('River cobbles')
+  inspect(state.base)
+  $('pile').click()
+  $('sampleTextures').click()
+}
 if (location.hash === '#textures') $('textures').click()

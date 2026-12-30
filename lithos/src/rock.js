@@ -287,7 +287,11 @@ export function specimen(seed, p, level = 6) {
 
 // Non-overlapping plan-view disks enclose the footprints. Each clast rests on
 // Y=0. Sorting controls the range of sizes around the reference specimen.
-export function deposit(seed, p, sorting = 55) {
+export function deposit(seed, p, sorting = 55, fill = 0, secondary = 'Local', fraction = 0) {
+  if (![fill, fraction, sorting].every((x) => Number.isFinite(x) && x >= 0 && x <= 100))
+    throw Error('Invalid deposit controls')
+  const mixRng = stream(seed ^ 0x5f6ac)
+  const variation = (params) => (mixRng() * 100 < fraction ? { ...params, material: secondary } : params)
   const group = new Group(),
     rng = stream(seed ^ 0x58b4b76)
   const circles = [],
@@ -297,7 +301,7 @@ export function deposit(seed, p, sorting = 55) {
       ? clamp(p.size * (0.17 + 0.76 * rng()) ** (2.3 - (2 * sorting) / 100), 0.0625, 64000)
       : p.size
     const params = i ? { ...p, size, form: clamp(p.form + (rng() - 0.5) * 40, 0, 100) } : p
-    const mesh = specimen(i ? Math.floor(rng() * 2 ** 32) : seed, params, i ? 3 : 6)
+    const mesh = specimen(i ? Math.floor(rng() * 2 ** 32) : seed, i ? variation(params) : params, i ? 3 : 6)
     const dims = mesh.geometry.boundingBox.getSize(new V())
     const radius = Math.hypot(dims.x, dims.z) * 0.51
     let x = 0,
@@ -315,7 +319,40 @@ export function deposit(seed, p, sorting = 55) {
     mesh.position.set(x, 0, z)
     group.add(mesh)
   }
+  // Fill the existing footprint from coarse to fine. Independent streams
+  // leave the original stones in place at every density.
+  const gap = stream(seed ^ 0xd76f)
+  const extent = Math.max(...circles.map((c) => Math.hypot(c.x, c.z) + c.radius))
+  for (let i = 0; i < Math.round(3.2 * fill); i++) {
+    const size = p.size * (0.08 + 0.31 * gap() ** (1.5 - sorting / 120)) * (1 - (0.58 * i) / 320)
+    if (size < 0.0625) continue
+    const radius = size * 0.00072
+    for (let j = 0; j < 45; j++) {
+      const angle = gap() * 2 * Math.PI,
+        d = Math.sqrt(gap()) * (extent - radius)
+      const x = Math.sin(angle) * d,
+        z = Math.cos(angle) * d
+      if (circles.some((c) => Math.hypot(x - c.x, z - c.z) < c.radius + radius)) continue
+      const params = variation({ ...p, size, form: clamp(p.form + (gap() - 0.5) * 50, 0, 100) })
+      const mesh = specimen(Math.floor(gap() * 2 ** 32), params, 1)
+      mesh.rotation.y = gap() * 2 * Math.PI
+      mesh.position.set(x, 0, z)
+      circles.push({ x, z, radius })
+      group.add(mesh)
+      break
+    }
+  }
   group.name = 'Deposit'
-  group.userData = { tool: 'Lithos', version: 1, seed, params: { ...p }, sorting, deposit: true }
+  group.userData = {
+    tool: 'Lithos',
+    version: 1,
+    seed,
+    params: { ...p },
+    sorting,
+    fill,
+    secondary,
+    fraction,
+    deposit: true,
+  }
   return group
 }

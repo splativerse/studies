@@ -8,6 +8,20 @@ Open [Plantae](https://splativerse.github.io/studies/plantae/dist/plantae.html#t
 
 These tiles are reusable surface studies. The GLB exports retain their vertex colors and geometry. Apply the maps separately using repeat sampling and the same UV transform for each channel. Pigments, roughness and depth are illustrative. The preview uses a movable key light and a roughness-dependent highlight. It omits subsurface scattering, transmission and multiple scattering.
 
+## Ground under the sample
+
+Try [river cobbles](https://splativerse.github.io/studies/lithos/dist/lithos.html#cobbles). Close the material dialog to change the deposit. **Ground & PBR preview** reopens it over the new bed. Drag to orbit, scroll to zoom and click **Relight** to return to the flat tile. In Botanist, open **Compose PBR textures** and select **3D sample**. The preview uses shadows and all five maps on a separate plane. It limits displacement and gently varies the UVs on large repeats. The plane stays out of the GLB.
+
+**Ground mix** starts from the actual study inputs. A slider changes one share and redistributes the remainder proportionally. **Patch frequency** controls the number of broad noise features per tile. A periodic noise field ranked against a sampled histogram assigns the requested area fractions approximately. The two nearest materials blend at each transition. The generator adjusts their height ranges before calculating normals and occlusion.
+
+- Lithos uses the displayed clast materials and weights them by the square of the long axis. The bed includes fines and gravel at a nominal tile width of four reference stones. Sorting and fill change the gravel fraction.
+- Plantae uses the selected members, their crown footprints and the ratio of surface stock to turnover. Lichen gets a separate host and thallus mix. The plant survey floor defaults to one metre.
+- Botanist uses the substrate frequencies of all 512 samples. Grass and leafy vegetation contribute thatch and humus. Lichen and leafless forms supply no blade litter. The preview places up to nine vegetated plots or 25 for grassland. Plot layout is illustrative.
+
+**3 matching ground tiles** writes three five-map folders plus one recipe. Keep orientation and UV scale consistent. The first seed supplies a shared strip on all four sides. After deformation, the other two fields blend toward that strip before normal and occlusion calculation. The shared strip can still make patterns visible over large areas.
+
+To combine studies, extract `recipe.json` from a ground ZIP and choose **Mix in ground** on another ground tile. The first ground mix in the file contributes half the initial area. The active seed and wavelet controls regenerate the mixture. The smaller tile repeats an integer number of times across the larger one, so physical scale is approximate. The import supports up to 16 repeats per axis, 20 components and 100 litter types. **Reset** restores the starting mix. Export a new ZIP to keep edits. A study's specimen or survey JSON preserves the original study settings.
+
 ## Wavelet controls
 
 Try bark at **Broad warp** 35 and **Wavelet drift** 45. Reduce **Fine detail** to smooth out the fibres while retaining the furrows. Keep the seed fixed to compare the same surface.

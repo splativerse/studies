@@ -1,6 +1,6 @@
 # Lithos
 
-Open **PBR textures** from any sample to compare its surface with a bed of loose grains. [Try the texture viewer](https://splativerse.github.io/studies/lithos/dist/lithos.html#textures) · [Wavelet controls and PBR exports](../materials/)
+[Orbit a river deposit](https://splativerse.github.io/studies/lithos/dist/lithos.html#cobbles). Close the material viewer, adjust **Gap fill**, **Sorting** or the second material, then reopen **Ground & PBR preview**. [Try the texture viewer](https://splativerse.github.io/studies/lithos/dist/lithos.html#textures) · [Wavelet controls and PBR exports](../materials/)
 
 [Open the self-contained rock atlas](https://splativerse.github.io/studies/lithos/dist/lithos.html) in a WebGL 2 browser. It works offline. [Research notes](STUDY.md) describe the geological references and the limits of the model.
 
@@ -10,7 +10,7 @@ Open **PBR textures** from any sample to compare its surface with a bed of loose
 
 1. In **World survey** hover any cell for its values. Compare Titan and Pluto at the bottom left. Both start with water ice. Read down each column to see how the same seed changes as exposure increases.
 2. In **Birth & erosion**, inspect a sample and select **Fresh break**. This sets exposure to zero while keeping the seed and structure. Drag the exposure slider to compare the fresh material with later surface alteration.
-3. In **Sand to boulders**, switch between **Fit each** and **True scale**. Choose a grain, zoom in and inspect the scale bar. Select **Deposit** to arrange 45 clasts with a controllable size distribution.
+3. In **Sand to boulders**, switch between **Fit each** and **True scale**. Choose a grain, zoom in and inspect the scale bar. Select **Deposit** to start with 45 clasts. Gap fill places smaller stones between them.
 
 **Local** chooses material from the world. **Typical** chooses formation from material and site. Make either explicit to run controlled comparisons. The studies deliberately permit speculative combinations.
 

@@ -97,6 +97,80 @@ export const forms = {
   ],
   mat: ['Lichen mat', 'Lichen mat', {}],
   cushion: ['Cushion plant', null, { stature: 0.09, habit: 13, spread: 92, blade: 36, forks: 34 }],
+  grama: ['Blue grama', 'Prairie grass', { stature: 0.32, habit: 25, spread: 70, blade: 11 }],
+  buffalo: [
+    'Buffalograss',
+    'Prairie grass',
+    { stature: 0.16, habit: 15, spread: 89, blade: 13, extension: 'Runner' },
+  ],
+  little: ['Little bluestem', 'Prairie grass', { stature: 0.92, habit: 36, blade: 17 }],
+  wheat: [
+    'Western wheatgrass',
+    'Prairie grass',
+    { stature: 0.64, habit: 29, blade: 19, extension: 'Rhizome' },
+  ],
+  big: ['Big bluestem', 'Prairie grass', { stature: 2.1, habit: 41, blade: 23 }],
+  switchgrass: ['Switchgrass', 'Prairie grass', { stature: 1.5, habit: 35, spread: 68, blade: 24 }],
+  indian: ['Indiangrass', 'Prairie grass', { stature: 1.85, habit: 42, blade: 21 }],
+}
+
+// Local assemblages can vary without a change of climate code.
+export const habitats = ['Reference', 'Grassland', 'Woodland', 'Shrubland', 'Wet meadow']
+const prairie = {
+  Shortgrass: 'grama buffalo tuft forb annual',
+  'Mixed-grass': 'little wheat grama forb big',
+  Tallgrass: 'big switchgrass indian forb little',
+}
+function community(code, weather, habitat) {
+  const reference = pool(code)
+  const group = (name, ids) => ({ name, ids: ids.split(' ') })
+  if (habitat && habitat !== 'Reference' && !code.startsWith('E')) {
+    const mm = avg(weather.rain) * 12
+    const tropical = code.startsWith('A') || code === 'BSh'
+    const cool = /[cd]$/.test(code)
+    if (habitat === 'Grassland' && !code.startsWith('BW')) {
+      if (tropical) return group('Savanna grassland', 'tallgrass tuft forb savanna annual')
+      if (cool) return group('Upland grassland', 'tuft sedge heath cushion mat')
+      const band = mm < 375 ? 'Shortgrass' : mm < 625 ? 'Mixed-grass' : 'Tallgrass'
+      return group(band, prairie[band])
+    }
+    if (habitat === 'Wet meadow')
+      return group('Wet meadow', tropical ? 'sedge tallgrass fern forb' : 'sedge grass forb tuft')
+    if (habitat === 'Shrubland')
+      return group(
+        'Shrubland',
+        tropical
+          ? 'thorn shrub tuft annual'
+          : cool
+            ? 'heath mat tuft cushion'
+            : code.startsWith('B')
+              ? 'sage tuft shrub annual'
+              : 'scrub heath grass forb',
+      )
+    if (habitat === 'Woodland' && !code.startsWith('BW')) {
+      const trees = reference.filter((id) =>
+        [
+          'canopy',
+          'palm',
+          'seasonal',
+          'bottle',
+          'savanna',
+          'oak',
+          'pine',
+          'hardwood',
+          'fir',
+          'birch',
+          'larch',
+          'laurel',
+        ].includes(id),
+      )
+      return group(
+        'Woodland',
+        [...new Set([...(trees.length ? trees : [tropical ? 'savanna' : 'pine']), ...reference])].join(' '),
+      )
+    }
+  }
+  return { name: 'Reference', ids: reference }
 }
 
 export const initial = { from: 'Cfb', to: 'Dfc', position: 35, spread: 55, seed: 1729, age: 50 }
@@ -112,6 +186,10 @@ export function settings(input) {
       throw Error('Invalid ' + k)
     out[k] = v
   }
+  if (input.habitat !== undefined) {
+    if (!habitats.includes(input.habitat)) throw Error('Invalid habitat')
+    out.habitat = input.habitat
+  }
   return out
 }
 const mix = (a, b, t) => a + (b - a) * t
@@ -123,7 +201,7 @@ export function between(from, to, t) {
   const interpolate = (key) => a[key].map((v, i) => mix(v, b[key][i], t))
   return { temp: interpolate('temp'), rain: interpolate('rain') }
 }
-export function environment(weather, from, to, t, local = false) {
+export function environment(weather, from, to, t, local = false, habitat = 'Reference') {
   const code = classify(weather)
   const value = (i) => mix(sites[from][i], sites[to][i], t)
   const soil = sites[code][3]
@@ -134,7 +212,9 @@ export function environment(weather, from, to, t, local = false) {
   const moistureShift = local
     ? 14 * Math.log(avg(rain) / avg(baseline.rain)) - 0.45 * (avg(temp) - avg(baseline.temp))
     : 0
-  const wetness = soil === 'Ice' ? 0 : Math.round(Math.min(74, Math.max(1, value(4) + moistureShift)))
+  // A raised water table is a site assumption independent of monthly rainfall.
+  const floor = habitat === 'Wet meadow' && !code.startsWith('E') ? 63 : 1
+  const wetness = soil === 'Ice' ? 0 : Math.round(Math.min(74, Math.max(floor, value(4) + moistureShift)))
   const moisture = (({ Sand: 0.22, Loam: 0.39, Clay: 0.47, Rock: 0.16 }[soil] ?? 0) * wetness) / 75
   const pressure = 101.29 * ((15.04 - 0.00649 * altitude + 273.1) / 288.08) ** 5.256
   const growing = temp.filter((v) => v > 5)
@@ -271,44 +351,79 @@ export function survey(input) {
   const s = settings(input),
     t = s.position / 100
   const weather = between(s.from, s.to, t)
-  const env = environment(weather, s.from, s.to, t)
+  const env = environment(weather, s.from, s.to, t, false, s.habitat)
   const draws = anomalies(s.seed, s.spread)
   const weights = distribution(weather, draws)
   const samples = draws.map((d) => localWeather(weather, d))
-  const byClimate = {}
-  for (const sample of samples) (byClimate[classify(sample)] ??= []).push(sample)
+  const groups = new Map()
+  const habitats = {},
+    soils = {}
+  for (const sample of samples) {
+    const code = classify(sample)
+    const { name, ids } = community(code, sample, s.habitat)
+    const key = code + '/' + name
+    if (!groups.has(key)) groups.set(key, { code, name, ids, places: [] })
+    groups.get(key).places.push(sample)
+    habitats[name] = (habitats[name] ?? 0) + 1 / samples.length
+    const soil = sites[code][3]
+    soils[soil] = (soils[soil] ?? 0) + 1 / samples.length
+  }
+  function site(sample) {
+    const e = environment(sample, s.from, s.to, t, true, s.habitat)
+    e.habitat = community(e.code, sample, s.habitat).name
+    return e
+  }
   const shares = new Map()
   let bare = 0
-  for (const { code, weight } of weights) {
-    const ids = pool(code)
+  for (const { code, ids, places } of [...groups.values()].sort(
+    (a, b) => b.places.length - a.places.length,
+  )) {
+    const weight = places.length / samples.length
     if (!ids.length) bare += weight
     const total = (ids.length * (ids.length + 1)) / 2
     ids.forEach((id, i) => {
       const contribution = (weight * (ids.length - i)) / total
-      if (!shares.has(id)) shares.set(id, { weight: 0, origins: {} })
+      if (!shares.has(id)) shares.set(id, { weight: 0, origins: {}, sources: [] })
       const record = shares.get(id)
       record.weight += contribution
-      record.origins[code] = contribution
+      record.origins[code] = (record.origins[code] ?? 0) + contribution
+      record.sources.push({ contribution, places })
     })
   }
-  const plants = Array.from(shares, ([id, share]) => {
+  const plants = Array.from(shares, ([id, { weight, origins, sources }]) => {
     const index = Object.keys(forms).indexOf(id)
     const pick = randomStream(s.seed ^ Math.imul(4621, index + 1))
-    let r = pick() * share.weight
-    const climate =
-      Object.keys(share.origins).find((c) => (r -= share.origins[c]) < 0) ?? Object.keys(share.origins)[0]
-    const places = byClimate[climate]
-    const local = places[Math.floor(pick() * places.length)]
-    const localEnv = environment(local, s.from, s.to, t, true)
-    return { ...lineage(s, id, localEnv), ...share, sourceClimate: climate, environment: localEnv }
+    let r = pick() * weight
+    const { places } = sources.find((source) => (r -= source.contribution) < 0) ?? sources.at(-1)
+    const localEnv = site(places[Math.floor(pick() * places.length)])
+    return {
+      ...lineage(s, id, localEnv),
+      weight,
+      origins,
+      sourceClimate: localEnv.code,
+      environment: localEnv,
+    }
   }).sort((a, b) => b.weight - a.weight)
   const rand = randomStream(s.seed ^ 0x5a72)
   const plots = Array.from({ length: 32 }, (_, i) => {
-    const local = environment(samples[Math.floor(rand() * samples.length)], s.from, s.to, t, true)
-    const ids = pool(local.code)
+    const sample = samples[Math.floor(rand() * samples.length)]
+    const local = site(sample)
+    const { ids } = community(local.code, sample, s.habitat)
     let r = (rand() * ids.length * (ids.length + 1)) / 2
     const id = ids.find((_, k) => (r -= ids.length - k) < 0)
     return { environment: local, plant: id ? lineage(s, id, local, Math.imul(i + 1, 104729)) : null }
   })
-  return { study: 'botanist', version: 1, settings: s, environment: env, weights, plants, bare, plots }
+  env.habitat = community(env.code, weather, s.habitat).name
+  return {
+    study: 'botanist',
+    version: 1,
+    settings: s,
+    environment: env,
+    weights,
+    habitats,
+    soils,
+    plants,
+    bare,
+    plots,
+  }
 }

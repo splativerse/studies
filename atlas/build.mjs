@@ -13,6 +13,7 @@ const worker =
 const bundle = await build({
   define: { ...(id === 'botanist' ? await materialWorker(build) : {}), WORKER: JSON.stringify(worker) },
   entryPoints: ['src/app.js'],
+  nodePaths: id === 'botanist' ? [process.cwd() + '/../plantae/node_modules'] : [],
   bundle: true,
   write: false,
   minify: true,

@@ -1,3 +1,4 @@
+import { compose } from '../../materials/ground.js'
 import { derive } from './model.js'
 
 function tint(a, b, t) {
@@ -41,4 +42,48 @@ export function rockSurfaces(p) {
     roughness: glossy ? 0.54 : 0.92,
   }
   return p.size < 2 ? [aggregate, stone] : [stone, aggregate]
+}
+
+// Projected area proxy from the displayed deposit, including smaller fills.
+export function bedSurfaces(p, deposit) {
+  const populations = new Map()
+  const members = deposit ? deposit.children.map((m) => m.userData.params) : [p]
+  const sorting = deposit?.userData.sorting ?? 50
+  const fill = deposit?.userData.fill ?? 0
+  for (const item of members) {
+    const id = derive(item).material
+    if (!populations.has(id)) populations.set(id, { params: item, area: 0, count: 0 })
+    const pop = populations.get(id)
+    pop.area += item.size ** 2
+    pop.count++
+  }
+  const parts = []
+  const gravel = 0.43 + 0.003 * sorting + 0.0015 * fill
+  const extras = []
+  for (const [material, { area, params, count }] of populations) {
+    const e = derive(params)
+    const surfaces = rockSurfaces(params)
+    const grains = surfaces.find((s) => s.kind === 'ground')
+    const stone = surfaces.find((s) => s.kind === 'stone')
+    const clasts = {
+      ...stone,
+      kind: 'gravel',
+      label: material + ' · gravel',
+      rounding: e.rounding,
+      scale: Math.round(34 - 0.13 * sorting),
+      depth: 0.041,
+      roughness: grains.roughness - 0.17 * e.roll,
+    }
+    parts.push({ recipe: grains, weight: area * (1 - gravel) }, { recipe: clasts, weight: area * gravel })
+    extras.push(...surfaces)
+  }
+  const bed = compose((deposit ? 'Deposit' : 'Sample') + ' · gravel and fines', parts, {
+    tileMeters: p.size * 0.004,
+    patches: 6,
+    sorting,
+    fill,
+    populations: [...populations].map(([material, { area, count }]) => ({ material, count, areaMm2: area })),
+    source: deposit?.userData ?? { params: p },
+  })
+  return [bed, ...extras]
 }

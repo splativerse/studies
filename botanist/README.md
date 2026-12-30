@@ -1,5 +1,7 @@
 # Botanist
 
+[Explore prairie](https://splativerse.github.io/studies/botanist/dist/botanist.html#prairie) from shortgrass through mixed-grass to tallgrass. Hold position and seed steady, then change **Plant community** to see other forms in the same climate. See the [tree scale audit](TREE_SCALE.md) for measurements.
+
 Select **Compose PBR textures** to combine litter from the sampled community with its substrate. Saved surveys include the initial material recipes. [Try the texture viewer](https://splativerse.github.io/studies/botanist/dist/botanist.html#textures) · [Wavelet controls and PBR exports](../materials/)
 
 [Explore the atlas](https://splativerse.github.io/studies/botanist/dist/botanist.html) · [Download the climate profiles](https://splativerse.github.io/studies/botanist/dist/climates.json) · [Model and sources](STUDY.md)

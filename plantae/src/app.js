@@ -1,7 +1,7 @@
 import { hosts } from './lichen.js'
 import { zipSync } from './zip.js'
 import { materials } from '../../materials/ui.js'
-import { plantSurfaces } from './surfaces.js'
+import { ground, plantSurfaces, plantBed } from './surfaces.js'
 import { Box3, Group, Vector3 } from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import {
@@ -334,6 +334,7 @@ function refresh(preserve = false) {
   model.userData = { version: 1, seed, parameters: p, settings }
   let focal
   const ledger = []
+  const floorMembers = []
   for (const [i, m] of members.entries()) {
     const plant = grow(m.seed, m.params, m.site)
     const group = meshPlant(plant, i !== 0)
@@ -362,6 +363,7 @@ function refresh(preserve = false) {
       model.add(drops)
     }
     const { pools, fallen } = litter(plant, years, settings.decay, settings.woodDecay)
+    floorMembers.push({ plant, pools })
     pools.forEach((a, i) => {
       if (!ledger[i]) ledger[i] = { name: a.name, surface: 0, buried: 0, decayed: 0 }
       for (const k of ['surface', 'buried', 'decayed']) ledger[i][k] += a[k]
@@ -373,6 +375,7 @@ function refresh(preserve = false) {
       model.add(detritus)
     }
   }
+  model.userData.ground = plantBed(floorMembers, settings)
   model.userData.detritus = ledger
   model.userData.condition = focal.condition
   model.userData.life = focal.life
@@ -663,9 +666,14 @@ if (location.hash.startsWith('#botanist=')) {
 }
 
 const showTextures = materials(zipSync)
-function showSurfaces(p) {
-  showTextures(plantSurfaces(p, grow(state.seed, p)), state.seed)
+function showSurfaces(p, scene) {
+  const plant = grow(state.seed, p)
+  const surfaces = plantSurfaces(p, plant)
+  const bed = scene?.userData.ground ?? plantBed([{ plant }])
+  showTextures([bed, ...surfaces.slice(0, 2), ...(plant.mat ? [] : [ground(p)])], state.seed, () =>
+    scene ? { object: scene } : { object: meshPlant(plant, true), owned: true },
+  )
 }
 $('textures').onclick = () => showSurfaces(state.base)
-$('sampleTextures').onclick = () => showSurfaces(selected)
+$('sampleTextures').onclick = () => showSurfaces(selected, model)
 if (location.hash === '#textures') $('textures').click()

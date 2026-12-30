@@ -74,10 +74,12 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 <h3>Climate gradient</h3>
 <label>From<select id="from"></select></label>
 <label>To<select id="to"></select></label>
+<label>Plant community<select id="habitat"></select></label>
+<div id="prairie" hidden><div class="row"><button value="0">Shortgrass</button><button value="27">Mixed-grass</button><button value="70">Tallgrass</button></div></div>
 <label class="control"><output id="positionValue"></output>Position<input id="position" type="range" min="0" max="100"></label>
 <label class="control"><output id="spreadValue"></output>Local variation<input id="spread" type="range" min="0" max="100"></label>
 <label class="control"><output id="ageValue"></output>Generative age<input id="age" type="range" min="0" max="100"></label>
-<p class="summary">Move along the gradient. Increase local variation to sample warmer, colder, wetter and drier sites around the mean.</p>
+<p class="summary">Compare communities at the same climate. Wet meadow assumes groundwater. Local variation samples warmer, colder, wetter and drier sites. Reference marks samples that fall outside the chosen community.</p>
 </div>
 <div class="panel" id="profile">
 <h3>Mean site · monthly climate</h3>
@@ -93,7 +95,7 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 <canvas id="chart" aria-label="Climate shares along the gradient. Click to move the position slider."></canvas>
 <div class="pair" id="labels"><span id="left"></span><span id="right"></span></div>
 <div id="key"></div>
-<p id="site"></p>
+<p id="site"></p><p id="habitats" class="summary"></p>
 </div>
 <div class="pair"><h2>Field collection</h2><span id="total" class="mono"></span></div>
 <p class="summary">Select a plot mark or portrait to open it in Plantae. Marks show local climates. Cards compare plot counts with sampling weights. Each portrait fits its frame.</p>

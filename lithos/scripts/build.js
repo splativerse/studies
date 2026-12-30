@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 const read = (f) => readFile(f, 'utf8')
 const js = await build({
   entryPoints: ['src/app.js'],
+  nodePaths: [process.cwd() + '/node_modules'],
   define: await materialWorker(build),
   write: false,
   minify: true,

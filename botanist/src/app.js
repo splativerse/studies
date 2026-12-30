@@ -1,10 +1,10 @@
 import { zipSync } from '../../plantae/src/zip.js'
 import { materials } from '../../materials/ui.js'
-import { collection } from './surfaces.js'
+import { arrangement, collection } from './surfaces.js'
 import { $, button, save, facts, fmt } from '../../atlas/ui.js'
 import { thumbnail } from '../../plantae/src/render.js'
 import { climates } from './climate.js'
-import { profileFile, initial, references, settings, survey, transect } from './model.js'
+import { profileFile, habitats, initial, references, settings, survey, transect } from './model.js'
 
 const families = { A: 'Tropical', B: 'Dry', C: 'Temperate', D: 'Continental', E: 'Polar' }
 const colors = [
@@ -44,6 +44,7 @@ const paint = (code) => colors[codes.indexOf(code)]
 const name = (code) => code + ' · ' + climates[code].name
 const percent = (x) => (x > 0 && x < 0.001 ? '<0.1%' : +(100 * x).toFixed(1) + '%')
 const paths = {
+  Prairie: ['BSk', 'Cfb', 27],
   'Forest edge': ['Cfb', 'Dfc', 35],
   'Drying savanna': ['Af', 'BWh', 68],
   'Rain shadow': ['Csb', 'BSk', 65],
@@ -57,6 +58,16 @@ let state = { ...initial },
   key,
   revision = 0,
   timer
+for (const h of habitats) $('habitat').append(new Option(h, h))
+$('habitat').onchange = () => {
+  state.habitat = $('habitat').value
+  refresh()
+}
+for (const b of $('prairie').querySelectorAll('button'))
+  b.onclick = () => {
+    state.position = +b.value
+    refresh()
+  }
 for (const id of ['from', 'to']) {
   for (const [group, label] of Object.entries(families)) {
     const opt = document.createElement('optgroup')
@@ -73,7 +84,13 @@ for (const id of ['from', 'to']) {
 for (const [label, [from, to, position]] of Object.entries(paths)) {
   $('presets').append(
     button(label, () => {
-      Object.assign(state, { from, to, position, spread: 55 })
+      Object.assign(state, {
+        from,
+        to,
+        position,
+        spread: 55,
+        habitat: label === 'Prairie' ? 'Grassland' : 'Reference',
+      })
       refresh()
     }),
   )
@@ -112,7 +129,7 @@ $('file').onchange = async () => {
 for (const env of profiles) {
   const tr = $('profiles').insertRow()
   const b = button(env.code, () => {
-    Object.assign(state, { from: env.code, position: 0, spread: 0 })
+    Object.assign(state, { from: env.code, habitat: 'Reference', position: 0, spread: 0 })
     refresh()
     $('controls').scrollIntoView({ block: 'start' })
   })
@@ -252,11 +269,16 @@ function gallery() {
   if (list.length) requestAnimationFrame(draw)
 }
 function refresh(defer = false) {
-  for (const k in state) $(k).value = state[k]
+  for (const k in initial) $(k).value = state[k]
+  $('habitat').value = state.habitat ?? 'Reference'
+  $('prairie').hidden = !(state.from === 'BSk' && state.to === 'Cfb' && state.habitat === 'Grassland')
   for (const k of ['position', 'spread', 'age']) $(k + 'Value').textContent = state[k] + '%'
   for (const b of $('presets').children) {
     const [a, z] = paths[b.textContent]
-    b.setAttribute('aria-pressed', a === state.from && z === state.to)
+    b.setAttribute(
+      'aria-pressed',
+      a === state.from && z === state.to && (b.textContent !== 'Prairie' || state.habitat === 'Grassland'),
+    )
   }
   const next = [state.from, state.to, state.seed, state.spread].join('/')
   if (key !== next) {
@@ -283,6 +305,10 @@ function refresh(defer = false) {
     fmt(e.annualPrecipitationMm) +
     ' mm per year' +
     (result.bare ? ' · ' + percent(result.bare) + ' ice' : '')
+  $('habitats').textContent = Object.entries(result.habitats)
+    .map(([name, w]) => name + ' ' + percent(w))
+    .join(' · ')
+  for (const b of $('prairie').querySelectorAll('button')) b.ariaPressed = String(e.habitat === b.textContent)
   $('temperature').textContent = fmt(e.annualTemperatureC) + ' °C mean'
   $('rain').textContent = fmt(e.annualPrecipitationMm) + ' mm/yr'
   facts('values', {
@@ -315,8 +341,10 @@ function refresh(defer = false) {
   if (defer) timer = setTimeout(gallery, 90)
   else gallery()
 }
-refresh()
+if (location.hash === '#prairie') $('presets').firstElementChild.click()
+else refresh()
 
 const showTextures = materials(zipSync)
-$('textures').onclick = () => showTextures(collection(result), state.seed)
+$('textures').onclick = () =>
+  showTextures(collection(result), state.seed, (Group) => arrangement(result, Group))
 if (location.hash === '#textures') $('textures').click()

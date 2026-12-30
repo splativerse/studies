@@ -1,3 +1,5 @@
+import { blendGround } from './ground.js'
+import { studio } from './preview.js'
 import { channels, defaults } from './bake.js'
 const labels = {
   albedo: 'Albedo',
@@ -35,18 +37,29 @@ const css = `
 #pbr button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
 #pbr .p-line{margin:14px 0;border-top:1px solid var(--line)}
 #pbr #p-status{min-height:21px}
-#pbr #p-all{width:100%}
+#pbr #p-all,#pbr #p-set{width:100%;margin:0 0 6px}
+#pbr #p-scene{touch-action:none;background:var(--line);cursor:grab}
+#pbr [hidden]{display:none!important}
+#pbr #p-mix{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+#pbr #p-mix input{margin:1px 0 6px}
+#pbr #p-mix summary{cursor:pointer;font-size:14px;margin-bottom:5px}
+#pbr #p-tools{max-height:82dvh;overflow:auto;padding:3px}
+@media(max-width:760px){#pbr #p-tools{max-height:none;overflow:visible}}
 @media(max-width:760px){#pbr{padding:12px}#pbr .p-grid{grid-template-columns:minmax(0,1fr);gap:8px}#pbr #p-tabs button{font-size:10px;padding:2px 0}#pbr #p-tabs{gap:3px}#pbr h2{font-size:22px}}
 `
 const html = `
 <div class="p-row"><h2>Seamless materials</h2><button id="p-close" aria-label="Close materials">Close</button></div>
 <div class="p-grid"><div>
 <div class="p-row"><select id="p-kind" aria-label="Material"></select><button id="p-repeat" aria-pressed="false">2×2</button></div>
+<canvas id="p-scene" hidden aria-label="Orbit the sample with its ground material"></canvas>
 <canvas id="p-view" width="512" height="512" aria-label="Material preview"></canvas>
 <div id="p-tabs">${channels.map((c) => '<button data-map="' + c + '"><canvas width="90" height="90"></canvas>' + labels[c] + '</button>').join('')}</div>
-<div class="p-row"><button id="p-lit" aria-pressed="true">Relight</button><small id="p-info">Drag on the tile to move the light.</small></div>
-</div><div>
+<div class="p-row"><button id="p-arrange" aria-pressed="false">3D sample</button><button id="p-lit" aria-pressed="true">Relight</button><small id="p-info">Drag on the tile to move the light.</small></div>
+</div><div id="p-tools">
 <div class="p-row"><label for="p-seed">Tile seed</label><input id="p-seed" type="number" min="0" max="4294967295" required><button id="p-roll">Shuffle</button></div>
+<details id="p-mix" open><summary>Ground mix</summary><div id="p-parts"></div>
+<button id="p-blend">Mix in ground…</button><input id="p-file" type="file" accept=".json" hidden>
+<small>Choose recipe.json from another ground ZIP. Reset restores this sample.</small></details>
 <div class="p-line"></div>
 <div class="p-row"><b>Wavelet deformation</b><button id="p-reset">Reset</button></div>
 ${Object.keys(sliders)
@@ -67,6 +80,7 @@ ${Object.keys(sliders)
 <div class="p-line"></div>
 <div class="p-row"><label for="p-size">Export size</label><select id="p-size" style="width:auto"><option value="256">256 px</option><option value="512" selected>512 px</option><option value="1024">1024 px</option></select></div>
 <div class="p-row"><button id="p-png">Albedo PNG</button><button id="p-zip" class="primary">Five maps · ZIP</button></div>
+<button id="p-set">3 matching ground tiles · ZIP</button>
 <button id="p-all"></button>
 <small id="p-status" role="status"></small>
 <small>Albedo in sRGB · data maps in linear space · tangent normals +Y. The ZIP includes the seed and recipe. Apply height only when needed.</small>
@@ -141,6 +155,77 @@ export function materials(zipSync) {
     timer,
     revision = 0
   let recipes, initialSeed, seed, seeds, active, controls, preview, map, repeat, busy, light
+  let create, world, arranged, started, original
+  function viewMode(enabled) {
+    arranged = enabled
+    $('scene').hidden = !enabled
+    view.hidden = enabled
+    $('arrange').ariaPressed = String(enabled)
+    if (enabled) $('lit').ariaPressed = 'false'
+    $('repeat').hidden = enabled
+    if (enabled) {
+      world ??= studio($('scene'))
+      if (!started) {
+        world.set(create)
+        started = true
+      }
+      $('info').textContent = 'Drag to orbit · scroll to zoom'
+      if (preview) world.paint(preview, active, controls.relief)
+    }
+  }
+  function mixture() {
+    const parts = active.mix
+    $('mix').hidden = $('set').hidden = !parts
+    $('arrange').hidden = !(create && active.kind === 'ground')
+    $('parts').replaceChildren()
+    if (!parts) return
+    $('mix').querySelector('summary').textContent =
+      'Ground mix · ' + Number(active.tileMeters.toPrecision(4)) + ' m per tile'
+    const rows = []
+    function slider(label, max, value, onchange) {
+      const el = document.createElement('label')
+      el.append(label)
+      const output = document.createElement('output')
+      const input = document.createElement('input')
+      input.type = 'range'
+      input.max = max
+      input.value = value
+      input.oninput = () => {
+        onchange(+input.value)
+        sync()
+        update(120)
+      }
+      el.append(output, input)
+      $('parts').append(el)
+      return { output, input }
+    }
+    function sync() {
+      for (const [i, r] of rows.entries()) {
+        const v = +(100 * parts[i].weight).toFixed(1)
+        r.input.value = v
+        r.output.textContent = v + '%'
+      }
+      patches.output.textContent = active.patches
+      if (litter) litter.output.textContent = active.count
+    }
+    if (parts.length > 1)
+      parts.forEach(({ recipe }, i) => {
+        rows.push(
+          slider(recipe.label, 100, 0, (v) => {
+            const other = parts.reduce((sum, p, k) => (k === i ? sum : sum + p.weight), 0)
+            for (const [k, p] of parts.entries())
+              p.weight =
+                k === i ? v / 100 : (1 - v / 100) * (other > 1e-9 ? p.weight / other : 1 / (parts.length - 1))
+          }),
+        )
+      })
+    const patches = slider('Patch frequency', 16, active.patches, (v) => (active.patches = v))
+    patches.input.min = 1
+    const litter = active.litter.length
+      ? slider('Litter pieces', 600, active.count, (v) => (active.count = v))
+      : null
+    sync()
+  }
   function stop() {
     clearTimeout(timer)
     worker?.terminate()
@@ -172,6 +257,7 @@ export function materials(zipSync) {
       for (let x = 0; x < 512; x += size) ctx.drawImage(tile, x, y, size, size)
   }
   function select(key) {
+    if (arranged) viewMode(false)
     map = key
     $('lit').ariaPressed = String(!key)
     for (const b of buttons) b.ariaPressed = String(b.dataset.map === key)
@@ -197,7 +283,7 @@ export function materials(zipSync) {
     seeds.set(active, seed)
     $('seed').value = seed
     $('status').textContent = 'Generating preview…'
-    for (const k of ['png', 'zip', 'all']) $(k).disabled = true
+    for (const k of ['png', 'zip', 'all', 'set']) $(k).disabled = true
     timer = setTimeout(async () => {
       try {
         const result = await render(active, 512, seed)
@@ -205,7 +291,8 @@ export function materials(zipSync) {
         preview = result
         for (const b of buttons)
           b.firstChild.getContext('2d').drawImage(bitmap(result[b.dataset.map], 512), 0, 0, 90, 90)
-        paint()
+        if (arranged) world.paint(preview, active, controls.relief)
+        else paint()
         $('status').textContent = '512 px preview'
         lock(false)
       } catch (e) {
@@ -218,7 +305,12 @@ export function materials(zipSync) {
     lock(true)
     const rev = revision,
       n = +$('size').value
-    const entries = mode === 'all' ? recipes : [active]
+    const entries =
+      mode === 'all'
+        ? recipes
+        : mode === 'set'
+          ? [active, ...[1, 2].map((i) => ({ ...active, seed: (seed + i) >>> 0, edgeSeed: seed }))]
+          : [active]
     const files = {},
       manifest = {
         version: 1,
@@ -237,11 +329,12 @@ export function materials(zipSync) {
         $('status').textContent = 'Preparing ' + (index + 1) + ' of ' + entries.length + '…'
         const data = n === 512 && recipe === active ? preview : await render(recipe, n, tileSeed)
         if (rev !== revision) return
-        const dir = mode === 'all' ? String(index + 1) + '-' + name + '/' : ''
+        const dir = entries.length > 1 ? String(index + 1) + '-' + name + '/' : ''
         manifest.tiles.push({
           dir,
           recipe,
           seed: tileSeed,
+          tileMeters: recipe.tileMeters,
           displacementPerTile: (recipe.depth * controls.relief) / 100,
         })
         for (const channel of mode === 'png' ? [map || 'albedo'] : channels) {
@@ -267,8 +360,13 @@ export function materials(zipSync) {
       if (rev === revision) lock(false)
     }
   }
-  for (const k of ['png', 'zip', 'all']) $(k).onclick = () => download(k)
+  for (const k of ['png', 'zip', 'all', 'set']) $(k).onclick = () => download(k)
   for (const b of buttons) b.onclick = () => select(b.dataset.map)
+  $('arrange').onclick = () => {
+    const next = !arranged
+    select(null)
+    if (next) viewMode(true)
+  }
   $('lit').onclick = () => select(null)
   $('repeat').onclick = () => {
     repeat = !repeat
@@ -278,10 +376,38 @@ export function materials(zipSync) {
   $('close').onclick = () => dialog.close()
   dialog.onclose = () => {
     revision++
+    world?.clear()
+    started = false
     stop()
     preview = null
   }
+  function replaceRecipe(next) {
+    const i = recipes.indexOf(active)
+    original.set(next, original.get(active))
+    original.delete(active)
+    active = recipes[i] = next
+    $('kind').options[i].textContent = next.label
+  }
+  $('blend').onclick = () => $('file').click()
+  $('file').onchange = async () => {
+    const file = $('file').files[0]
+    if (!file) return
+    const rev = revision
+    $('file').value = ''
+    try {
+      if (file.size > 2000000) throw Error('Choose a recipe smaller than 2 MB.')
+      const manifest = JSON.parse(await file.text())
+      if (revision !== rev) return
+      replaceRecipe(blendGround(active, manifest))
+      mixture()
+      update()
+    } catch (err) {
+      $('status').textContent = err.message
+    }
+  }
   $('reset').onclick = () => {
+    replaceRecipe(structuredClone(original.get(active)))
+    mixture()
     controls = { ...defaults }
     seed = active.seed ?? initialSeed
     update()
@@ -296,6 +422,8 @@ export function materials(zipSync) {
   }
   $('kind').onchange = () => {
     active = recipes[+$('kind').value]
+    mixture()
+    if (arranged && $('arrange').hidden) select(null)
     seed = seeds.get(active) ?? active.seed ?? initialSeed
     update()
   }
@@ -318,24 +446,31 @@ export function materials(zipSync) {
   view.onpointermove = (e) => {
     if (!busy && view.hasPointerCapture(e.pointerId)) move(e)
   }
-  return (list, inputSeed) => {
-    recipes = list
+  return (list, inputSeed, makeScene) => {
+    create = makeScene
+    viewMode(false)
+    recipes = structuredClone(list)
+    original = new Map(recipes.map((r, i) => [r, list[i]]))
     initialSeed = inputSeed
     seeds = new Map()
     lock(false)
     $('kind').replaceChildren(...list.map((r, i) => new Option(r.label, i)))
     $('all').hidden = list.length === 1
     $('all').textContent = 'Collection · ' + list.length + ' materials ↓'
-    active = list[0]
+    active = recipes[0]
+    mixture()
     seed = active.seed ?? inputSeed
     controls = { ...defaults }
     light = [-0.6, 0.62]
     repeat = false
     $('repeat').ariaPressed = 'false'
-    for (const c of dialog.querySelectorAll('canvas')) c.getContext('2d').clearRect(0, 0, c.width, c.height)
+    for (const c of dialog.querySelectorAll('canvas:not(#p-scene)'))
+      c.getContext('2d').clearRect(0, 0, c.width, c.height)
     select(null)
     dialog.showModal()
-    dialog.scrollTop = 0
+    dialog.scrollTop = $('tools').scrollTop = 0
+    if (create && active.kind === 'ground' && document.querySelector('#modal[open],#viewer[open]'))
+      viewMode(true)
     update()
   }
 }

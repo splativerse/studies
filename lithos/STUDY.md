@@ -46,3 +46,9 @@ The [Wentworth grain-size scale](https://pubs.usgs.gov/sir/2007/5254/sir2007-525
 | Brine, Glass and Ember | Entirely imagined settings. | Try crystal growth and dissolution in brine, wind-cut volcanic glass, and gas-rich volcanic ejecta under thermal stress. |
 
 All color palettes, world process weights and couplings are illustrative. A material override can place ice in a hot environment or metal in an ice shell. The tool intentionally permits such counterfactuals without simulating phase stability.
+
+## River bed
+
+A deposit starts with 45 clasts. The reference stone stays at the origin. A separate random stream assigns secondary material to other stones. Earth river deposits using local material at gravel size and above default to a 35% chance of basalt. This is a visual scenario. Set the chance to zero for a single parent material. Sorting controls the size range. Gap fill tries up to 320 extra grains, with 45 placement attempts each. Raising the fill leaves the earlier positions intact. The minimum modeled long axis is 0.0625 mm.
+
+Each footprint has an enclosing disk. Rejection sampling leaves some open space. The [ground material](../materials/) fills the spaces with relief below the scale of the large clasts. The material follows projected area proxies and does not simulate sediment transport, particle settling or the measured distribution of any river.

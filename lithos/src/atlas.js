@@ -63,6 +63,10 @@ export function restore(data) {
       (!Number.isFinite(data.sorting) || data.sorting < 0 || data.sorting > 100)
     )
       throw Error('Invalid sorting')
+    for (const k of ['fill', 'fraction'])
+      if (data[k] !== undefined && (!Number.isFinite(data[k]) || data[k] < 0 || data[k] > 100))
+        throw Error('Invalid ' + k)
+    if (data.secondary !== undefined) validate(seed, { ...params, material: data.secondary })
     return { seed, base: params, axes: ['form', 'exposure'], n: 4, survey: false }
   }
   const state = { seed, base, axes, n, survey: !!survey }

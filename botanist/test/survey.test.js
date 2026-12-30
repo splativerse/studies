@@ -108,3 +108,38 @@ test('environmental units and local inputs survive the survey export', () => {
     assert.ok(Math.abs(e.annualPrecipitationMm - e.monthlyPrecipitationMm.reduce((a, v) => a + v, 0)) < 0.001)
   }
 })
+
+test('prairie changes across rainfall bands and community choices preserve local climate', () => {
+  const path = { ...initial, habitat: 'Grassland', from: 'BSk', to: 'Cfb', spread: 0 }
+  for (const [position, band, first] of [
+    [0, 'Shortgrass', 'grama'],
+    [27, 'Mixed-grass', 'little'],
+    [70, 'Tallgrass', 'big'],
+  ]) {
+    const s = survey({ ...path, position })
+    assert.deepEqual(s.habitats, { [band]: 1 })
+    assert.equal(s.plants[0].id, first)
+    for (const p of s.plants) validate(p.seed, p.parameters)
+    assert.deepEqual(survey(JSON.parse(JSON.stringify(s)).settings), s)
+  }
+  const s = survey({ ...path, position: 27, spread: 55 })
+  assert.ok(s.habitats.Shortgrass && s.habitats.Tallgrass && s.habitats['Mixed-grass'])
+  close(
+    s.plants.reduce((v, p) => v + p.weight, 0),
+    1,
+  )
+  for (const p of s.plants)
+    close(
+      Object.values(p.origins).reduce((v, w) => v + w, 0),
+      p.weight,
+    )
+  for (const habitat of ['Woodland', 'Wet meadow', 'Shrubland', 'Reference']) {
+    const other = survey({ ...s.settings, habitat })
+    if (habitat === 'Wet meadow') assert.ok(other.environment.wetness >= 63)
+    assert.deepEqual(s.weights, other.weights)
+    assert.deepEqual(s.soils, other.soils)
+    assert.notDeepEqual(s.plants, other.plants)
+    assert.equal(survey({ ...path, from: 'EF', position: 0, habitat }).bare, 1)
+  }
+  assert.throws(() => settings({ ...initial, habitat: 'Unknown' }))
+})
