@@ -4,7 +4,8 @@ import { stride } from './field.js'
 import { renderer } from './gaussian.js'
 import { ply, packet } from './export.js'
 const pc = { km: 1 / 3.08567758e13, AU: 1 / 206264.806, pc: 1, kpc: 1000, Mpc: 1e6 }
-export function viewer(study, catalog, generate) {
+export function viewer(study, catalog, generate, anatomy = null) {
+  let subset
   const el = $('view')
   let render,
     field,
@@ -21,11 +22,14 @@ export function viewer(study, catalog, generate) {
   }
   const keys = Object.keys(catalog)
   const limits = {
+    ...anatomy?.limits,
     zoom: [0.45, 6, 0.01],
     exposure: [0.05, 5, 0.05],
     slice: [0.02, 2, 0.01],
     power: [0, 5, 0.05],
     opacity: [0, 5, 0.05],
+    detail: [0, 1, 0.01],
+    backlight: [0, 2, 0.01],
     spread: [0.3, 1.8, 0.05],
     structure: [0.35, 2, 0.05],
   }
@@ -40,7 +44,7 @@ export function viewer(study, catalog, generate) {
     slider.oninput = () => {
       p[k] = +slider.value
       readout()
-      if (box === 'shape') rebuild()
+      if (box === 'shape' || (box === 'popControls' && k !== 'dust')) rebuild()
       else interact()
     }
     label.append(out, title, slider)
@@ -53,7 +57,27 @@ export function viewer(study, catalog, generate) {
   control('powerControls', 'opacity', 'Obscuration')
   control('shape', 'spread', 'Thickness')
   control('shape', 'structure', 'Structure')
+  control('shape', 'detail', 'Fine structure')
+  control('look', 'backlight', 'Background emission')
+  function filter() {
+    subset = field
+    if (anatomy) subset = anatomy.filter(field, p)
+  }
+  if (anatomy)
+    anatomy.init(
+      control,
+      () => p,
+      () => {
+        filter()
+        draw()
+      },
+      () => {
+        orbit(false)
+        draw()
+      },
+    )
   const base = (id) => ({
+    ...anatomy?.defaults(id),
     id,
     seed: +$('seed').value,
     count: +$('budget').value,
@@ -66,6 +90,8 @@ export function viewer(study, catalog, generate) {
     opacity: 1,
     slice: 2,
     exposure: 1,
+    detail: 0.28,
+    backlight: 1,
     spread: 1,
     structure: 1,
     dark: id === 'dark',
@@ -77,6 +103,8 @@ export function viewer(study, catalog, generate) {
       p.slice = 0.37
       p.exposure = 2
     }
+    if (['spiral', 'pair', 'barred'].includes(id)) p.detail = 0.4
+    if (anatomy?.isGalaxy(id)) p.exposure = 0.62
     if (id === 'supercluster') p.zoom = 0.82
     if (id === 'oort') p.exposure = 2.2
     refresh()
@@ -100,8 +128,10 @@ export function viewer(study, catalog, generate) {
     if (p.id === 'web' || p.id === 'walls')
       $('structureValue').textContent = Math.round(12 + 24 * p.structure)
     if (p.id === 'cluster') $('structureValue').textContent = Math.round(350 * p.structure)
-    if (['spiral', 'barred', 'pair'].includes(p.id))
+    if (anatomy) $('armsValue').textContent = p.arms
+    if (['spiral', 'barred', 'flocculent', 'pair'].includes(p.id))
       $('structureValue').textContent = fmt((Math.atan(1 / (2.7 * p.structure)) * 180) / Math.PI) + '°'
+    $('detailValue').textContent = Math.round(p.detail * 100) + '%'
     $('scale').textContent = fmt(ruler) + ' ' + unit
     $('rule').style.width = ruler / units + 'px'
   }
@@ -115,9 +145,10 @@ export function viewer(study, catalog, generate) {
   el.after(preview)
   const project = softwareRenderer(preview)
   function display(motion) {
+    anatomy?.project(p)
     preview.hidden = !!render && !(motion && software)
-    if (preview.hidden) render(field, p)
-    else project(field, p, motion ? 270 : 720)
+    if (preview.hidden) render(subset, p)
+    else project(subset, p, motion ? 270 : 720)
   }
   let settle,
     moving = false
@@ -176,7 +207,10 @@ export function viewer(study, catalog, generate) {
       ' embedded source' +
       (field.lights.length > 1 ? 's' : '') +
       (field.shadows.length ? ' · ' + field.shadows.length + ' shadow lobes' : '')
-    $('count').textContent = (field.rows.length / stride).toLocaleString('en-US') + ' splats'
+    $('count').textContent =
+      (field.rows.length / stride).toLocaleString('en-US') +
+      ' splats' +
+      (field.background ? ' + 880 behind' : '')
     $('bench').textContent = ''
     $('structure').parentElement.style.display = [
       'elliptical',
@@ -186,6 +220,7 @@ export function viewer(study, catalog, generate) {
       'group',
       'supercluster',
       'lenticular',
+      'ringGalaxy',
       'oort',
       'belt',
     ].includes(p.id)
@@ -198,6 +233,9 @@ export function viewer(study, catalog, generate) {
         : study === 'cosmos'
           ? 'Arm pitch angle'
           : 'Distortion'
+    $('detail').parentElement.style.display = ['globular', 'open'].includes(p.id) ? 'none' : 'block'
+    $('backlight').parentElement.style.display = p.id === 'dark' ? 'block' : 'none'
+    filter()
     readout()
     draw()
   }
@@ -318,7 +356,8 @@ export function viewer(study, catalog, generate) {
     study,
     () => ({ seed: p.seed, settings: p }),
     (d) => {
-      const s = d.settings
+      const s = { ...anatomy?.defaults(d.settings.id), detail: 0.28, backlight: 1, ...d.settings }
+      if (anatomy) anatomy.validate(s)
       if (
         !Number.isInteger(s.solo) ||
         s.solo < 0 ||
@@ -342,6 +381,10 @@ export function viewer(study, catalog, generate) {
     draw()
   })
   select(keys.includes(location.hash.slice(1)) ? location.hash.slice(1) : keys[0])
+  window.addEventListener('hashchange', () => {
+    const id = location.hash.slice(1)
+    if (keys.includes(id)) select(id)
+  })
   // Render the small comparison views only on approach. Reuse one GL context.
   const ordered = [...keys].sort(
     (a, b) => catalog[a][1] * pc[catalog[a][2]] - catalog[b][1] * pc[catalog[b][2]],

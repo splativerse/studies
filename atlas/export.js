@@ -8,6 +8,17 @@ export function packet(field, settings, entry, study) {
     name,
     settings,
     coordinates: { frame: 'right-handed, Y up', lengthUnit: unit, unitsPerCoordinate: width / 2 },
+    background: field.background
+      ? {
+          frame: 'camera-facing, behind foreground',
+          widthInForegroundDiameters: 3,
+          rows: Array.from({ length: field.background.rows.length / stride }, (_, i) =>
+            Array.from(field.background.rows.subarray(i * stride, (i + 1) * stride)),
+          ),
+        }
+      : undefined,
+    populations: field.populations,
+    nativeShapes: field.nativeShapes ? Array.from(field.nativeShapes) : undefined,
     schema,
     types,
     semantics: {
@@ -68,7 +79,9 @@ export function ply(field, p) {
       a[j + 13] === 2 && (!p.power || (p.solo && p.solo !== Math.floor(j / (stride * 3)) + 1))
         ? 1e-6
         : Math.min(0.99999, Math.max(1e-6, -Math.expm1(-strength)))
-    const dc = illuminate(field, j, p).map((x) => (Math.min(1, Math.max(0, x)) - 0.5) / 0.28209479177387814)
+    const dc = (a[j + 13] === 3 ? [0.04, 0.026, 0.022] : illuminate(field, j, p)).map(
+      (x) => (Math.min(1, Math.max(0, x)) - 0.5) / 0.28209479177387814,
+    )
     const w = Math.log(v) * 0.5
     ;[
       a[j],

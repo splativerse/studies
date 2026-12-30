@@ -12,14 +12,14 @@ Explore ten scales and processes, from the growth of a leaf to the filaments bet
 | [Hydros](https://splativerse.github.io/studies/hydros/dist/hydros.html) | Watch a wave cross a shelf or freeze the surface of a [methane lake](https://splativerse.github.io/studies/hydros/dist/hydros.html#ice). | [Guide](hydros/) · [Field notes](hydros/TRANSFER.md) |
 | [Sonus](https://splativerse.github.io/studies/sonus/dist/sonus.html) | Follow a crest along the shore or change a canyon slope and listen for the echo. | [Guide](sonus/) · [Field notes](sonus/STUDY.md) |
 | [Animalia](https://splativerse.github.io/studies/animalia/dist/animalia.html) | Compare a gull, a cricket chorus and a whale call at different ranges. | [Guide](animalia/) · [Field notes](animalia/STUDY.md) |
-| [Orbis](https://splativerse.github.io/studies/orbis/dist/orbis.html) | Grow the same solid inventory in short-lived and long-lived gas disks. | [Guide](orbis/) · [Field notes](orbis/STUDY.md) |
-| [Astra](https://splativerse.github.io/studies/astra/dist/astra.html) | Compare stellar spectra at the same incident power. | [Guide](astra/) · [Field notes](astra/STUDY.md) |
+| [Orbis](https://splativerse.github.io/studies/orbis/dist/orbis.html) | Compare [planetary interiors](https://splativerse.github.io/studies/orbis/dist/orbis.html#cutaway) or follow [impact remnants](https://splativerse.github.io/studies/orbis/dist/orbis.html#impact) and debris rings. | [Guide](orbis/) · [Field notes](orbis/STUDY.md) |
+| [Astra](https://splativerse.github.io/studies/astra/dist/astra.html) | Compare stellar cores and winds, then follow [a red supergiant through a dust event](https://splativerse.github.io/studies/astra/dist/astra.html#variable). | [Guide](astra/) · [Field notes](astra/STUDY.md) |
 | [Nebulae](https://splativerse.github.io/studies/nebulae/dist/nebulae.html) | Isolate one star inside a dusty nursery and vary the obscuration. | [Guide](nebulae/) · [Field notes](nebulae/STUDY.md) |
-| [Cosmos](https://splativerse.github.io/studies/cosmos/dist/cosmos.html) | Turn a galaxy edge-on or slice through the [cosmic web](https://splativerse.github.io/studies/cosmos/dist/cosmos.html#web). | [Guide](cosmos/) · [Field notes](cosmos/STUDY.md) |
+| [Cosmos](https://splativerse.github.io/studies/cosmos/dist/cosmos.html) | Resolve stars in a galaxy or slice through the [cosmic web](https://splativerse.github.io/studies/cosmos/dist/cosmos.html#web). | [Guide](cosmos/) · [Field notes](cosmos/STUDY.md) |
 
 The studies run locally in your browser. Plantae, Lithos and Hydros use WebGL 2. The field notes explain the models, assumptions and limits of each experiment.
 
-Nebulae and Cosmos use a [shared Gaussian renderer](atlas/) with WebGL 2 and a software projection path. Export a field for relighting or a static 3DGS PLY.
+Nebulae and Cosmos use a [shared Gaussian renderer](atlas/) with WebGL 2 and a software projection path. Export a field for relighting or a static 3DGS PLY. Cosmos also generates [matched fields at three scales](cosmos/README.md#paired-fields).
 
 Orbis and Astra include a [VPLanet reference run](https://splativerse.github.io/studies/orbis/dist/orbis.html#vplanet). Follow a young star’s XUV flux and the loss of a mini-Neptune’s hydrogen envelope over ten million years.
 

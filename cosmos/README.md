@@ -7,3 +7,19 @@ Open the [cosmic web](https://splativerse.github.io/studies/cosmos/dist/cosmos.h
 **Save study** preserves settings. **Relightable field** exports intrinsic properties. **3DGS PLY** writes a static Gaussian cloud. [Field format and rendering](../atlas/) · [Field notes](STUDY.md)
 
 Open `dist/cosmos.html` offline, or run `npm ci`, `npm test` and `npm run build` here.
+
+## Inside a galaxy
+
+[Open a spiral](https://splativerse.github.io/studies/cosmos/dist/cosmos.html#spiral) and turn it **Edge-on**. Move **Dust extinction** to zero. Compare the thin and thick disks in **Isolate**, then inspect the young stars and H II regions face-on. Try the same experiment with [broken arms](https://splativerse.github.io/studies/cosmos/dist/cosmos.html#flocculent), a [ring galaxy](https://splativerse.github.io/studies/cosmos/dist/cosmos.html#ringGalaxy) or an [interacting pair](https://splativerse.github.io/studies/cosmos/dist/cosmos.html#pair).
+
+Expand **Resolve individual stars**. Pick a stellar population, a parent and up to three successive branches. Select a point to inspect it. **Export sample** saves the 3D positions in parsecs, stellar properties and path from the original Gaussian. Changing the display budget keeps those stellar samples in place.
+
+## Paired fields
+
+From the repository root, use Node.js to generate a single matched example for a multiscale reconstruction experiment.
+
+```sh
+node cosmos/pairs.mjs spiral 1729 24000 > spiral-1729.json
+```
+
+The arguments select morphology, seed and fine sample budget. See the [generator](src/galaxy.js) for accepted galaxy names. Budgets are 2000, 8000, 24000 and 64000. The [research notes](STUDY.md#paired-fields-and-learning) explain the hierarchy and its limits.

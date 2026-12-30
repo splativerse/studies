@@ -1,8 +1,9 @@
+import { experiment } from './activity-ui.js'
 import '../../atlas/escape.js'
-import { stars, dwarfs, color, physical, radiance } from './model.js'
+import { stars, dwarfs, color, physical } from './model.js'
 import { $, button, fmt, graph, line, facts, setup } from '../../atlas/ui.js'
 import { noiseField, renderDisc, clamp } from '../../atlas/paint.js'
-let index = dwarfs.length,
+let index = location.hash === '#variable' ? stars.findIndex((s) => s[0] === 'Red supergiant') : dwarfs.length,
   points = [],
   lastSeed
 const controls = ['distance', 'albedo', 'spots']
@@ -77,33 +78,7 @@ function diagram() {
     g.fillText(stars[i][0], u + (left ? -13 : 13), v + 4)
   }
 }
-function spectrum() {
-  const { ctx: g, w, h } = graph('spectrum', 158)
-  const nm = (f) => 40 * 125 ** f
-  const x = (t) => 23 + ((w - 46) * Math.log(t / 40)) / Math.log(125)
-  const c = getComputedStyle(document.body).color
-  const grad = g.createLinearGradient(x(380), 0, x(750), 0)
-  ;['#735aff40', '#4278ff44', '#26c36a44', '#f4c24840', '#ea603440'].forEach((v, i) =>
-    grad.addColorStop(i / 4, v),
-  )
-  g.fillStyle = grad
-  g.fillRect(x(380), 6, x(750) - x(380), h - 34)
-  g.setLineDash([4, 4])
-  for (const t of [5772, stars[index][1]]) {
-    g.globalAlpha = t === 5772 && index !== dwarfs.length ? 0.6 : 1
-    line(
-      g,
-      c,
-      Array.from({ length: 201 }, (_, i) => [x(nm(i / 200)), h - 28 - (h - 40) * radiance(nm(i / 200), t)]),
-      2,
-    )
-    g.setLineDash([])
-  }
-  g.globalAlpha = 1
-  g.fillStyle = c
-  g.textAlign = 'center'
-  for (const a of [50, 150, 400, 1000, 4000]) g.fillText(a + ' nm', x(a), h - 8)
-}
+const activity = experiment(stars, () => index)
 function orbit() {
   const [d, a] = params(),
     s = physical(stars[index], 10 ** d, a)
@@ -133,11 +108,9 @@ function update() {
     Radius: fmt(s.R) + ' R☉',
     Mass: fmt(s.M) + ' M☉',
   })
-  $('peak').textContent = 'Peak · ' + fmt(s.peak) + ' nm'
   $('spotsRead').textContent = $('spots').value
-  disc($('star'), index, 310, +$('spots').value / 100)
+  activity.update()
   diagram()
-  spectrum()
   orbit()
 }
 $('hr').onclick = (e) => {
@@ -153,15 +126,16 @@ $('equal').onclick = () => {
 }
 window.addEventListener('resize', () => {
   diagram()
-  spectrum()
+  activity.resize()
 })
-window.addEventListener('themechange', spectrum)
+window.addEventListener('themechange', activity.resize)
 setup(
   'astra',
   () => ({
     seed: +$('seed').value,
     index,
     settings: params(),
+    activity: activity.save(),
     star: physical(stars[index], 10 ** params()[0], params()[1]),
   }),
   (d) => {
@@ -173,6 +147,7 @@ setup(
       )
     )
       throw Error()
+    activity.load(d.index, d.activity)
     index = d.index
     controls.forEach((k, i) => ($(k).value = d.settings[i]))
   },

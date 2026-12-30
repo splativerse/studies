@@ -33,6 +33,39 @@
     </header>
     <main>
       <style>
+        .twins {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 4px 20px;
+        }
+        #ringControls {
+          grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+        }
+        #ringControls [hidden] {
+          display: none;
+        }
+        #diskView {
+          position: relative;
+          aspect-ratio: 960/620;
+          padding: 0;
+          margin-top: 12px;
+        }
+        #diskView canvas {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          width: 100%;
+        }
+        #mixPanel canvas {
+          width: 75%;
+          max-width: 180px;
+        }
+        @media (max-width: 700px) {
+          .twins {
+            grid-template-columns: 1fr;
+          }
+        }
         #matrix {
           display: grid;
           grid-template-columns: 54px repeat(var(--cols), minmax(0, 1fr));
@@ -125,6 +158,73 @@
           cursor: ew-resize;
           touch-action: pan-y;
         }
+        #inspect[data-cut] #portrait {
+          max-width: 340px;
+        }
+        .views {
+          display: flex;
+          gap: 3px;
+          padding: 3px;
+          margin-bottom: 12px;
+          border-radius: 8px;
+          background: var(--paper);
+        }
+        .views button {
+          flex: 1;
+        }
+        .views button[aria-pressed='false'] {
+          border-color: transparent;
+          background: transparent;
+        }
+        #interior .layer[hidden],
+        #metalControl[hidden] {
+          display: none;
+        }
+        #interior {
+          margin: 14px 0;
+        }
+        #interior .layer {
+          width: 100%;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 24% 22%;
+          gap: 3px;
+          text-align: right;
+          align-items: center;
+          font:
+            12px ui-monospace,
+            monospace;
+          padding: 7px 4px;
+        }
+        #interior button.layer {
+          border: 1px solid transparent;
+          background: none;
+          color: var(--ink);
+        }
+        #interior button.layer:is(:hover, [aria-pressed='true']) {
+          background: var(--tint);
+          border-color: var(--accent);
+        }
+        #interior .layer span:first-child {
+          display: flex;
+          align-items: center;
+          text-align: left;
+          font:
+            13px/1.2 system-ui,
+            sans-serif;
+        }
+        .layer i {
+          width: 10px;
+          height: 10px;
+          flex: none;
+          border-radius: 50%;
+          margin-right: 7px;
+          border: 1px solid #0002;
+        }
+        #interior .layer-heading {
+          margin-top: 10px;
+          color: var(--muted);
+          border-bottom: 1px solid var(--line);
+        }
         #class {
           font:
             600 15px ui-monospace,
@@ -144,6 +244,39 @@
           color: #bdced9;
         }
         @media (max-width: 620px) {
+          .twins {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 4px 20px;
+          }
+          #ringControls {
+            grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+          }
+          #ringControls [hidden] {
+            display: none;
+          }
+          #diskView {
+            position: relative;
+            aspect-ratio: 960/620;
+            padding: 0;
+            margin-top: 12px;
+          }
+          #diskView canvas {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+          }
+          #mixPanel canvas {
+            width: 75%;
+            max-width: 180px;
+          }
+          @media (max-width: 700px) {
+            .twins {
+              grid-template-columns: 1fr;
+            }
+          }
           #matrix {
             gap: 3px;
             grid-template-columns: 37px repeat(var(--cols), minmax(0, 1fr));
@@ -195,12 +328,44 @@
       </div>
       <p class="intro">
         Follow a population through time. Each column and row changes one condition. Select a world to trace
-        its history.
+        its history. Try <strong>Impact remnants</strong> to combine two bodies or
+        <a href="#rings">explore rings</a>.
         <a href="#vplanet">Follow a mini-Neptune in VPLanet ↓</a>
       </p>
       <div class="tabs row" id="experiments"></div>
       <div class="grid">
-        <div>
+        <section id="mixPanel" hidden>
+          <div class="panel">
+            <h2>Mix two differentiated bodies</h2>
+            <p class="summary">
+              Start with a pair or change either composition. The portraits show equal display sizes. These
+              are hypothetical mergers. Theia’s composition and the amount of mixing remain uncertain.
+            </p>
+            <div class="tabs row" id="presets"></div>
+            <div class="twins">
+              <div id="target">
+                <h3>Target</h3>
+                <canvas id="targetDisc" class="sphere"></canvas>
+              </div>
+              <div id="impactor">
+                <h3>Impactor</h3>
+                <canvas id="impactorDisc" class="sphere"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Redistribution and heating</h3>
+            <p class="summary">
+              Speed sets the energy budget. Choose the fate of the material independently. The cooled remnant
+              tests a weakened lid only when the mantle receives water.
+            </p>
+            <div id="collisionControls" class="twins"></div>
+            <div id="energy" class="facts"></div>
+            <p class="summary" id="heatNote"></p>
+            <p class="summary"><a href="#rings">Follow silicate ejecta into orbit ↓</a></p>
+          </div>
+        </section>
+        <div id="population">
           <div class="panel">
             <div class="row">
               <button id="play">▶ Evolve</button><label for="age">Age</label
@@ -237,24 +402,51 @@
         </div>
         <aside id="inspect">
           <div class="panel">
+            <div class="views" role="group" aria-label="Planet view">
+              <button id="exterior" aria-pressed="true">Surface</button>
+              <button id="cutaway" aria-pressed="false">Cutaway</button>
+            </div>
             <div class="space">
               <div class="pair"><span id="class"></span><small id="location"></small></div>
               <canvas id="portrait" class="sphere" aria-label="Selected body, drag to rotate"></canvas>
               <h2 id="family"></h2>
               <p id="shell"></p>
             </div>
+            <section id="interior" hidden aria-label="Interior model">
+              <label class="control"
+                ><output id="openingRead"></output>Cut angle
+                <input type="range" id="opening" min="30" max="180" value="100" step="1" />
+              </label>
+              <label class="control" id="metalControl"
+                ><output id="metalRead"></output>Metal in dry solids
+                <input type="range" id="metal" min="0" max="70" value="32" step="1" />
+              </label>
+              <div class="layer layer-heading">
+                <span>Layer</span><span>Mass</span
+                ><span title="Outer edge as a fraction of radius">Edge</span>
+              </div>
+              <div id="layers"></div>
+              <p class="summary" id="layerNote"></p>
+              <p class="summary">
+                Edges show the share of radius reached from the center. Assumed densities set the scale.
+                <button id="interiorNotes">Model notes</button>
+              </p>
+            </section>
             <div class="facts" id="facts"></div>
             <p id="caption" class="summary"></p>
-            <hr />
-            <h3>Mass through time</h3>
-            <canvas
-              id="track"
-              class="plot"
-              aria-label="Mass history in Earth masses. Select an age to inspect."
-            ></canvas>
-            <p class="summary">
-              Solid mass and total mass on log scales. The dashed line marks disk dispersal.
-            </p>
+            <div id="massGraph">
+              <hr />
+              <h3>Mass through time</h3>
+              <canvas
+                id="track"
+                class="plot"
+                aria-label="Mass history in Earth masses. Select an age to inspect."
+              ></canvas>
+              <p class="summary">
+                Solid mass and total mass on log scales. The dashed line marks disk dispersal.
+              </p>
+            </div>
+            <p class="summary"><a href="#rings">Explore debris rings ↓</a></p>
           </div>
           <div class="panel">
             <h3>Surface history</h3>
@@ -267,6 +459,37 @@
           </div>
         </aside>
       </div>
+      <section id="rings" class="panel" style="margin-top: 16px">
+        <div class="pair">
+          <h2>Debris rings</h2>
+          <div class="row">
+            <button id="disk-impact">Collision debris</button
+            ><button id="disk-tides">Tidal disruption</button>
+          </div>
+        </div>
+        <div class="twins">
+          <div>
+            <div
+              class="space"
+              id="diskView"
+              aria-label="Selected planet and illustrative ring inside the fluid Roche limit"
+            >
+              <canvas id="bands" width="960" height="620"></canvas>
+              <canvas id="ringBody"></canvas>
+              <canvas id="nearBands" width="960" height="620"></canvas>
+            </div>
+            <p class="summary" id="diskNote"></p>
+          </div>
+          <div>
+            <div id="ringControls" class="twins"></div>
+            <div class="facts" id="diskFacts"></div>
+            <p class="summary">
+              Each decay time leaves 37% of the previous disk mass. The loss rate and placement are scenario
+              inputs. Banding and brightness are illustrative.
+            </p>
+          </div>
+        </div>
+      </section>
       <section class="panel" style="margin-top: 16px" id="vplanet"></section>
     </main>
     <dialog id="notes">
@@ -311,6 +534,52 @@
           >direct disk fragmentation</a
         >, gas chemistry and stellar evolution. The grid samples independent systems. Frequencies in it have
         no statistical meaning.
+      </p>
+      <h3 id="cutNotes">Inside a world</h3>
+      <p>
+        Each layer occupies its mass divided by an assumed density. Its outer edge is the cube root of the
+        fraction of volume enclosed. At 180° the whole disc shows the central section. A very thin layer can
+        appear in the table even when it is smaller than one pixel.
+      </p>
+      <p>
+        Small bodies below 0.0001 Earth masses keep their solids mixed. For larger bodies, the metal slider
+        divides dry solids between a metal core and silicate mantle. Volatiles delivered in solids form their
+        own layer, regardless of their current phase. These choices draw on
+        <a href="https://science.nasa.gov/earth/facts/">Earth</a> and
+        <a href="https://science.nasa.gov/mission/europa-clipper/mission-faq/">Europa</a>.
+      </p>
+      <p>
+        Above 20 Earth masses of gas, the share of H/He assigned to a dense region increases linearly to 60%
+        at 200 Earth masses of gas. This is a visual approximation.
+        <a href="https://science.nasa.gov/jupiter/jupiter-facts/">Jupiter</a> may have a diffuse core and
+        gradual transitions. Colors identify material. They do not measure temperature.
+      </p>
+      <p>
+        Illustrative densities in g/cm³ are 2 for mixed grains, 11 for metal, 4.5 for silicates, 1.5 for
+        volatiles, 1.8 for deep H/He and 0.45 for outer H/He. The model omits pressure balance and phase
+        changes. It makes no prediction of absolute radius.
+      </p>
+      <h3>Impact remnants and debris rings</h3>
+      <p>
+        The <a href="https://science.nasa.gov/moon/formation/">Moon-forming impact</a> motivates one scenario.
+        Both bodies start differentiated. Theia’s composition and the depth of subsequent melting are
+        uncertain. The kinetic energy in the center-of-mass frame is half the reduced mass times the squared
+        relative speed. A chosen fraction heats the retained silicate. The benchmark of 1.5 MJ/kg is
+        illustrative. Real <a href="https://arxiv.org/abs/1912.04936">impact energy budgets</a> also include
+        gravity and expansion. The controls assume one merger even at speeds that may disrupt or separate the
+        bodies.
+      </p>
+      <p>
+        Water can change rock strength. The weakened lid tests sensitivity to strength. It cannot establish
+        the origin of plate tectonics. A
+        <a href="https://www.nature.com/articles/s43017-022-00264-1">magnetic dynamo</a> needs motion in an
+        electrically conducting fluid. These calculations track neither flow nor core cooling.
+      </p>
+      <p>
+        The fluid Roche limit is 2.44 times the cube root of the planet to debris density ratio in planetary
+        radii. <a href="https://arxiv.org/abs/1609.02396">Tidal breakup</a> and capture are distinct. The
+        fraction placed in the disk includes capture and circularization. The model omits strength, spin,
+        detailed trajectories and the fate of material spreading out of the disk.
       </p>
       <h3>Shell behavior</h3>
       <p>

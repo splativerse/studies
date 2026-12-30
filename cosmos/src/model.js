@@ -1,3 +1,5 @@
+import { galaxy, galaxies } from './galaxy.js'
+import { bandwidth } from '../../atlas/bandwidth.js'
 import { cloud, add, scale, unit, cross, dot, norm, tau } from '../../atlas/field.js'
 import { blend } from '../../atlas/paint.js'
 export const catalog = {
@@ -16,6 +18,22 @@ export const catalog = {
     1.24,
     'Stellar bar and spiral arms',
     'A central bar joins two curved arms. Increase winding to tighten the pattern.',
+  ],
+  flocculent: [
+    'Flocculent spiral',
+    24,
+    'kpc',
+    1.1,
+    'Broken arms and star-forming complexes',
+    'Short segments trace patches of active star formation. Change arm count and compare with a continuous spiral.',
+  ],
+  ringGalaxy: [
+    'Ring galaxy',
+    48,
+    'kpc',
+    0.86,
+    'Stellar disk with a bright annulus',
+    'A ring of young stars and gas illustrates a propagating disturbance in a disk. This example does not integrate a collision.',
   ],
   elliptical: [
     'Elliptical galaxy',
@@ -175,6 +193,11 @@ function web(c, p) {
       x = add(x, dir, dist)
     }
     if (!valid || x.some((v) => Math.abs(v) > 1)) continue
+    if (order > 1) {
+      const d = (q) => (x[0] - q[0]) ** 2 + (x[1] - q[1]) ** 2 + (x[2] - q[2]) ** 2
+      const boundary = d(a) - 1e-6
+      if (sites.some((q) => d(q) < boundary)) continue
+    }
     const dir = order === 2 ? cross(...basis) : order === 1 ? cross(basis[0], c.ball()) : [1, 0, 0]
     const w = (0.0025 + rand() ** 3 * 0.011) * p.spread
     const tint = [blue, [0.26, 0.41, 0.78], [0.3, 0.72, 1], [1, 0.57, 0.19]][order]
@@ -191,12 +214,13 @@ function web(c, p) {
   }
 }
 export function generate(p) {
+  if (galaxies.includes(p.id)) return galaxy(p)
   const c = cloud(p.seed),
     { rand, normal, scatter, put, ball } = c
   const { id, spread: s, structure: k, count: N } = p
   if (id === 'web' || id === 'walls') {
     web(c, p)
-    return c.finish()
+    return bandwidth(c.finish(), p, [0.02 * s, 3, 0.45])
   }
   const clumps = Array.from(
     { length: id === 'cluster' ? Math.round(350 * k) : id === 'group' ? 18 : 9 },
@@ -239,72 +263,35 @@ export function generate(p) {
         2.1,
         1,
       )
-    } else if (id === 'open' || id === 'irregular') {
+    } else if (id === 'open') {
       const diffuse = rand() < 0.4
       const pos = diffuse ? scatter(0.35) : add(q.center, scatter(0.086 * s))
       put(
         pos,
-        id === 'open' ? 0.0013 + grain ** 9 * 0.0038 : w,
-        ((id === 'open' ? 0.1 : 0.61) * (0.2 + hot ** 5 * 4)) / N,
+        0.0013 + grain ** 9 * 0.0038,
+        (0.1 * (0.2 + hot ** 5 * 4)) / N,
         blend(blue, gold, rand()),
         q.axis,
-        id === 'open' ? 1 : 2,
+        1,
         1,
       )
-    } else if (id === 'globular' || id === 'elliptical') {
-      const a = (id === 'globular' ? 0.14 : 0.25) * s
+    } else if (id === 'globular') {
+      const a = 0.14 * s
       const u = rand() / (1 + a * a) ** 1.5
       const pos = scale(ball(), a / Math.sqrt(u ** (-2 / 3) - 1))
-      if (id === 'elliptical') {
-        pos[1] *= 0.58
-        pos[2] *= 0.81
-      }
       put(
         pos,
-        id === 'globular' ? 0.0012 + grain ** 6 * 0.003 : w,
+        0.0012 + grain ** 6 * 0.003,
         (0.09 + hot ** 6 * 2) / N,
         blend(gold, white, rand()),
         [1, 0, 0],
         1,
         1,
       )
-    } else {
-      const pair = id === 'pair',
-        sign = pair && rand() < 0.5 ? -1 : 1
-      const R = pair ? 0.48 : 1
-      const center = pair ? [0.41 * sign, 0.06 * sign, 0.13 * sign] : [0, 0, 0]
-      const bulge = rand() < (id === 'lenticular' ? 0.38 : 0.14)
-      if (bulge) {
-        put(add(center, scatter(0.092 * R)), w * R, 0.68 / N, gold, [1, 0, 0], 1, 1)
-        continue
-      }
-      const bar = id === 'barred'
-      const arm = rand() < 0.63 && id !== 'lenticular'
-      const r = arm
-        ? (bar ? 0.26 : 0.09) + rand() * (bar ? 0.64 : 0.82)
-        : Math.min(1, -0.175 * Math.log(1 - rand()) - 0.175 * Math.log(1 - rand()))
-      const theta = arm
-        ? (rand() < 0.5 ? Math.PI : 0) + k * 2.7 * Math.log(r / (bar ? 0.26 : 0.12)) + 0.12 * s * normal()
-        : tau * rand()
-      const x = r * Math.cos(theta),
-        z = r * Math.sin(theta)
-      let pos = [x, 0.04 * normal() * s * (arm ? 0.45 : 1), z]
-      if (bar && !arm && rand() < 0.45) pos = [0.15 * normal(), 0.02 * normal(), 0.038 * normal()]
-      if (pair && rand() < 0.16) {
-        const t = rand() * 2.6
-        pos = [sign * (0.65 + 0.96 * Math.sin(t)), 0.3 * t * sign, sign * (0.3 - t * 0.68) + normal() * 0.058]
-      }
-      const tint = arm ? (hot > 0.93 ? [1, 0.17, 0.29] : blend(blue, white, hot)) : blend(gold, white, r)
-      put(
-        add(center, pos, R),
-        w * R,
-        ((0.24 + hot ** 4 * 1.6) * (pair ? 0.56 : 1)) / N,
-        tint,
-        [-z, 0, x],
-        arm ? 2.1 : 1,
-        1,
-      )
     }
   }
-  return c.finish()
+  const field = c.finish()
+  return id === 'open' || id === 'globular'
+    ? field
+    : bandwidth(field, p, [id === 'cluster' ? 0.008 : 0.012, 2.7, 0.25])
 }

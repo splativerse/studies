@@ -1,3 +1,5 @@
+import { bandwidth } from '../../atlas/bandwidth.js'
+import { background } from './background.js'
 import { cloud, add, scale, unit, cross, tau } from '../../atlas/field.js'
 import { noiseField, blend } from '../../atlas/paint.js'
 // Nominal diameter, unit, initial view elevation, component and interpretation.
@@ -56,7 +58,7 @@ export const catalog = {
     'pc',
     0.1,
     'Cold absorbing dust',
-    'Dust removes light from a background. Compare the silhouette against the projected column.',
+    'Foreground dust absorbs light from a larger emitting cloud. Adjust the backlight or isolate the dust column.',
   ],
   molecular: [
     'Molecular complex',
@@ -170,7 +172,7 @@ export function generate(p) {
         w,
         ((shock ? 0.9 : 1.35) * Math.exp(0.74 * distortion)) / N,
         color,
-        cross(d, [0, 1, 0]),
+        cross(d, [0.35 * distortion + 0.35, 0.5 + 0.4 * n(6 * x, 5 * y, 7 * z), n(3 * x, 4 * y, 5 * z)]),
         1.6 + 2 * k,
       )
     }
@@ -230,10 +232,21 @@ export function generate(p) {
         w,
         (amount * (0.13 + 1.8 * (1 - scaleLevel)) * Math.exp(Math.min(2, k * f)) * (nursery ? 1.3 : 1.1)) / N,
         tint,
-        dir,
+        add(dir, [n(x * 10, y * 10, z * 10), n(x * 12, y * 12, z * 12), n(x * 9, y * 9, z * 9)], 0.35 * k),
         1.3 + k * 1.4,
       )
     }
   }
-  return cloudlet.finish()
+  const field = cloudlet.finish()
+  if (id === 'dark') field.background = background(seed)
+  const profile = {
+    ring: [0.0038, 6, 0.22],
+    belt: [0.011, 4, 0.26],
+    disk: [0.014, 3, 0.26],
+    oort: [0.009, 1, 0.38],
+    remnant: [0.023, 2.6, 0.38],
+    planetary: [0.018, 2.2, 0.36],
+    hii: [0.024, 2.4, 0.38],
+  }[id] ?? [0.019 * s, 1.8 + k * 1.15, 0.28]
+  return bandwidth(field, p, profile)
 }

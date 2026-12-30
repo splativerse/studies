@@ -33,6 +33,32 @@
     </header>
     <main>
       <style>
+        #finder {
+          position: absolute;
+          border: 1px solid #8bfae7;
+          box-shadow: 0 0 0 1px #0007;
+          border-radius: 50%;
+          width: 23px;
+          height: 23px;
+          transform: translate(-50%, -50%);
+          pointer-events: none;
+          z-index: 1;
+        }
+        #stellarPatch {
+          position: relative;
+          cursor: crosshair;
+          width: 100%;
+          display: block;
+          background: #070f1d;
+          border-radius: 7px;
+        }
+        #resolve summary {
+          cursor: pointer;
+        }
+        #resolve[hidden],
+        #parts[hidden] {
+          display: none;
+        }
         #stage {
           position: relative;
           overflow: hidden;
@@ -177,10 +203,12 @@
               <span id="count"></span>
             </div>
             <span id="message" hidden></span>
+            <div id="finder" hidden></div>
           </div>
           <div class="row">
             <div class="row">
-              <button id="spin">↻ Orbit</button><button id="reset">Reset view</button
+              <button id="face">Face-on</button><button id="edge">Edge-on</button
+              ><button id="spin">↻ Orbit</button><button id="reset">Reset view</button
               ><button id="benchmark">Benchmark</button>
             </div>
             <div class="row">
@@ -195,8 +223,52 @@
             <p id="caption" class="summary"></p>
             <p class="summary" id="bench" role="status"></p>
           </div>
+          <details class="settings read" id="resolve" hidden>
+            <summary>Resolve individual stars</summary>
+            <p class="summary">
+              Pick a stellar component and a parent in the galaxy. The circle marks its center. Each step
+              splits a Gaussian into eight children. Choose a branch or step back to its parent.
+            </p>
+            <div class="row read">
+              <label
+                >Population
+                <select id="stellarGroup"></select
+              ></label>
+              <label
+                >Parent
+                <select id="slot"></select
+              ></label>
+              <button id="up">Step back</button>
+              <button id="sample">Export sample ↓</button>
+            </div>
+            <div class="row read" id="branches"></div>
+            <p class="summary" id="address"></p>
+            <canvas
+              id="stellarPatch"
+              width="1000"
+              height="400"
+              class="read"
+              aria-label="Stellar sample in the local disk plane"
+            ></canvas>
+            <div class="row read">
+              <label
+                >Star
+                <select id="starId"></select></label
+              ><span id="stellarInfo"></span>
+            </div>
+            <p class="summary">
+              Each view samples 256 representative stars from one component, in the XZ plane. Select a point
+              to read its properties. The sample illustrates resolution at one scale. It is not a census.
+            </p>
+          </details>
         </div>
         <aside>
+          <div id="parts" class="panel" hidden>
+            <h3>Galaxy anatomy</h3>
+            <label class="pair read">Isolate<select id="layer"></select></label>
+            <p class="summary" id="partNote"></p>
+            <div id="popControls"></div>
+          </div>
           <div class="panel">
             <h3>Projection</h3>
             <div class="pair read">
@@ -241,8 +313,8 @@
           <div class="panel">
             <h3>Export</h3>
             <p class="summary">
-              The field stores unlit 3D Gaussians, light sources and attenuation. PLY bakes the current
-              lighting into color. Save study keeps the compact recipe.
+              The field stores unlit 3D Gaussians, light sources and attenuation. A galaxy field includes all
+              populations. PLY approximates dust as dark material. Save study keeps the compact recipe.
             </p>
           </div>
         </aside>
@@ -287,7 +359,32 @@
         This atlas describes shapes at one time. It does not compute gravity, cosmic expansion, redshift or
         the evolution of a particular galaxy.
       </p>
+      <h3>Resolving a galaxy</h3>
+      <p>
+        <a
+          href="https://science.nasa.gov/missions/webb/nasas-webb-depicts-staggering-structure-in-19-nearby-spiral-galaxies/"
+          >Webb’s spiral galaxies</a
+        >
+        illustrate how different populations trace related structures. Isolate the dust lanes and young stars,
+        then compare the full disk face-on and edge-on. A shared spiral curve places young stars, dust and gas
+        at different offsets. Dust attenuates the projected light using a uniformly mixed slab approximation.
+        The depth ordering of individual clouds is unresolved.
+      </p>
+      <p>
+        Resolve individual stars opens a sample within one stellar Gaussian. The menu offers up to 32 example
+        parents per population. Each split conserves the parent’s weight, center and covariance. The 256
+        displayed dwarf stars sample the descendants at fixed addresses. Ages, evolved stars and a physical
+        mass function are outside this illustration. The brightness of the sample does not calibrate the
+        galaxy.
+      </p>
       <h3>Gaussian representation</h3>
+      <p>
+        In galaxies, Fine structure adjusts kernel widths and the contribution of compact stars. In large
+        structures, it redistributes local weight among diffuse lobes, intermediate filaments and small knots.
+        Lower values soften the field. Kernel widths adapt to local sampling and the detail budget. For large
+        structures, the integral stays fixed within each neighborhood. The visible brightness can still change
+        as peaks saturate.
+      </p>
       <p>
         Each element has a 3D center, full covariance, integrated weight and intrinsic color. The GPU projects
         the covariance and integrates along an orthographic line of sight. Elongated kernels follow local

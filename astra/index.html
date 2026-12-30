@@ -33,6 +33,37 @@
     </header>
     <main>
       <style>
+        #starView {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          margin-bottom: 12px;
+        }
+        #starView button {
+          flex: 1;
+          padding: 7px 4px;
+        }
+        #zoneKey .pair {
+          font: 13px system-ui;
+          margin: 6px 0;
+        }
+        #zoneKey i {
+          display: inline-block;
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          margin-right: 6px;
+          border: 1px solid #0002;
+        }
+        #windControls {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+          gap: 0 22px;
+        }
+        #variation[hidden],
+        #zonesPanel[hidden] {
+          display: none;
+        }
         #rack {
           display: grid;
           grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -71,7 +102,7 @@
           cursor: crosshair;
         }
         #star {
-          max-width: 220px;
+          max-width: 360px;
         }
         .space .kicker {
           color: #c2bdff;
@@ -89,6 +120,37 @@
           margin-top: 13px;
         }
         @media (max-width: 580px) {
+          #starView {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-bottom: 12px;
+          }
+          #starView button {
+            flex: 1;
+            padding: 7px 4px;
+          }
+          #zoneKey .pair {
+            font: 13px system-ui;
+            margin: 6px 0;
+          }
+          #zoneKey i {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 6px;
+            border: 1px solid #0002;
+          }
+          #windControls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0 22px;
+          }
+          #variation[hidden],
+          #zonesPanel[hidden] {
+            display: none;
+          }
           #rack {
             gap: 2px;
           }
@@ -138,26 +200,76 @@
           </div>
           <div class="panel">
             <div class="pair">
-              <h3>Blackbody spectrum</h3>
+              <h3>Energy spectrum</h3>
+              <button id="band"></button>
               <span class="mono" id="peak"></span>
             </div>
+            <label><input type="checkbox" id="solar" /> Compare solar continuum</label>
             <canvas
               class="plot"
               id="spectrum"
-              aria-label="Normalized spectral radiance against wavelength"
+              aria-label="Power per logarithmic photon energy interval. Energy increases toward the right."
             ></canvas>
             <p class="summary">
-              The shaded band spans 380–750 nm. Both curves are normalized to their own peaks. The dashed
-              curve is the Sun.
+              Power per natural log interval relative to photospheric power. Visible light is shaded. The
+              solid curve includes illustrative radio, X-ray and optional flare components. The dashed line
+              follows the photosphere alone.
             </p>
           </div>
+          <section class="panel" id="variation" hidden>
+            <div class="pair">
+              <h2>Pulsation and dust</h2>
+              <button id="vary">Play cycle</button>
+            </div>
+            <p class="summary">
+              A red supergiant pulses twice in 800 days. A cool patch develops, then dust dims part of the
+              disc. The dashed line shows the underlying pulsation. Orange shows a view through the cloud.
+            </p>
+            <canvas
+              id="cycle"
+              class="plot"
+              aria-label="Intrinsic and attenuated brightness through time"
+            ></canvas>
+            <div id="relative" class="mono"></div>
+            <div id="varControls"></div>
+            <p class="summary">
+              This example is inspired by Betelgeuse. The plotted ratio uses a simplified covering fraction.
+              Stellar properties and orbit calculations use the reference state.
+            </p>
+          </section>
+          <section class="panel">
+            <div class="pair">
+              <h2>Wind and magnetic activity</h2>
+              <button id="resetActivity">Reset activity</button>
+            </div>
+            <p class="summary" id="regime"></p>
+            <p class="summary">
+              Select <strong>Outflow</strong> to see the wind. Rotation bends the streamlines. Blue loops
+              illustrate a dipole with brightness keyed to field strength. Field, coronal power and flare
+              intensity are independent hypotheses.
+            </p>
+            <div id="windControls"></div>
+            <div class="facts" id="windStats"></div>
+            <p class="summary">
+              The wind assumes constant speed and a spherical average. Sliders start from illustrative values
+              for the selected type. Extreme combinations may exceed the star’s energy supply.
+            </p>
+          </section>
         </div>
         <aside>
           <div class="panel">
+            <div id="starView" role="group" aria-label="Stellar view"></div>
             <div class="space">
               <canvas class="sphere" id="star" aria-label="Procedural stellar disc"></canvas>
               <h2 id="family"></h2>
               <p id="type"></p>
+            </div>
+            <div id="zonesPanel" hidden>
+              <div id="zoneKey"></div>
+              <p class="summary">
+                Outer edge in percent of display radius. Compact cores and burning shells are enlarged. These
+                are possible interior structures at one stage.
+              </p>
             </div>
             <div class="facts" id="facts"></div>
             <h3>Surface illustration</h3>
@@ -169,7 +281,11 @@
                 max="100"
                 value="24"
             /></label>
-            <p class="summary">Shuffle changes surface detail only.</p>
+            <div id="texture"></div>
+            <p class="summary">
+              Shuffle changes textures and wind structure. Choose <strong>Red supergiant</strong> for
+              pulsation and dust.
+            </p>
           </div>
           <div class="panel">
             <h3>Light at an orbit</h3>
@@ -226,10 +342,29 @@
         similar climates.
       </p>
       <p>
-        Planck’s law gives the continuum per unit wavelength. The peak follows Wien’s law. The disc samples
-        three wavelengths against a solar white point with procedural granulation, dark spots and limb
-        darkening. These are illustrative colors. The model omits spectral lines, metallicity, flares and
-        stellar evolution. The seed controls the texture.
+        The spectrum uses Planck’s law per logarithmic interval. The peak on this axis differs from the peak
+        per wavelength. The broad radio and X-ray features and optional flare are example components. The
+        model omits line spectra and interstellar absorption.
+      </p>
+      <h3>Inside a star</h3>
+      <p>
+        The <a href="https://science.nasa.gov/sun/facts/">solar reference</a> has a radiative interior and a
+        convective envelope. Low-mass stars can mix through the center. Massive stars can have convective
+        cores. The cutaway shows illustrative zones, including one possible burning stage for each giant. Mass
+        and spectral class alone do not uniquely specify an interior.
+      </p>
+      <h3>Activity</h3>
+      <p>
+        <a href="https://link.springer.com/article/10.1007/s41116-024-00039-4">Stellar flares</a> can change
+        the distribution of radiated energy. The dipole is a schematic overlay. The mass loss per second
+        divided by 4πr² and wind speed gives the mean density. The wind image shows relative structure with no
+        absolute spatial scale.
+      </p>
+      <p>
+        Observations of
+        <a href="https://www.eso.org/public/news/eso2109/">Betelgeuse’s Great Dimming</a> motivate the
+        separate pulse and dust controls. The curve is an example, with a 400-day cycle and a single event. A
+        dusty veil changes the viewed brightness independently of the thermal spectrum.
       </p>
     </dialog>
     <script>

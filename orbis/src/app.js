@@ -1,3 +1,7 @@
+import { preset, validateImpact } from './impact.js'
+import { mixer, report } from './impact-ui.js'
+import { rings, validateDisk } from './ring-ui.js'
+import { interior } from './section-ui.js'
 import '../../atlas/escape.js'
 import { $, fmt, button, setup, graph, line, facts } from '../../atlas/ui.js'
 import { axes, experiments, defaults, grid, classes, evolve, surface, bounds, thermal } from './model.js'
@@ -25,13 +29,29 @@ let spec,
   clock = null,
   tiles = [],
   lastPortrait = ''
+const section = interior(inspect)
+let cut = null
+const disk = rings()
+const merge = mixer((changes) => {
+  Object.assign(spec.mix, changes)
+  update()
+})
+const impactMode = 'Impact remnants'
 function stop() {
+  if (clock && cut) lastPortrait = ''
   clearInterval(clock)
   clock = null
   $('play').textContent = '▶ Evolve'
 }
 function choose(mode) {
   stop()
+  if (mode === impactMode) {
+    spec = { mode, mix: preset('Moon-forming analogue') }
+    section.show(true)
+    angle = index = 0
+    rebuild()
+    return
+  }
   const [x, y, custom, range] = experiments[mode]
   spec = {
     mode,
@@ -47,7 +67,7 @@ function choose(mode) {
   angle = 0
   rebuild()
 }
-for (const k in experiments) $('experiments').append(button(k, () => choose(k)))
+for (const k of [impactMode, ...Object.keys(experiments)]) $('experiments').append(button(k, () => choose(k)))
 for (const [key, [name, suffix]] of Object.entries(axes)) {
   for (const id of ['x', 'y']) $(id).add(new Option(name + (suffix ? ' · ' + suffix : ''), key))
   const label = document.createElement('label'),
@@ -79,6 +99,10 @@ for (const [k, v] of Object.entries(classes))
   $('key').insertAdjacentHTML('beforeend', '<span><b>' + k + '</b> ' + v + '</span>')
 function rebuild() {
   for (const tab of $('experiments').children) tab.setAttribute('aria-pressed', tab.textContent === spec.mode)
+  const mixing = spec.mode === impactMode
+  $('mixPanel').hidden = !mixing
+  $('population').hidden = $('massGraph').hidden = mixing
+  if (mixing) return update()
   for (const id of ['x', 'y']) $(id).value = spec[id]
   for (const id of ['weak', 'lock']) $(id).checked = spec[id]
   for (const k in axes) {
@@ -140,6 +164,10 @@ function seed(i) {
   return (+$('seed').value + (spec.lock ? 0 : Math.imul(i, 7919))) >>> 0
 }
 function update() {
+  if (spec.mode === impactMode) {
+    items = [merge(spec.mix, seed(0))]
+    return inspect()
+  }
   items = grid(spec)
   $('age').value = Math.log10(spec.age)
   $('ageRead').textContent = age(spec.age)
@@ -167,20 +195,23 @@ function update() {
   })
   inspect()
 }
-function portrait(size = 340) {
-  draw($('portrait'), size, items[index], seed(index), angle)
+function portrait(size = cut ? (clock ? 210 : 540) : 340) {
+  draw($('portrait'), size, items[index], seed(index), angle, cut)
 }
 function inspect() {
   const { body: b, shell: s, p } = items[index]
-  const key = paintKey(index) + angle
+  cut = section.refresh(items[index])
+  disk.update(items[index], seed(index))
+  const key = paintKey(index) + '|' + angle + (cut ? JSON.stringify(cut) : '')
   if (lastPortrait !== key) {
     portrait()
     lastPortrait = key
   }
   $('class').textContent = b.code
+  $('shell').textContent = s.name
+  if (items[index].impact) return report(items[index])
   $('location').textContent = unit(spec.x, p[spec.x]) + ' / ' + unit(spec.y, p[spec.y])
   $('family').textContent = classes[b.family]
-  $('shell').textContent = s.name
   facts('facts', {
     'Total mass': fmt(b.mass) + ' M⊕',
     'Solid inventory': fmt(b.core) + ' M⊕',
@@ -226,6 +257,7 @@ function inspect() {
 }
 let trackRows, trackKey
 function track() {
+  if (spec.mode === impactMode) return
   const { p } = items[index]
   const { ctx: g, w, h } = graph('track', 152)
 
@@ -322,6 +354,7 @@ $('age').oninput = () => {
 $('play').onclick = () => {
   if (clock) {
     stop()
+    inspect()
     return
   }
   if (spec.age >= 4000) spec.age = 0.01
@@ -337,9 +370,21 @@ window.addEventListener('resize', track)
 window.addEventListener('themechange', track)
 setup(
   'orbis',
-  () => ({ seed: +$('seed').value, spec, index, angle, items }),
+  () => ({ seed: +$('seed').value, spec, index, angle, items, cutaway: section.save(), disk: disk.save() }),
   (d) => {
     const { x, y, age, base, weak, lock, mode } = d.spec
+    if (d.disk !== undefined) validateDisk(d.disk)
+    if (mode === impactMode) {
+      if (!Number.isFinite(d.angle) || d.index !== 0) throw Error()
+      const mix = validateImpact(d.spec.mix)
+      section.load(d.cutaway)
+      disk.load(d.disk)
+      stop()
+      spec = { mode, mix }
+      index = 0
+      angle = d.angle
+      return
+    }
     if (
       !Object.hasOwn(axes, x) ||
       !Object.hasOwn(axes, y) ||
@@ -364,6 +409,8 @@ setup(
       d.index >= (range || axes[x][2]).length * axes[y][2].length
     )
       throw Error()
+    section.load(d.cutaway)
+    disk.load(d.disk)
     stop()
     index = d.index
     angle = d.angle
@@ -371,4 +418,4 @@ setup(
   },
   rebuild,
 )
-choose('Growth paths')
+choose(location.hash === '#impact' ? impactMode : 'Growth paths')

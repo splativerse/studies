@@ -242,7 +242,8 @@
             <h3>Export</h3>
             <p class="summary">
               The field stores unlit 3D Gaussians, light sources and attenuation. PLY bakes the current
-              lighting into color. Save study keeps the compact recipe.
+              lighting into color. Only the field preserves the dark nebula’s separate backdrop. Save study
+              keeps the compact recipe.
             </p>
           </div>
         </aside>
@@ -277,11 +278,18 @@
         Compare
         <a href="https://science.nasa.gov/universe/stories/quick-reads/decoding-nebulae/"
           >reflection, emission and dark nebulae</a
-        >. The dark cloud attenuates a uniform background. A bipolar shell suggests winds from an evolved
-        star. Shocked shells brighten at the limb. The model omits multiple scattering, ionization balance and
-        camera-side extinction in the illuminated clouds.
+        >. The dark cloud attenuates the projected light of a second, larger Gaussian cloud and background
+        stars. Only the foreground rotates. A bipolar shell suggests winds from an evolved star. Shocked
+        shells brighten at the limb. The model omits multiple scattering, ionization balance and camera-side
+        extinction in the illuminated clouds.
       </p>
       <h3>Gaussian representation</h3>
+      <p>
+        Fine structure redistributes local weight among diffuse lobes, intermediate filaments and small knots.
+        Lower values soften the field. Kernel widths adapt to local sampling and the detail budget. The
+        integral stays fixed within each neighborhood. The visible brightness can still change as peaks
+        saturate.
+      </p>
       <p>
         Each element has a 3D center, full covariance, integrated weight and intrinsic color. The GPU projects
         the covariance and integrates along an orthographic line of sight. Elongated kernels follow local

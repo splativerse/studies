@@ -14,7 +14,7 @@ Coordinates are right-handed, Y up. Two scene units span the nominal diameter. M
 | 3–8 | Symmetric covariance xx, xy, xz, yy, yz, zz in scene units squared |
 | 9 | Integrated relative weight W |
 | 10–12 | Intrinsic linear RGB response |
-| 13 | Component index. 0 medium, 1 luminous tracer, 2 embedded source |
+| 13 | Component index. 0 medium, 1 luminous tracer, 2 embedded source, 3 extinction |
 | 14–17 | Unobscured incident flux from each of up to four emitters |
 | 18–21 | Optical depth to each emitter at unit obscuration |
 
@@ -59,3 +59,17 @@ node atlas/sample-vplanet.mjs "$example" > atlas/escape.json
 ```
 
 [The sampler](sample-vplanet.mjs) joins the first 101 stellar and planetary outputs at equal times, spaced 0.1 Myr apart. The first reported zero envelope mass falls at 6.4 Myr elapsed, when the star is 7.4 Myr old. **Export reference run** includes all samples, their units and the selected row. The reference run is independent of the seeded models and their saved controls.
+
+## Why the splats have different sizes
+
+A uniform point budget makes isolated strokes visible where the field should look continuous. [EWA splatting](https://vcg.seas.harvard.edu/files/pfister/files/ewasplatting.pdf) motivates projecting an anisotropic footprint and combining it with a pixel filter. [Mip-Splatting](https://arxiv.org/abs/2311.16493) distinguishes smoothing in three dimensions from filtering on screen. [Volumetric Gaussian rendering](https://arcanous98.github.io/projectPages/gaussianVolumes.html) treats emission and extinction as physical quantities along rays. The studies borrow these ideas. They have no training views and make no claim to reproduce any of those solvers.
+
+The [bandwidth pass](bandwidth.js) operates on Nebulae and the larger structures in Cosmos. It preserves sample centers and local tangents. Three overlapping width ranges represent a smooth component, filaments and knots. Crowded regions can support finer detail. Sparsely sampled ones use broader support. A seeded draw assigns each component. **Fine structure** adjusts their relative integrated weight. The pass restores the total weight of each spatial bin, excluding embedded emitters. Bin transitions, shifting highlights and approximate shadow lobes can still be visible. A projection filter with fixed pixel variance reduces aliasing at small sizes.
+
+Individual galaxies instead choose widths by population. The **Detail** budget controls the number of samples, while the fine structure control changes projected texture through the kernel widths and compact stellar contributions. The point-like examples of open and globular clusters retain the dedicated stellar sampler.
+
+### Optional field data
+
+- Dark nebulae add a separate `background` with rows in the same schema. This camera-facing emitting field spans three foreground diameters. Its cached projection is attenuated by the foreground. Only the dust rotates. The separate illumination layer is absent from PLY.
+- Galaxy fields have named `populations` with zero-based row offsets and counts. Type 3 records absorbing dust. In the full galaxy view the renderer accumulates dust column separately, then attenuates each color by (1 − exp(−τ)) / τ, the mixed-slab approximation. Relative extinction coefficients are 0.55, 1 and 1.6 from red to blue. A standard PLY approximates these rows with dark color. Isolating a population changes the view. The exported field retains them all.
+- The flat array `nativeShapes` uses five numbers per galaxy row. They are unfiltered transverse standard deviation, three components of a unit axis and the long-to-short axis ratio. They let the [stellar sampler](../cosmos/src/stars.js) resolve a parent independently of the footprint used for display.

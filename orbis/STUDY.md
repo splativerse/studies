@@ -37,3 +37,30 @@ The seeded surface generator draws irregular relief, circular uplifts, warped bl
 ## A worked example of escape
 
 [Scrub through a mini-Neptune’s first ten million years of modeled escape](https://splativerse.github.io/studies/orbis/dist/orbis.html#vplanet). The reference curve uses VPLanet’s coupled stellar and escape models. Orbis’s envelope-loss axis remains a separate sensitivity experiment. See the [input conditions and sampling method](../atlas/README.md#mini-neptune-reference-run).
+
+## Reading the cutaway
+
+Open the [cutaway](https://splativerse.github.io/studies/orbis/dist/orbis.html#cutaway) and move the angle to 180° to expose the complete central plane. Select a layer in the image or table to isolate it. The **Mass** column reports each layer’s own share of the body. **Edge** is the cumulative radius from the center. For layer i of mass mᵢ and assigned density ρᵢ, the outer radius fraction is
+
+```text
+rᵢ / R = (Σⱼ≤ᵢ mⱼ / ρⱼ  ÷  Σⱼ mⱼ / ρⱼ)^(1/3)
+```
+
+[Earth](https://science.nasa.gov/earth/facts/), [Europa](https://science.nasa.gov/mission/europa-clipper/mission-faq/) and [Jupiter](https://science.nasa.gov/jupiter/jupiter-facts/) motivate different distributions of metal, silicate, volatiles and gas. The [model](src/interior.js) assigns effective densities of 11, 4.5, 1.5, 1.8 and 0.45 g/cm³ to metal, silicates, volatiles, deep gas and outer gas. Dry metal defaults to 32% of the nonvolatile solids. Below 0.0001 Earth masses the solids remain mixed at 2 g/cm³. “Core” in the growth equation includes the entire solid inventory. In the diagram the metal core is only one part of it.
+
+As gas grows from 20 to 200 Earth masses the dense component rises linearly from zero to 60% of the envelope, then stays there. This choice illustrates compression. Real transitions can be gradual and metal can mix into the gas. The model has no equation of state, pressure profile, absolute radius or prediction of phase. Colors identify materials. Trace layers can be smaller than a pixel.
+
+## Two bodies and one remnant
+
+[Impact remnants](https://splativerse.github.io/studies/orbis/dist/orbis.html#impact) explores hypothetical mergers of two differentiated bodies. The [Moon-forming impact](https://science.nasa.gov/moon/formation/) motivates the first example. Theia’s composition and the extent of remelting remain uncertain. A separate metal-rich impactor lets us test that possibility. The experiment assumes a single surviving body even where a grazing encounter or disruption could produce several.
+
+1. Choose the two masses, water fractions and metal fractions of the remaining dry material.
+2. Set the fraction of silicate ejected and water retained. The target keeps its core. The impactor supplies a chosen share of its metal to that core. The remaining metal and any water assigned to the mantle contribute their own volumes. Water outside the mantle occupies the outer layer. The [distribution of impactor metal](https://iopscience.iop.org/article/10.3847/PSJ/ad2ea4) depends on the actual encounter.
+3. The kinetic energy per combined mass is ½ M₁ M₂ v² / (M₁ + M₂)². A chosen share heats the retained silicate. Divide this energy by its mass and compare with a nominal 1.5 MJ/kg heating and melting cost. A ratio above one cannot establish global melting. Geometry, initial temperature, vaporization and [changes in gravitational energy](https://arxiv.org/abs/1912.04936) matter. The partition sliders stay independent of speed.
+4. Compare a dry-strength lid and a weakened lid at 4.5 Gyr under Earth’s incident flux. The latter assumption applies only when the mantle receives water. The weakening percentage is an experimental input. The model excludes solubility limits, circulation and long-term water loss. [Water in the mantle](https://physicstoday.aip.org/features/water-in-earths-mantle) and [the geodynamo](https://www.nature.com/articles/s43017-022-00264-1) involve distinct mechanisms. Establishing a magnetic field would require evidence for motion in a conducting fluid. Core mass alone cannot supply that evidence.
+
+## Debris rings
+
+[Try both sources](https://splativerse.github.io/studies/orbis/dist/orbis.html#rings). Impact remnants can supply their own silicate ejecta. Other worlds use an external satellite collision. For [tidal disruption](https://arxiv.org/abs/1609.02396), a separate passing body supplies the material. The [classical fluid Roche limit](https://leo.phys.unm.edu/~gbtaylor/astr2110/lectures/21_JupiterSaturn.pdf#page=50) in planetary radii is 2.44 (ρplanet / ρdebris)^(1/3). Mean planetary density comes from the same illustrative layer volumes. Only encounters above the surface and inside the limit qualify in this simplified model.
+
+The fraction placed in the disk represents both capture and circularization. A disruption can leave zero bound material. The disk spans 1.1 planetary radii to the Roche guide. The bands and gaps are seeded illustrations. An assigned decay time τ leaves mass M₀ exp(−t/τ). A separate clock lets the ring form long after its planet. This is a sensitivity test for persistence. [Spreading, infall and moon formation](https://www.nationalacademies.org/read/26522/chapter/7) can make real evolution more complicated. The experiment omits orbital integration, material strength, shepherd moons and replenishment. It does not feed lost material back into the selected world.

@@ -27,7 +27,7 @@ export const schema = [
   'tau2',
   'tau3',
 ]
-export const types = ['medium', 'tracer', 'emitter']
+export const types = ['medium', 'tracer', 'emitter', 'extinction']
 export const tau = 2 * Math.PI
 export const norm = (a) => Math.hypot(...a)
 export const add = (a, b, s = 1) => a.map((x, i) => x + b[i] * s)

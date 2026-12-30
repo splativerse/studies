@@ -1,8 +1,10 @@
+import { crossSection } from './cut.js'
 import { random, noiseField, clamp, blend, renderDisc } from '../../atlas/paint.js'
 const bump = (x, w) => Math.exp(-(x * x) / (w * w))
-export function draw(canvas, size, { body: b, shell: shell, p }, seed, angle = 0) {
+export function draw(canvas, size, { body: b, shell: shell, p }, seed, angle = 0, cut = null) {
   const n = noiseField(seed),
     rng = random(seed)
+  const face = cut && crossSection(cut, n, size)
   const gas = shell.kind === 'gas',
     ice = shell.kind === 'ice',
     loose = shell.kind === 'clump'
@@ -40,6 +42,10 @@ export function draw(canvas, size, { body: b, shell: shell, p }, seed, angle = 0
     const broad = a + 0.48 * c + 0.22 * f + 0.1 * grainy
     const warp = x + 0.07 * c + 0.02 * f
     if (loose && Math.hypot(u, v * 1.12) > 0.83 + 0.15 * a + 0.039 * c + 0.008 * f) return null
+    if (face) {
+      const rgb = face(u, v)
+      if (rgb) return rgb
+    }
     let rgb,
       h = 0
     if (gas) {

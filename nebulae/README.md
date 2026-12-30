@@ -7,3 +7,5 @@ Compare a [debris belt](https://splativerse.github.io/studies/nebulae/dist/nebul
 **Save study** preserves the settings. **Relightable field** includes every unlit covariance, source and extinction term. **3DGS PLY** bakes direct lighting into color. [Field format and rendering](../atlas/) · [Field notes](STUDY.md)
 
 Open `dist/nebulae.html` offline, or run `npm ci`, `npm test` and `npm run build` here.
+
+In the [dark nebula](https://splativerse.github.io/studies/nebulae/dist/nebulae.html#dark), move **Background emission** toward zero. Compare the illuminated view with **Column weight** to see how a silhouette depends on what shines behind it. **Fine structure** redistributes weight across scales.

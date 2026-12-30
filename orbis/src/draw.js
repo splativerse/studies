@@ -23,7 +23,7 @@ function pump() {
       if (canvas.isConnected) {
         canvas.width = canvas.height = image.width
         canvas.getContext('2d').drawImage(image, 0, 0)
-        canvas.dataset.done = 'true'
+        if (!pending.has(canvas)) canvas.dataset.done = 'true'
       }
       inflight.delete(canvas)
       image.close()
@@ -39,6 +39,7 @@ export function request(canvas, ...args) {
     canvas.dataset.done = 'true'
     return
   }
+  delete canvas.dataset.done
   pending.set(canvas, args)
   pump()
 }

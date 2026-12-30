@@ -5,3 +5,5 @@
 The study includes 21 dwarf references, the Sun and five illustrative stellar and substellar scenarios. **Save study** records the selection, orbit, albedo, surface controls, seed and calculated quantities. **Open** restores the experiment.
 
 See [field notes](STUDY.md). Open `dist/astra.html` offline, or run `npm ci`, `npm test` and `npm run build` here.
+
+Compare [core cutaways](https://splativerse.github.io/studies/astra/dist/astra.html#cutaway) across classes. Choose [Outflow](https://splativerse.github.io/studies/astra/dist/astra.html#wind) to explore winds and a magnetic dipole. Select the [red supergiant](https://splativerse.github.io/studies/astra/dist/astra.html#variable) and press **Play cycle** to compare pulsation and a dust event. Set the dust depth to zero to isolate the underlying variability. **Save study** includes 321 energy samples from radio to gamma rays.

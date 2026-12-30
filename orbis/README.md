@@ -10,3 +10,5 @@
 Change either grid axis to run a different experiment. Drag the large portrait to rotate it. **Save study** stores the inputs, selected cell, orientation and the numerical population. **Open** recalculates the population from the inputs. The seed controls surface texture. Growth follows the specified physical scenario.
 
 See [field notes](STUDY.md). Open `dist/orbis.html` offline, or run `npm ci`, `npm test` and `npm run build` here.
+
+Open the [cutaway](https://splativerse.github.io/studies/orbis/dist/orbis.html#cutaway) and click a layer to compare its mass with its radial extent. Try [Impact remnants](https://splativerse.github.io/studies/orbis/dist/orbis.html#impact) to combine two compositions, vary water retention and follow ejected rock into [debris rings](https://splativerse.github.io/studies/orbis/dist/orbis.html#rings). Compare a collision with a tidal encounter at the same disk age. Saved studies include the ring experiment, interior controls and any impact inputs.
