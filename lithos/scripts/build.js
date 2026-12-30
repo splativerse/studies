@@ -1,9 +1,11 @@
+import { materialWorker } from '../../materials/build.mjs'
 import { embedShell } from '../../embed.mjs'
 import { build } from 'esbuild'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 const read = (f) => readFile(f, 'utf8')
 const js = await build({
   entryPoints: ['src/app.js'],
+  define: await materialWorker(build),
   write: false,
   minify: true,
   bundle: true,
@@ -18,4 +20,10 @@ const page = (await embedShell(await read('index.html')))
     () => '<script>' + js.outputFiles[0].text + '</script>',
   )
 await mkdir('dist', { recursive: true })
-await writeFile('dist/lithos.html', page + '\n<!--\n' + (await read('node_modules/three/LICENSE')) + '-->')
+await writeFile(
+  'dist/lithos.html',
+  page +
+    '\n<!--\n' +
+    (await read('node_modules/three/LICENSE')) +
+    '\nfflate · Copyright (c) 2023 Arjun Barrett (same MIT license)\n-->',
+)

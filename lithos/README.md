@@ -1,5 +1,7 @@
 # Lithos
 
+Open **PBR textures** from any sample to compare its surface with a bed of loose grains. [Try the texture viewer](https://splativerse.github.io/studies/lithos/dist/lithos.html#textures) · [Wavelet controls and PBR exports](../materials/)
+
 [Open the self-contained rock atlas](https://splativerse.github.io/studies/lithos/dist/lithos.html) in a WebGL 2 browser. It works offline. [Research notes](STUDY.md) describe the geological references and the limits of the model.
 
 ![Sixteen environments at four degrees of exposure](examples/worlds.png)

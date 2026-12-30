@@ -1,3 +1,4 @@
+import { materialWorker } from '../materials/build.mjs'
 import { createRequire } from 'node:module'
 import { basename } from 'node:path'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
@@ -10,7 +11,7 @@ const worker =
         .outputFiles[0].text
     : ''
 const bundle = await build({
-  define: { WORKER: JSON.stringify(worker) },
+  define: { ...(id === 'botanist' ? await materialWorker(build) : {}), WORKER: JSON.stringify(worker) },
   entryPoints: ['src/app.js'],
   bundle: true,
   write: false,

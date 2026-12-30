@@ -1,0 +1,46 @@
+# Seamless materials
+
+Open [Plantae](https://splativerse.github.io/studies/plantae/dist/plantae.html#textures), [Lithos](https://splativerse.github.io/studies/lithos/dist/lithos.html#textures) or [Botanist](https://splativerse.github.io/studies/botanist/dist/botanist.html#textures). Choose a material, click **2×2** to inspect the repeats and drag on the large tile to move the light. Select any thumbnail to inspect its raw channel. **Relight** returns to the shaded preview.
+
+- **Plantae** samples the selected specimen’s foliage and stem colors. Blade width chooses branching or parallel veins. Rigidity, water storage and age influence the choice of bark, fibres or ribbed skin. Litter uses the potential foliage and substrate, so a dormant plant can still supply a leaf texture.
+- **Lithos** derives a surface and a loose grain bed from the parent material. Fabric, bedding, joints, pore space, abrasion and surface deposits influence the maps. Try **Fresh break** in a sample and compare the tile after weathering.
+- **Botanist** samples litter across the whole vegetated distribution, weighting forms by their share. Moisture, age and bare area govern the amount. The collection adds the mean substrate and stem and foliage maps for the three most probable forms. At an ice margin, litter uses soil from a vegetated site. A completely frozen survey offers ice alone.
+
+These tiles are reusable surface studies. The GLB exports retain their vertex colors and geometry. Apply the maps separately using repeat sampling and the same UV transform for each channel. Pigments, roughness and depth are illustrative. The preview uses a movable key light and a roughness-dependent highlight. It omits subsurface scattering, transmission and multiple scattering.
+
+## Wavelet controls
+
+Try bark at **Broad warp** 35 and **Wavelet drift** 45. Reduce **Fine detail** to smooth out the fibres while retaining the furrows. Keep the seed fixed to compare the same surface.
+
+The [transform](wavelet.js) adapts the [undecimated à trous algorithm](https://www.astro-wise.org/Presentations/LC2008_i-Science/StarckLeiden08.pdf#page=25). A separable cubic B-spline filter with weights [1, 4, 6, 4, 1] / 16 smooths the field with successively doubled spacing. Subtracting each smooth result from its input yields an aligned detail band. With neutral settings the sum of these bands and the residual reconstructs the source.
+
+**Broad warp** bends all bands with a shared periodic displacement. **Wavelet drift** varies the displacement by scale, leaving the coarsest residual on the broad flow. **Fine detail** adjusts bands with filter spacing up to 1/128 of the tile. **Mid detail** adjusts the rest, through 1/32. At 100% a band retains its original amplitude. **Relief** scales the height-to-width ratio used for normals, occlusion and displacement metadata.
+
+[Procedural features](surface.js), bilinear sampling, filtering and finite differences all wrap in both directions. Leaves and twigs crossing an edge continue on the opposite side. RGB, roughness and height share one deformation. Normals and occlusion are computed after reconstruction. The 512 px preview runs in a worker. The export resamples at the chosen resolution, so fine details can differ.
+
+## Files and replay
+
+Select one PNG, a five-map ZIP or the complete collection. Each ZIP contains `recipe.json`. The collection uses one subfolder per material. Tile seeds default to the study seed or the featured specimen’s seed. Seed changes stay with the individual tile while the dialog is open. Wavelet controls apply across the collection. **Reset** restores the current tile’s seed and neutral controls.
+
+| Map | Interpretation |
+| --- | --- |
+| `albedo.png` | sRGB surface color with no preview light or occlusion |
+| `normal.png` | Linear tangent-space RGB, +Y up. Invert green for a −Y renderer. |
+| `roughness.png` | Linear grayscale, white is rough |
+| `height.png` | Linear relative relief, white is high. Multiply by `displacementPerTile` and tile width for optional displacement. |
+| `ao.png` | Linear ambient occlusion, white is open. This approximates local cavities from multiscale height differences. |
+
+The PNGs store 8 bits per channel. Color conventions follow the [Khronos glTF material reference](https://www.khronos.org/files/gltf20-reference-guide.pdf#page=4). The grayscale maps are separate. The rock recipe includes a scalar metalness where applicable.
+
+Pass the parsed JSON to this function to reproduce the RGBA bytes of any tile. Preserve the size, seed, recipe, controls and generator revision.
+
+```js
+import { bake } from './materials/bake.js'
+
+function replay(manifest, index = 0) {
+  const { recipe, seed } = manifest.tiles[index]
+  return bake(recipe, seed, manifest.size, manifest.controls)
+}
+```
+
+From the repository root, install dependencies in Plantae, Botanist and Lithos. Run `node --test materials/materials.test.js`. After changing the shared generator, rebuild all three studies. The standalone pages include their own worker and the [fflate](https://github.com/101arrowz/fflate) ZIP writer supplied with Three.js.

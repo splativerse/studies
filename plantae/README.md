@@ -1,5 +1,7 @@
 # Plantae
 
+Open **PBR textures** from any specimen to sample its foliage, stem and litter. [Try the texture viewer](https://splativerse.github.io/studies/plantae/dist/plantae.html#textures) · [Wavelet controls and PBR exports](../materials/)
+
 [Open the Three.js atlas](https://splativerse.github.io/studies/plantae/dist/plantae.html) in a WebGL 2 browser. The single file includes the engine and needs no server. [Study notes and sources](STUDY.md) describe the experiment, assumptions and results.
 
 ![An 8 by 8 array sweeping dominance across columns and branching down rows](examples/plane.png)

@@ -28,6 +28,7 @@
 <select id="study"></select>
 <div class="line seed"><label for="seed">Seed</label><input type="number" id="seed" min="0" max="4294967295" step="1"><button id="roll" aria-label="New random seed" title="New random seed"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h3c5 0 7 14 12 14h3m-3-3 3 3-3 3M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg></button></div>
 <button id="inspect">Inspect base sample ↗</button>
+<button id="textures">PBR textures</button>
 </div>
 <div class="block"><div class="cap">Sweep axes</div><div id="axes"></div>
 <p class="subtle" id="scope"></p></div>
@@ -58,6 +59,7 @@
 <div class="switch"><button id="single" aria-pressed="true">Single</button><button id="pile" aria-pressed="false">Deposit · 45</button></div>
 <label id="sortBox" hidden>Sorting <output id="sortOut"></output><input id="sorting" type="range" value="50"></label>
 <div id="stats"></div>
+<button id="sampleTextures">PBR textures for this sample</button>
 <label>Exposure <output id="ageOut"></output><input type="range" id="age"></label>
 <div id="process"></div>
 <div class="line exports"><button id="glb" class="primary">Export GLB ↓</button><button id="json">Save JSON</button></div>

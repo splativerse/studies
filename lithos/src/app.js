@@ -1,3 +1,6 @@
+import { zipSync } from 'three/addons/libs/fflate.module.js'
+import { materials } from '../../materials/ui.js'
+import { rockSurfaces } from './surfaces.js'
 import { Vector3 } from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { defaults, derive, fields, format, grade, keys, origins, sample, studies } from './model.js'
@@ -407,3 +410,9 @@ $('file').onchange = async (e) => {
   e.target.value = ''
 }
 choose('World survey')
+
+const showTextures = materials(zipSync)
+$('textures').onclick = () => showTextures(rockSurfaces(state.base), state.seed)
+$('sampleTextures').onclick = () =>
+  showTextures(rockSurfaces({ ...selected, exposure: fresh ? 0 : selected.exposure }), state.seed)
+if (location.hash === '#textures') $('textures').click()

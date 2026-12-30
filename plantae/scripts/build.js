@@ -1,9 +1,11 @@
+import { materialWorker } from '../../materials/build.mjs'
 import { embedShell } from '../../embed.mjs'
 import { build } from 'esbuild'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 const read = (path) => readFile(path, 'utf8')
 const result = await build({
   entryPoints: ['src/app.js'],
+  define: await materialWorker(build),
   bundle: true,
   minify: true,
   write: false,
@@ -20,5 +22,8 @@ const output = (await embedShell(await read('index.html')))
 await mkdir('dist', { recursive: true })
 await writeFile(
   'dist/plantae.html',
-  output + '\n<!--\n' + (await read('node_modules/three/LICENSE')) + '-->\n',
+  output +
+    '\n<!--\n' +
+    (await read('node_modules/three/LICENSE')) +
+    '\nfflate · Copyright (c) 2023 Arjun Barrett (same MIT license)\n-->\n',
 )

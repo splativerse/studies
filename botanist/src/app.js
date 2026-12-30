@@ -1,3 +1,6 @@
+import { zipSync } from '../../plantae/src/zip.js'
+import { materials } from '../../materials/ui.js'
+import { collection } from './surfaces.js'
 import { $, button, save, facts, fmt } from '../../atlas/ui.js'
 import { thumbnail } from '../../plantae/src/render.js'
 import { climates } from './climate.js'
@@ -90,7 +93,8 @@ $('roll').onclick = () => {
   refresh()
 }
 $('guide').onclick = () => $('notes').showModal()
-$('save').onclick = () => save('botanist-' + state.seed + '.json', result)
+$('save').onclick = () =>
+  save('botanist-' + state.seed + '.json', { ...result, materials: collection(result) })
 $('exportAll').onclick = () => save('botanist-climates.json', profileFile())
 $('open').onclick = () => $('file').click()
 $('file').onchange = async () => {
@@ -312,3 +316,7 @@ function refresh(defer = false) {
   else gallery()
 }
 refresh()
+
+const showTextures = materials(zipSync)
+$('textures').onclick = () => showTextures(collection(result), state.seed)
+if (location.hash === '#textures') $('textures').click()

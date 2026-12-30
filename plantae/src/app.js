@@ -1,3 +1,6 @@
+import { zipSync } from './zip.js'
+import { materials } from '../../materials/ui.js'
+import { plantSurfaces } from './surfaces.js'
 import { Box3, Group, Vector3 } from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import {
@@ -579,3 +582,11 @@ if (location.hash.startsWith('#botanist=')) {
     alert('Unable to load this Botanist specimen.')
   }
 }
+
+const showTextures = materials(zipSync)
+function showSurfaces(p) {
+  showTextures(plantSurfaces(p, grow(state.seed, p)), state.seed)
+}
+$('textures').onclick = () => showSurfaces(state.base)
+$('sampleTextures').onclick = () => showSurfaces(selected)
+if (location.hash === '#textures') $('textures').click()
