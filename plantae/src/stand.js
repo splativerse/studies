@@ -13,10 +13,15 @@ export function stand(seed, p, mode = 'Stand', shelter = true) {
     const params = other
       ? {
           ...p,
+          // A branching neighbor needs a matching shoot architecture.
+          foliage: p.foliage === 'Fan palm' ? 'Automatic' : p.foliage,
           habit: Math.round(rng() * 100),
           forks: Math.round(rng() * 100),
           blade: Math.round(10 + 90 * rng()),
-          stature: Math.max(0.025, Math.min(100, p.stature * (0.35 + 1.15 * rng()))),
+          stature: Math.max(
+            0.025,
+            Math.min(100, p.stature * (p.foliage === 'Fan palm' ? 0.08 + 0.23 * rng() : 0.35 + 1.15 * rng())),
+          ),
         }
       : { ...p }
     const theta = ((i - 1) * Math.PI) / 4

@@ -1,3 +1,4 @@
+import { stand } from '../src/stand.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { defaults, studies } from '../src/model.js'
@@ -65,4 +66,33 @@ test('gravity changes supporting axes across presets without rescaling tree orga
   assert.equal(giant.env.reach, giant.env.hydraulicLimit)
   assert.throws(() => grow(0, { ...p, gravity: 0 }))
   assert.throws(() => grow(0, { ...p, gravity: Infinity }))
+})
+
+test('seed 25486 keeps terminal fans on single trunks and mixed neighbors use their own foliage', () => {
+  const p = { ...defaults, ...studies['Fan palm'][0] }
+  const patch = stand(25486, p, 'Mixed')
+  let palms = 0
+  for (const m of patch.members) {
+    const a = grow(m.seed, m.params, m.site)
+    if (a.foliage?.kind !== 'fan') {
+      assert.ok(!a.leaves.some((l) => l.fan))
+      continue
+    }
+    palms++
+    assert.equal(a.axes.length, 1)
+    assert.ok(a.axes[0].radii.at(-1) > 0.68 * a.axes[0].radii[0])
+    assert.ok(a.leaves.every((l) => l.parent === 0 && l.node >= a.axes[0].pts.length * 0.8))
+    const model = meshPlant(a)
+    const fans = model.userData.fronds.filter((f) => !f.dry)
+    assert.ok(fans.length >= 20 && fans.length <= 50)
+    assert.ok(fans.every((f) => f.petiole <= 1.6 && f.span < 2.45))
+    const widths = fans.map((f) => f.span).sort((x, y) => x - y)
+    assert.ok(widths[Math.floor(widths.length / 2)] > 1.5)
+    assert.ok(model.userData.fronds.some((f) => f.dry))
+    dispose(model)
+  }
+  assert.equal(palms, 5)
+  const bare = grow(25486, { ...p, retention: 0, forks: 100, habit: 10 })
+  assert.equal(bare.axes.length, 1)
+  assert.ok(bare.leaves.every((l) => !l.fan.dry))
 })

@@ -45,7 +45,13 @@ function measure(seed, parameters) {
   // Length of a representative blade per attachment, excluding the twig.
   const lengths = [],
     widths = []
-  for (const leaf of plant.leaves) {
+  for (const [i, leaf] of plant.leaves.entries()) {
+    if (leaf.fan?.dry) continue
+    if (leaf.fan) {
+      lengths.push(100 * leaf.len)
+      widths.push(100 * group.userData.fronds[i].span)
+      continue
+    }
     const point = (t, side) => bladePoint(leaf, t, side, plant.env.submerged)
     lengths.push(100 * (plant.foliage ? leaf.len : leaf.origin.distanceTo(point(1, 0))))
     widths.push(

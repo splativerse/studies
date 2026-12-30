@@ -47,50 +47,30 @@ export function sprays(group, surface, plant, preview) {
       surface.indices.push(i, i + 1, i + 4, i + 4, i + 1, i + 2, i + 2, i + 3, i + 4, i + 4, i + 3, i)
     }
   }
-  if (kind === 'fan') {
-    const joint = at(zero, y, 0.49 * length)
-    ribbon(zero, joint, 0.016 * length, 0.012 * length, stem)
-    const n = preview ? 18 : 42
-    for (let j = 0; j < n; j++) {
-      const angle = ((j + 0.5 - n / 2) * 2.67) / n
-      const dir = new V(Math.sin(angle), Math.cos(angle), 0)
-      const across = new V(dir.y, -dir.x, 0)
-      const tip = at(joint, dir, length * (0.88 + 0.12 * rng()))
-      const mid = at(joint, dir, length * 0.61)
-      tip.z = -0.12 * length
-      const w = (length * 0.84) / n
-      const i = point(joint)
-      point(at(mid, across, -w), white, 0.75)
-      point(at(mid, across, w), white, 1.16)
-      point(tip, white, 0.96)
-      surface.indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3)
-    }
-  } else {
-    const needle = kind === 'needle'
-    const dense = preview && live.length > 1500
-    ribbon(zero, at(zero, y, twig), twig * 0.011, 0.002 * twig, needle ? white : stem)
-    for (let j = 0; j < branches; j++) {
-      const t = (j + 0.4) / branches
-      const center = at(zero, y, t * twig)
-      const a = j * 2.39996 + 0.39 * rng()
-      const d = new V(Math.cos(a), 0.29 + 0.9 * t, Math.sin(a)).normalize()
-      const arm = twig * (0.43 - 0.25 * t) * (0.8 + 0.4 * rng())
-      const end = at(center, d, arm)
-      // Paired green laterals represent a compact mass of finer branchlets.
-      const thick = needle ? 0.031 * twig : 0.005 * twig
-      ribbon(center, end, thick, thick * 0.21, needle ? white : stem)
-      if (dense && needle) continue
-      for (let k = 0; k < leaves; k += dense ? 2 : 1) {
-        const fraction = (k + 1) / leaves
-        const o = kind === 'palmate' ? end : at(center, d, arm * fraction)
-        const out = sideOf(d).applyAxisAngle(d, k * 2.39996)
-        const dir = out.addScaledVector(d, 0.22 + 0.74 * rng()).normalize()
-        if (needle) {
-          const small = at(o, dir, arm * 0.42)
-          ribbon(o, small, 0.012 * twig, 0.001 * twig, white)
-          leaf(small, dir)
-        } else leaf(o, dir)
-      }
+  const needle = kind === 'needle'
+  const dense = preview && live.length > 1500
+  ribbon(zero, at(zero, y, twig), twig * 0.011, 0.002 * twig, needle ? white : stem)
+  for (let j = 0; j < branches; j++) {
+    const t = (j + 0.4) / branches
+    const center = at(zero, y, t * twig)
+    const a = j * 2.39996 + 0.39 * rng()
+    const d = new V(Math.cos(a), 0.29 + 0.9 * t, Math.sin(a)).normalize()
+    const arm = twig * (0.43 - 0.25 * t) * (0.8 + 0.4 * rng())
+    const end = at(center, d, arm)
+    // Paired green laterals represent a compact mass of finer branchlets.
+    const thick = needle ? 0.031 * twig : 0.005 * twig
+    ribbon(center, end, thick, thick * 0.21, needle ? white : stem)
+    if (dense && needle) continue
+    for (let k = 0; k < leaves; k += dense ? 2 : 1) {
+      const fraction = (k + 1) / leaves
+      const o = kind === 'palmate' ? end : at(center, d, arm * fraction)
+      const out = sideOf(d).applyAxisAngle(d, k * 2.39996)
+      const dir = out.addScaledVector(d, 0.22 + 0.74 * rng()).normalize()
+      if (needle) {
+        const small = at(o, dir, arm * 0.42)
+        ribbon(o, small, 0.012 * twig, 0.001 * twig, white)
+        leaf(small, dir)
+      } else leaf(o, dir)
     }
   }
   const geometry = surface.geometry()

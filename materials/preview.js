@@ -95,7 +95,23 @@ export function studio(canvas) {
       far: 8 * span,
     })
     sun.shadow.camera.updateProjectionMatrix()
-    const r = 0.535 * span
+    // Fit the actual arrangement. Project member bounds individually so a
+    // tall plant near the front does not get cropped at ground level.
+    const forward = new Vector3(0.8, 2.1, 2.5).normalize()
+    const right = new Vector3().crossVectors(camera.up, forward).normalize()
+    const up = new Vector3().crossVectors(forward, right)
+    let r = 0.535 * span
+    for (const part of model.isGroup ? model.children : [model]) {
+      const bounds = new Box3().setFromObject(part)
+      if (bounds.isEmpty()) continue
+      const offset = bounds.getCenter(new Vector3()).sub(center)
+      const half = bounds.getSize(new Vector3()).multiplyScalar(0.5)
+      for (const v of [up, right]) {
+        const extent =
+          Math.abs(offset.dot(v)) + half.x * Math.abs(v.x) + half.y * Math.abs(v.y) + half.z * Math.abs(v.z)
+        r = Math.max(r, 1.06 * extent)
+      }
+    }
     Object.assign(camera, {
       left: -r,
       right: r,

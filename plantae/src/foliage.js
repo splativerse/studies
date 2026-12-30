@@ -12,7 +12,7 @@ export const foliage = {
   Baobab: [9, 0.26, 0.76, 5, 7, 'palmate'],
   'Octopus tree': [7, 0.055, 0.16, 3, 12],
   Bamboo: [10, 0.13, 0.42, 4, 6],
-  'Fan palm': [165, 1.06, 0, 0, 0, 'fan'],
+  'Fan palm': [110, 1.86, 0, 0, 0, 'fan'],
   Fir: [3.5, 0.06, 0.94, 12, 5, 'needle'],
   Pine: [17, 0.012, 0.86, 9, 9, 'needle'],
   Larch: [2.7, 0.05, 0.55, 10, 6, 'needle'],
@@ -31,7 +31,7 @@ export function foliageModel(p, env) {
           : 'Broadleaf'
         : null
       : p.foliage
-  if (!name) return null
+  if (!name || (name === 'Fan palm' && p.extension !== 'Upright')) return null
   const [cm, width, shoot, branches, leaves, kind = 'broad'] = foliage[name]
   const length = (cm / 100) * (0.87 + 0.13 * env.water)
   const twig = Math.min(shoot, env.reach * 0.09)

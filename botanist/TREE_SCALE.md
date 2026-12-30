@@ -2,12 +2,12 @@
 
 The default Forest edge birch (specimen seed 207623) stands about 8.02 m tall in the mesh. Its representative blade measures 5.04 × 3.63 cm. The old median length for this individual was 43.22 cm.
 
-From the studies root, run `node botanist/tree-scale.mjs` with Plantae dependencies installed. Add `--samples` for individual records. The audit covers 568 combinations of form, site and seed, including columnar succulents as a leafless control. It uses eight seeds at each applicable reference site and checks the tall Plantae presets in healthy summer conditions. Median values of per-specimen measurements follow. The baseline used the previous generator at `29e7a6e`.
+From the studies root, run `node botanist/tree-scale.mjs` with Plantae dependencies installed. Add `--samples` for individual records. The audit covers 576 combinations of form, site and seed, including columnar succulents as a leafless control. It uses eight seeds at each applicable reference site and checks the tall Plantae presets in healthy summer conditions. Median values of per-specimen measurements follow. The baseline used the previous generator at `29e7a6e`.
 
 | Study | Form | Samples | Height (m) | Old blade (cm) | Blade (cm) | Width (cm) | Nut (cm) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Botanist | Evergreen broadleaf | 16 | 37.5 | 213.62 | 18.0 | 8.64 | — |
-| Botanist | Fan palm | 24 | 10.56 | 450.59 | 165.39 | 175.32 | — |
+| Botanist | Fan palm | 24 | 14.70 | 450.59 | 106.23 | 199.71 | — |
 | Botanist | Clonal cane | 16 | 5.19 | 64.37 | 9.75 | 1.27 | — |
 | Botanist | Dry-season broadleaf | 24 | 17.9 | 98.87 | 27.23 | 16.06 | — |
 | Botanist | Flat-topped tree | 16 | 4.97 | 26.59 | 3.28 | 1.38 | — |
@@ -32,10 +32,13 @@ From the studies root, run `node botanist/tree-scale.mjs` with Plantae dependenc
 | Plantae | Fruit & nuts | 8 | 4.32 | 25.57 | 7.99 | 4.63 | 2.61 |
 | Plantae | Rainforest canopy | 8 | 38.79 | 224.91 | 18.03 | 8.66 | — |
 | Plantae | Giant sequoia | 8 | 87.64 | 615.59 | 0.45 | 0.12 | — |
+| Plantae | Fan palm | 8 | 15.84 | — | 105.98 | 198.12 | — |
 | Plantae | Open pine | 8 | 30.97 | — | 16.97 | 0.2 | — |
 | Plantae | Coastal conifers | 8 | 47.32 | 309.4 | 2.5 | 0.15 | — |
 
-Height uses bounding boxes of the rendered meshes, including transformed instance bounds. A broadleaf or needle entry represents the blade at a shoot attachment. The actual spray has several blades with small seeded variations. For a baobab the measurement is a leaflet, for a palm a fan, and for acacia the compound leaf. The palm width is a profile target. Nutrient supply, shoot counts and taper remain illustrative. The table is a check on proportions, with no claim to predict a particular living tree.
+Height uses bounding boxes of the rendered meshes, including transformed instance bounds. A broadleaf or needle entry represents the blade at a shoot attachment. The actual spray has several blades with small seeded variations. For a baobab the measurement is a leaflet, for a palm a fan, and for acacia the compound leaf. The palm columns use blade radius and the span across generated rays, excluding the petiole and dry skirt. Nutrient supply, shoot counts and taper remain illustrative. The table is a check on proportions, with no claim to predict a particular living tree.
+
+The fan palm approximates a California fan palm. At 24 Botanist sites and seeds, the median crown spans 4.79 m on a 61 cm basal trunk. The 44 living fronds in the median crown form a terminal rosette. Reference dimensions come from [USDA Forest Service](https://www.fs.usda.gov/nsl/Wpsm%202008/VWYZ%20genera.pdf#page=20) and [World Agroforestry](https://apps.worldagroforestry.org/usefultrees/pdflib/Washingtonia_filifera_ERI.pdf). The palm is a structural analogue in the tropical survey. Its modeled occurrence does not describe the native range of this species.
 
 The open pine uses a 34 m potential axis. The previous 17 m setting gave a median height of 13.18 m at the same 112 sites and seeds. This profile takes inspiration from [Pacific ponderosa pine](https://research.fs.usda.gov/feis/species-reviews/pinponp) and allows retention of dead lower branches as the crown rises. The dedicated Plantae preset is new. See the [gravity and climate comparison](../plantae/height.csv) for a separate five-seed run across all presets.
 

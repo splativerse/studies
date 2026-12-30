@@ -1,3 +1,4 @@
+import { palmCrown } from './palm.js'
 import { growMat, hosts } from './lichen.js'
 import { foliageModel } from './foliage.js'
 import { applyCondition } from './season.js'
@@ -51,7 +52,8 @@ export function grow(seed, p, site = {}) {
     leaves = []
   const grass =
     p.forks === 0 && p.support <= 25 && p.blade <= 30 && p.blade > 0 && !p.storage && submerged < 0.2
-  const roots = 1 + Math.round((grass ? 31 : 12) * (1 - habit) ** 2)
+  const palm = p.foliage === 'Fan palm' && p.extension === 'Upright'
+  const roots = palm ? 1 : 1 + Math.round((grass ? 31 : 12) * (1 - habit) ** 2)
   const heightFactor = clamp((Math.log10(p.stature) + 1.6) / 3.6)
   const clonal = ['Rhizome', 'Runner'].includes(p.extension)
   const vine = p.extension === 'Twining'
@@ -74,7 +76,7 @@ export function grow(seed, p, site = {}) {
     const rng = randomStream(id)
     const index = axes.length
     const climbing = vine && order === 0
-    const count = climbing ? 56 : order === 0 ? 18 : order === 1 ? 10 : 5
+    const count = palm ? 96 : climbing ? 56 : order === 0 ? 18 : order === 1 ? 10 : 5
     const pts = [origin],
       radii = [radius]
     let dir = direction.clone()
@@ -91,7 +93,9 @@ export function grow(seed, p, site = {}) {
     axes.push(axis)
     for (let i = 1; i <= count; i++) {
       const t = i / count
-      const wobble = (0.055 + 0.21 * (1 - wood)) * (order ? 1 : 1 - habit * 0.73) * (1 - 0.92 * storage)
+      const wobble = palm
+        ? 0.006
+        : (0.055 + 0.21 * (1 - wood)) * (order ? 1 : 1 - habit * 0.73) * (1 - 0.92 * storage)
       dir = around(dir, rng() * wobble, rng() * 6.28)
       if (grass) dir.y += 0.13 * (1 - t)
       dir.y += order ? 0.045 * lift - 0.02 : 0.055 * (lift - 0.43) - 0.064 * t * (1 - wood)
@@ -113,11 +117,18 @@ export function grow(seed, p, site = {}) {
       const tube = 1 - 0.08 * t - 0.88 * t ** 14 + barrel * 0.8 * Math.sin(Math.PI * t)
       const swollenTrunk = 1 - 0.21 * t - 0.75 * t ** 10
       radii.push(
-        radius *
-          (order > 1
-            ? taper
-            : mix(mix(taper, tube, clamp(1.6 * succulent)), swollenTrunk, order ? 0 : bottle)),
+        palm
+          ? radius * (0.79 + 0.21 * Math.exp(-13 * t) + 0.04 * Math.cos(3.14159 * i))
+          : radius *
+              (order > 1
+                ? taper
+                : mix(mix(taper, tube, clamp(1.6 * succulent)), swollenTrunk, order ? 0 : bottle)),
       )
+    }
+    if (palm) {
+      axis.color.setHex(0x89745a)
+      if (foliage) palmCrown(leaves, axis, index, p, env, foliage, green, phase, rng)
+      return
     }
     const capacity =
       pine && order === 0
@@ -181,7 +192,7 @@ export function grow(seed, p, site = {}) {
           : 4
     for (let k = 0; k < amount; k++) {
       const f = mix(tip || succulent > 0.32 ? 0.13 : 0.69, 1, (k + 1) / amount)
-      const j = foliage?.kind === 'fan' ? count : Math.ceil(f * count)
+      const j = Math.ceil(f * count)
       const tangent = pts[j]
         .clone()
         .sub(pts[j - 1])
@@ -189,10 +200,6 @@ export function grow(seed, p, site = {}) {
       const leafDir = around(tangent, (1.46 - 0.94 * f) * (0.78 + 0.4 * rng()), turn + golden * k)
       leafDir.y = mix(Math.max(-0.38, leafDir.y), 0.75, submerged * 0.64)
       leafDir.normalize()
-      if (foliage?.kind === 'fan') {
-        const turn = k * golden + phase
-        leafDir.set(Math.cos(turn), 1.7 * f - 0.88, Math.sin(turn)).normalize()
-      }
       if (grass) leafDir.y = Math.max(0.38, leafDir.y)
       leafDir.normalize()
       const side = new V()
@@ -258,7 +265,9 @@ export function grow(seed, p, site = {}) {
   }
   for (let i = 0; i < roots; i++) {
     const a = phase + golden * i
-    const tilt = (1 - lift) * (grass ? 0.64 : clonal ? 0.4 : 1.56) * (0.56 + 0.58 * rand())
+    const tilt = palm
+      ? 0.045 * rand()
+      : (1 - lift) * (grass ? 0.64 : clonal ? 0.4 : 1.56) * (0.56 + 0.58 * rand())
     const dir = new V(Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a))
     const length = reach * (i === 0 ? 1 : 0.53 + 0.49 * rand())
     const radius = grass
@@ -274,16 +283,18 @@ export function grow(seed, p, site = {}) {
       clonal ? axes[0].pts[j] : new V(),
       dir,
       length,
-      length *
-        (env.earthReach / reach) *
-        radius *
-        (pine
-          ? 0.5
-          : bottle > 0.5
-            ? 0.71
-            : foliage && !['Sequoia', 'Fan palm'].includes(foliage.name)
-              ? 0.68
-              : 1),
+      palm
+        ? Math.min(0.445, env.earthReach * 0.024)
+        : length *
+            (env.earthReach / reach) *
+            radius *
+            (pine
+              ? 0.5
+              : bottle > 0.5
+                ? 0.71
+                : foliage && !['Sequoia', 'Fan palm'].includes(foliage.name)
+                  ? 0.68
+                  : 1),
       rand() * 2 ** 32,
     )
   }

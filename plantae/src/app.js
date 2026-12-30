@@ -415,10 +415,17 @@ function refresh(preserve = false) {
         ' retention at decline.') +
     (years ? ' Showing accumulated detritus. Set years to zero for individual drops.' : '')
 
+  const fans = model.children[0].userData.fronds
   const f = focal.foliage
-  const dim = (m) => (m < 0.01 ? +(m * 1000).toFixed(1) + ' mm' : +(m * 100).toFixed(1) + ' cm')
+  const dim = (m) =>
+    m >= 1 ? +m.toFixed(2) + ' m' : m < 0.01 ? +(m * 1000).toFixed(1) + ' mm' : +(m * 100).toFixed(1) + ' cm'
   const measures = []
-  if (f && focal.leaves.length) {
+  if (fans?.length) {
+    const live = fans.filter((f) => !f.dry)
+    const mid = (k) => live.map((f) => f[k]).sort((a, b) => a - b)[Math.floor(live.length / 2)]
+    if (live.length) measures.push('Fan span ' + dim(mid('span')), 'Petiole ' + dim(mid('petiole')))
+    measures.push(live.length + ' live · ' + (fans.length - live.length) + ' dry')
+  } else if (f && focal.leaves.length) {
     const label =
       f.kind === 'needle'
         ? 'Needle'
@@ -663,6 +670,11 @@ $('file').onchange = async (e) => {
   e.target.value = ''
 }
 setup()
+if (location.hash === '#palm') {
+  $('study').value = 'Fan palm'
+  $('study').onchange()
+  inspect(state.base, '· Fan palm')
+}
 if (location.hash === '#pine') {
   $('study').value = 'Open pine'
   $('study').onchange()

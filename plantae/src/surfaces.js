@@ -65,7 +65,7 @@ export function plantSurfaces(p, plant) {
   const f = plant?.foliage ?? foliageModel(p, e)
   const leafColor = plant?.leaves[0]?.color.getHex() ?? pigments[p.pigment][1]
   const stemColor = plant?.axes[0]?.color.getHex() ?? (e.wood > 0.55 ? 0x77513b : leafColor)
-  const broad = p.blade > 38
+  const broad = p.blade > 38 && f?.kind !== 'fan'
   const blade = {
     label: broad ? 'Leaf · branching veins' : 'Blade · parallel veins',
     kind: broad ? 'leaf' : 'blade',
@@ -95,19 +95,25 @@ export function plantSurfaces(p, plant) {
             scale: 16,
           }
         : { label: 'Stem · fibres', kind: 'blade', base: stemColor, roughness: 0.54, depth: 0.02 }
+  if (f?.kind === 'fan') {
+    blade.label = 'Fan · parallel pleats'
+    stem.kind = 'palm'
+    stem.label = 'Trunk · leaf scars'
+    stem.depth = 0.029
+  }
   const floor = {
     ...ground(p),
     label: p.soil + ' · fallen foliage',
     tileMeters: 1,
-    count: p.blade ? Math.round(34 + p.age * 1.25 + p.deciduous * 0.67) : 0,
+    count: f?.kind === 'fan' ? 24 : p.blade ? Math.round(34 + p.age * 1.25 + p.deciduous * 0.67) : 0,
     litter: p.blade
       ? [
           {
             color: leafColor,
             weight: 1,
-            width: f?.width ?? p.blade / 100,
-            length: f?.length ?? null,
-            twig: 0.21 * e.wood,
+            width: f?.kind === 'fan' ? 0.06 : (f?.width ?? p.blade / 100),
+            length: f?.kind === 'fan' ? 0.135 : (f?.length ?? null),
+            twig: f?.kind === 'fan' ? 0.03 : 0.21 * e.wood,
           },
         ]
       : [],
@@ -155,9 +161,12 @@ export function plantBed(members, settings = {}) {
   ]
   return compose((settings.mode ?? 'Solo') + ' · ' + p.soil + ' floor', parts, {
     litter,
-    count: litter.length
-      ? Math.round((38 + p.age * 1.3 + p.deciduous * 0.65) * (1 + stock / members.length))
-      : 0,
+    count:
+      focal.foliage?.kind === 'fan'
+        ? Math.round(24 + (50 * stock) / members.length)
+        : litter.length
+          ? Math.round((38 + p.age * 1.3 + p.deciduous * 0.65) * (1 + stock / members.length))
+          : 0,
     settings,
     seeds: members.map((m) => m.plant.seed),
   })

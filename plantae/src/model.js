@@ -332,6 +332,20 @@ export const studies = {
     },
     ['forks', 'spread', 'wetness'],
   ],
+  'Fan palm': [
+    {
+      foliage: 'Fan palm',
+      stature: 15,
+      habit: 100,
+      forks: 0,
+      blade: 90,
+      support: 86,
+      wetness: 58,
+      temp: 26,
+      retention: 75,
+    },
+    ['gravity', 'wetness'],
+  ],
   'Open pine': [
     {
       foliage: 'Pine',

@@ -1,4 +1,5 @@
 import { matSurface } from './lichen.js'
+import { fanMesh } from './palm.js'
 import { sprays } from './sprays.js'
 import {
   Color,
@@ -64,7 +65,18 @@ export function meshPlant(plant, preview = false) {
   const spineColor = new Color(0xb48647)
   for (const { pts, radii, color, order, ribs = 0, kind, dead, felled: down } of plant.axes) {
     const stem = down ? felled : dead ? retained : kind ? runners : stems
-    const sides = ribs > 0.28 ? 24 : preview ? 4 : order === 0 ? 12 : 6
+    const sides =
+      plant.foliage?.kind === 'fan'
+        ? preview
+          ? 8
+          : 16
+        : ribs > 0.28
+          ? 24
+          : preview
+            ? 4
+            : order === 0
+              ? 12
+              : 6
     let side = new V(1, 0, 0),
       prev
     for (let j = 0; j < pts.length; j++) {
@@ -106,8 +118,15 @@ export function meshPlant(plant, preview = false) {
       prev = ring
     }
   }
-  if (plant.foliage) sprays(group, surface(group, 'Blades'), plant, preview)
+  if (plant.foliage?.kind === 'fan') {
+    group.userData.fronds = []
+  } else if (plant.foliage) sprays(group, surface(group, 'Blades'), plant, preview)
   for (const leaf of plant.leaves) {
+    if (leaf.fan && !leaf.juvenile) {
+      const stats = fanMesh(blades, leaf, preview, !plant.foliage)
+      if (group.userData.fronds) group.userData.fronds.push({ ...stats, dry: leaf.fan.dry })
+      continue
+    }
     if (plant.foliage && !leaf.juvenile) continue
     const { color } = leaf
     const steps = preview ? 3 : plant.env.submerged ? 10 : 6

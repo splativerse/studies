@@ -102,6 +102,12 @@ export function surface(recipe, seed) {
       pigment = 0.24 * rib + 0.46 * fibre + 0.24 * broad + 0.11 * grit + 0.55 * spots
       h = 0.48 + (fleshy ? 0.19 : 0.063) * rib + 0.12 * fibre + 0.04 * grit + 0.11 * spots
       rough = 0.11 * grit + 0.23 * spots
+    } else if (kind === 'palm') {
+      const scar = ridge(12 * (y + 0.034 * broad + 0.008 * detail) + phase, 0.19)
+      const fibre = noise(u, v, 72, 8)
+      pigment = 0.51 * broad + 0.42 * fibre + 0.21 * grit - 0.66 * scar + 0.3 * (c.id - 0.5)
+      h = 0.51 + 0.14 * broad + 0.1 * grit - 0.28 * scar + 0.08 * fibre
+      rough = 0.16 * grit + 0.11 * scar
     } else if (kind === 'bark') {
       const fibre = noise(u, v, 43, 6) + 0.45 * noise(u, v, 135, 12)
       const furrow = clamp(1 - c.edge / (0.11 + 0.09 * cracks))

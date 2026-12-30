@@ -40,11 +40,7 @@ export const sites = {
 export const forms = {
   canopy: ['Evergreen broadleaf', 'Rainforest canopy', { forks: 69 }],
   vine: ['Climbing liana', 'Twining vine', { stature: 8 }],
-  palm: [
-    'Fan palm',
-    null,
-    { foliage: 'Fan palm', stature: 10, habit: 100, forks: 0, blade: 90, support: 85 },
-  ],
+  palm: ['Fan palm', 'Fan palm', {}],
   fern: ['Forest fern', 'Rhizome colony', { blade: 61, habit: 44, stature: 0.7 }],
   bamboo: [
     'Clonal cane',

@@ -93,6 +93,12 @@ Daylight geometry is analytical. The temperature, bud activity, leaf color and l
 
 Detached branches and missing foliage enter the initial detritus stock once per snapshot. Attached dead branches have no recurring turnover. The ledger balances initial stock plus recurring inputs against surface stock, burial and decay. The orbital slider compares snapshots independently. It never accumulates detritus just because a user moved the slider. This approximation treats all missing seasonal leaves as litter, including leaves that have yet to flush in spring.
 
+## Fan palm
+
+The [fan palm](https://splativerse.github.io/studies/plantae/dist/plantae.html#palm) has a single, gently tapering column. Living fronds form a terminal rosette. Petioles carry curved, pleated blades with free tips. Older fronds hang below the crown. Retention controls the dry skirt. The inspector measures span from the generated fan rays. Seed 25486 in Mixed pairs five palms with four smaller plants whose foliage follows their own branching habit. The ground texture shows narrow fragments. Intact dropped fronds use geometry.
+
+The model takes its general form from [Oregon State’s California fan palm description](https://landscapeplants.oregonstate.edu/plants/washingtonia-filifera) and its dimensions from the [USDA Forest Service](https://www.fs.usda.gov/nsl/Wpsm%202008/VWYZ%20genera.pdf#page=20) and [World Agroforestry](https://apps.worldagroforestry.org/usefultrees/pdflib/Washingtonia_filifera_ERI.pdf). It omits individual marginal threads, petiole teeth and detailed inflorescences.
+
 ## Surface lichens
 
 The [lichen example](https://splativerse.github.io/studies/plantae/dist/plantae.html#lichen) grows a continuous thallus over a rock outcrop or a section of bark. Both use the same surface coordinates as the host. A clipped, lobed margin follows the relief and the upright shoots start on shared vertices. Age affects spread and dieback. Hide the substrate to check the attachments. The GLB retains separate meshes for substrate, thallus, branches and fruiting discs where present.

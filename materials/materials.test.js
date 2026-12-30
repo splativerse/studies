@@ -17,6 +17,7 @@ import { groundField, blendGround } from './ground.js'
 
 const recipes = [
   ...plantSurfaces(plant),
+  ...plantSurfaces({ ...plant, ...studies['Fan palm'][0] }),
   ...plantSurfaces({ ...plant, ...studies['Columnar cactus'][0] }),
   ...plantSurfaces({ ...plant, ...studies['Prairie grass'][0] }),
   ...rockSurfaces(rock),
