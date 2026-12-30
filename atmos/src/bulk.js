@@ -1,3 +1,4 @@
+import { soundingStep, heightKm } from './decks.js'
 import { launchLayer } from './source.js'
 import { atmosphere, medium, heating, K } from './parcel.js'
 import { planetFor, proportions, validatePlanet } from './gases.js'
@@ -17,9 +18,10 @@ export function bulk(p, layers = null) {
   const density = env.density(pressure, 0)
   let air = pressure,
     weighted = 0
+  const dz = soundingStep(p) * 1000
   for (let i = 0; i < 160; i++) {
-    const h = i * 100 + 50,
-      next = env.next(air, h, 100)
+    const h = (i + 0.5) * dz,
+      next = env.next(air, h, dz)
     weighted += (air - next) * env.temp(h)
     air = next
   }
@@ -44,6 +46,7 @@ export function bulk(p, layers = null) {
     airMass: column * 4 * Math.PI * radius ** 2,
     planetMass: (p.gravity * radius ** 2) / 6.6743e-11,
     heatCapacity: column * cp,
+    windowKm: heightKm(p),
     meanT: weighted / (pressure - air),
     sampleFraction: 1 - air / pressure,
     absorbed,

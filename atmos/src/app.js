@@ -1,3 +1,14 @@
+import {
+  decks,
+  deckParams,
+  windows,
+  retentions,
+  retained,
+  heightKm,
+  species,
+  pressureText,
+  frozen,
+} from './decks.js'
 import { pressureFed } from './source.js'
 import { titan } from './model.js'
 import { precipitationPanel } from './fallout.js'
@@ -115,12 +126,23 @@ function preset(name, seed = 1729) {
 function controls() {
   const { axes, base, n } = state
   fields = controlsFor(base)
+  $('sourceLayer').disabled = !!base.deck
+  $('deckControls').hidden = !base.deck
+  if (base.deck) {
+    $('windowKm').value = heightKm(base)
+    $('retained').value = retained(base)
+    $('deckInfo').textContent =
+      decks[base.deck].band.join('–') +
+      ' bar · ' +
+      species(base) +
+      ' window. Height starts at launch pressure.'
+  }
   $('sourceLayer').value = pressureFed(base) ? 'pressure' : 'surface'
   $('feedLabel').hidden = !pressureFed(base)
   $('feedPercent').value = base.feedPercent ?? 2
   $('feedOut').value = $('feedPercent').value + '%'
 
-  $('medium').value = base.blend ? 'blend' : (base.carrier ?? base.liquid)
+  $('medium').value = base.blend ? 'blend' : (base.deck ?? base.carrier ?? base.liquid)
   $('makeMix').textContent = base.blend
     ? 'Edit ' +
       Object.keys(proportions(base))
@@ -206,7 +228,29 @@ $('feedPercent').oninput = (e) => {
   $('feedOut').value = e.target.value + '%'
 }
 $('feedPercent').onchange = draw
+const deckOptions = el('optgroup', $('medium'))
+deckOptions.label = 'Deep atmospheres · H₂ + He'
+for (const [key, d] of Object.entries(decks)) deckOptions.append(new Option(d.name, key))
+for (const fraction of retentions) $('retained').append(new Option(fraction + '%', fraction))
+$('retained').onchange = () => {
+  state.base.retainedPercent = +$('retained').value
+  draw()
+}
+for (const km of windows) $('windowKm').append(new Option(km + ' km', km))
+$('windowKm').onchange = () => {
+  const p = state.base
+  p.windowKm = +$('windowKm').value
+  p.cap = Math.min(p.cap, p.windowKm)
+  p.lift = Math.min(p.lift, p.windowKm)
+  controls()
+}
 $('medium').onchange = (e) => {
+  if (Object.hasOwn(decks, e.target.value)) {
+    $('study').value = 'custom'
+    state.base = { ...defaults, ...formSeeds(), ...deckParams(e.target.value) }
+    controls()
+    return
+  }
   const name =
     e.target.value === 'methane'
       ? 'Methane over Titan'
@@ -479,7 +523,17 @@ function inspect(params, seed, block = -1, keep = false) {
             ? 'Nitrogen + argon'
             : 'Air + CO₂',
     ],
-    ['Condensate', methane ? 'Liquid methane' : 'Liquid water'],
+    ['Condensate', species(params)],
+    ...(params.deck
+      ? [
+          ['Column height', heightKm(params) + ' km'],
+          ['Allowed pressure', decks[params.deck].band.join('–') + ' bar'],
+          [
+            'Cloud pressure',
+            s.depth ? pressureText(s.baseP / 100) + ' → ' + pressureText(s.topP / 100) : 'Clear',
+          ],
+        ]
+      : []),
     ['Stellar flux', params.flux + ' W/m²'],
     ['Camera exposure', params.exposure + ' EV'],
     ['Gas density', s.density.toFixed(2) + ' kg/m³'],
@@ -502,7 +556,12 @@ function inspect(params, seed, block = -1, keep = false) {
   $('clear').textContent = s.depth ? '' : 'Clear air'
   $('stats').replaceChildren()
   for (const [label, value] of [
-    ['Dew point', methane && s.dew < 90.67 ? 'Below limit' : s.dew.toFixed(1) + (methane ? ' K' : ' °C')],
+    [
+      frozen(params) ? 'Frost point' : 'Dew point',
+      methane && !frozen(params) && s.dew < 90.67
+        ? 'Below limit'
+        : s.dew.toFixed(1) + (methane ? ' K' : ' °C'),
+    ],
     ['Saturation', km(s.base)],
     ['Depth', km(s.depth)],
   ]) {
@@ -513,8 +572,10 @@ function inspect(params, seed, block = -1, keep = false) {
   $('description').textContent = s.depth
     ? 'The shaded band runs from saturation to the modeled top. The undiluted column gives an optical depth of ' +
       s.tau.toFixed(2) +
-      ' with 24% of condensate retained. The 3D field thins toward the edges.'
-    : 'The parcel stops before a liquid layer develops. The volume contains no droplets. Try more forced lift or humidity.'
+      ' with ' +
+      s.retainedPercent +
+      '% of condensate retained. The 3D field thins toward the edges.'
+    : 'The parcel stops before a cloud layer develops. Try more forced lift or humidity.'
   profile(s)
   $('budget').value = block
   $('sun').value = params.sun
@@ -548,7 +609,7 @@ function rebuild() {
   $('rain').replaceChildren()
   el('div', $('rain'), 'cap', 'Original → fitted')
   for (const [label, value] of [
-    ['Peak liquid', ref.peak_g_m3.toFixed(2) + ' → ' + approx.peak_g_m3.toFixed(2) + ' g/m³'],
+    ['Peak condensate', ref.peak_g_m3.toFixed(2) + ' → ' + approx.peak_g_m3.toFixed(2) + ' g/m³'],
     ['Warm conversion', fraction(ref) + ' → ' + fraction(approx)],
   ]) {
     const row = el('div', $('rain'), 'values')
@@ -740,12 +801,13 @@ function showParams() {
   }
 }
 function openCell(name) {
-  const deep = name === 'jupiter'
+  const key = name === 'jupiter' ? 'jovian' : name
+  const deep = Object.hasOwn(decks, key)
   const cold = name === 'coldfront'
   const study = name === 'anvil' ? 'Towering cumulus' : 'Cloud onset'
   $('study').value = deep || cold ? 'custom' : study
   const [changes, axes] = studies[study]
-  const profile = deep ? { ...giant, lift: 4, vertical: 3 } : cold ? frontalAir : changes
+  const profile = deep ? deckParams(key) : cold ? frontalAir : changes
   state = { ...state, axes: [...axes], n: 3, base: { ...defaults, ...formSeeds(), solar: 30, ...profile } }
   tab(true)
   $('minutes').value = 30
@@ -765,7 +827,10 @@ for (const name of ['anvil', 'jupiter', 'coldfront'])
   }
 preset('Cloud onset')
 function openCellHash() {
-  if (['#anvil', '#isolated', '#jupiter', '#coldfront'].includes(location.hash))
+  if (
+    Object.hasOwn(decks, location.hash.slice(1)) ||
+    ['#anvil', '#isolated', '#jupiter', '#coldfront'].includes(location.hash)
+  )
     openCell(location.hash.slice(1))
 }
 openCellHash()

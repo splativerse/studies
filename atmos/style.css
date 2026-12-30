@@ -1011,3 +1011,12 @@ section .line label {
   display: block;
   margin-top: 7px;
 }
+
+#deckControls .cap {
+  display: block;
+  margin: 10px 0 4px;
+}
+#deckInfo {
+  margin: 6px 0;
+  line-height: 1.45;
+}

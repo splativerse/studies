@@ -62,7 +62,33 @@ Compare the [surface-fed cell](dist/atmos.html#isolated) with the [deep water de
 
 The isolated and zoomed system volumes measure pressure loss above saturation. A surface-fed core spreads over a relatively level base. The elevated example tapers into the rising gas, with a perimeter that starts condensing higher. Drier air erodes the edges of the modeled lobes. These shape rules and the choice of source depth are exploratory. The parcel calculation does not resolve turbulent entrainment. The array uses the same launch thermodynamics with its own simpler geometry.
 
-The deep deck example applies 4 km of forced lift plus 3 m/s of vertical motion for 600 s. It illustrates a water cloud at several bars, inspired by [Galileo observations of a Jovian thunderstorm](https://science.nasa.gov/photojournal/water-cloud-thunderstorm-northwest-of-great-red-spot/). The lid is local to the modeled column. The experiment cannot predict whether Jupiter would initiate such a storm. Heavy condensable vapor can stabilize a hydrogen-rich atmosphere, as discussed by [Leconte et al.](https://arxiv.org/abs/1610.05506).
+The Jupiter example applies 24 km of forced lift from an 8 bar launch level. It illustrates a water cloud at several bars, inspired by [Galileo observations of a Jovian thunderstorm](https://science.nasa.gov/photojournal/water-cloud-thunderstorm-northwest-of-great-red-spot/). The lid is local to the modeled column. The experiment cannot predict whether Jupiter would initiate such a storm. Heavy condensable vapor can stabilize a hydrogen-rich atmosphere, as discussed by [Leconte et al.](https://arxiv.org/abs/1610.05506).
+
+## Deep atmospheres
+
+The [layer presets](src/decks.js) define local experiments in a hydrogen and helium carrier. **Vertical window** sets the column height above launch. Depth increases toward higher pressure, so a larger window explores farther *up* from the selected pressure. To start deeper, increase **Launch pressure**. One bar equals 1,000 hPa. When shortening the window, the controls also shorten any lift and inversion height that would lie beyond it. The stable lid initially sits at seven eighths of the selected height.
+
+The pressure windows below are study assumptions. The last two columns show generated results at seed 1729 after 30 minutes in the isolated system with default exchange. The regional solver and the detailed volume integrate at different vertical resolutions, so the reported boundaries can differ slightly.
+
+| Example | Condensate | Launch | Allowed pressure | Cloud base to top above launch | Cloud base to top pressure |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Jupiter](dist/atmos.html#jupiter) | Water | 8 bar | 2–12 bar | 1.5–30.7 km | 7.73–3.62 bar |
+| [Saturn](dist/atmos.html#saturn) | Water | 18 bar | 4–30 bar | 5.3–85.5 km | 17.14–7.27 bar |
+| [Uranus](dist/atmos.html#uranus) | Methane ice | 1.6 bar | 0.35–2.5 bar | 1.5–42.2 km | 1.53–0.35 bar |
+| [Neptune](dist/atmos.html#neptune) | Methane ice | 1.7 bar | 0.12–2.5 bar | 0.7–39.1 km | 1.65–0.25 bar |
+| [Super-Earth](dist/atmos.html#superearth) | Water | 25 bar | 0.5–60 bar | 4.6–44.0 km | 23.40–12.53 bar |
+
+- The [outer planet probes white paper](https://www.lpi.usra.edu/decadal/opag/OutrPlan_Probes_Whiteppr19a.pdf#page=4) discusses composition-dependent Jovian water clouds and the deeper water ice and ammonia solution layers expected on Saturn. Here both use the existing water model with a 235.15 K cutoff. It omits ammonia, water ice formation aloft and ammonia–water solution chemistry.
+- [Ice giant cloud simulations](https://iopscience.iop.org/article/10.3847/PSJ/ad0ed3) motivate a methane ice layer near a bar and possible higher clouds. The study uses a constant sublimation enthalpy of 9.7 kJ/mol and a triple-point anchor near 90.67 K and 11,690 Pa from [NIST methane phase data](https://webbook.nist.gov/cgi/cbook.cgi?ID=C74828&Mask=4). The frost calculation stops at 54 K. The particle density of 492 kg/m³ and spherical extinction are approximations. The legacy liquid methane path still describes Titan. Other ice giant decks such as hydrogen sulfide remain outside this experiment.
+- The super-Earth is a hypothetical high-gravity world with a hydrogen envelope. Work on [water condensation in a temperate sub-Neptune](https://iopscience.iop.org/article/10.3847/2041-8213/ab59dc) motivates testing this combination. The chosen gravity, atmosphere and launch level are illustrative.
+
+Hydrostatic pressure, saturation, the pressure window, available lift, stable lid and phase cutoff jointly constrain the cloud. The section darkens areas outside the pressure range at the cursor. A cloud can occupy a small fraction of the window, or the entire column can remain clear. The regional Gaussian overview can have faint tails beyond a modeled boundary. The grid contains one detailed layer at a time. The textured lower deck only receives shadows.
+
+Retaining the original 24% of condensed mass over many tens of kilometres can make the column optically thick within a single voxel. The new water examples start at 0.3% retained and methane ice at 0.05%. These are adjustable rendering and supply assumptions. They affect extinction, the exchange budget and the input to the precipitation diagnostic. The study does not predict particle residence time. Droplet collection and fallout laws have no calibration for these deep atmospheres.
+
+The vertical settings span 16, 32, 64, 128 and 256 km. The sounding always has 161 levels. The parcel step and voxel spacing increase with the domain to bound runtime. Narrow inversions can be missed. Ideal gas thermodynamics, constant heat capacities, uniform gravity, imposed lapse rates and the fixed species limits restrict the useful range. The model does not follow any world to its interior.
+
+Saved parameters include `deck`, `windowKm` and `retainedPercent`. The ZIP manifest records the condensate and pressure bounds in `layer`. The profile uses SI units and the group sounding uses km and hPa. The existing density and Gaussian formats are unchanged.
 
 ## Geography, pressure and atmospheric layers
 
@@ -92,7 +118,7 @@ The graph conserves the sum of vapor plus liquid and the sum of cp(ΔTlower + Δ
 - **Nitrogen with optional argon and liquid methane.** On [Titan](https://science.nasa.gov/saturn/moons/titan/facts/), water ice plays the role of rock. [Webb observations](https://science.nasa.gov/missions/webb/webbs-titan-forecast-partly-cloudy-with-occasional-methane-showers/) support methane convection. [Titan storm calculations](https://www.nature.com/articles/nature04933) motivate testing humidity aloft. The high-humidity starting point is an experiment. The 90.67 K liquid boundary omits methane ice and mixed methane–ethane–nitrogen phases. Consequently this study misses deep cold cloud tops.
 - **Hydrogen and helium with deep water clouds.** The starting 6 bar, 290 K experiment is a local deck inspired by [Jupiter's layered atmosphere](https://www.nasa.gov/centers-and-facilities/goddard/how-a-nasa-scientist-looks-in-the-depths-of-the-great-red-spot-to-find-water-on-jupiter/). Heavy water vapor in a light carrier changes virtual temperature. The simple parcel model omits composition gradients, ammonia chemistry and mixed-phase inhibition. The pressure layer ignores terrain. The deep layer has no assumed rocky surface.
 
-These three families deliberately bind gas mixtures, condensates, units and valid temperature windows. Additional materials need their own saturation law, latent heat, phase limits, droplet density and optical and microphysical constraints. [Yang, Cowan and Abbot](https://arxiv.org/abs/1307.0515) illustrate why a global model would need feedback between incident radiation, cloud albedo and convection.
+These families bind gas mixtures, condensates, units and valid temperature windows. Additional materials need their own saturation law, latent heat, phase limits, droplet density and optical and microphysical constraints. [Yang, Cowan and Abbot](https://arxiv.org/abs/1307.0515) illustrate why a global model would need feedback between incident radiation, cloud albedo and convection.
 
 ## Exported groups
 

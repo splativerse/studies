@@ -37,8 +37,8 @@ export function proportions(p) {
     shares[gas] = f
     return shares
   }
-  if (p.liquid === 'methane') return { N2: 1 - f, Ar: f }
   if (p.carrier === 'hydrogen') return { H2: 1 - f, He: f }
+  if (p.liquid === 'methane') return { N2: 1 - f, Ar: f }
   const shares = normalize(air)
   for (const k of Object.keys(shares)) shares[k] *= 1 - f
   shares.CO2 += f

@@ -1,3 +1,4 @@
+import { frozen } from './decks.js'
 import { pressureFed } from './source.js'
 import { medium, atmosphere } from './parcel.js'
 const clamp = (x) => Math.max(0, Math.min(1, x))
@@ -180,7 +181,7 @@ export function precipitationPanel(node, v, save) {
     return x
   }
   add('div', 'Precipitation · 15 min source').className = 'cap'
-  const control = add('label', 'Drop diameter ')
+  const control = add('label', frozen(v.params) ? 'Ice particle diameter ' : 'Drop diameter ')
   const diameter = document.createElement('output'),
     input = document.createElement('input')
   Object.assign(input, { type: 'range', min: 0.2, max: 4, step: 0.1, value: 1.5 })

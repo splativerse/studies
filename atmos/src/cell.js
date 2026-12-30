@@ -1,3 +1,4 @@
+import { heightKm } from './decks.js'
 import { planeBackground } from './receiver.js'
 import { feedingRegion } from './foot.js'
 import { outflow, crown } from './anvil.js'
@@ -244,7 +245,7 @@ export function cellMap(scene, view, w, h, section) {
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
         const x = toIndex(view.cx + view.span * ((i + 0.5) / w - 0.5), 0)
-        const y = toIndex(section ? 16 * (1 - (j + 0.5) / h) : view.level, 1)
+        const y = toIndex(section ? heightKm(v.params) * (1 - (j + 0.5) / h) : view.level, 1)
         const z = toIndex(section ? view.z : view.cz + view.span * ((j + 0.5) / h - 0.5), 2)
         if (Math.min(x, y, z) < 0 || Math.max(x, y, z) >= n - 1) continue
         const a = x | 0,

@@ -29,6 +29,11 @@
 <select id="study"></select>
 <label id="typeLabel" class="cap" for="systemType" hidden>Organization</label><select id="systemType" hidden></select>
 <select id="medium" aria-label="Condensate and carrier gas" title="Change fluid and reset its launch conditions"><option value="water">Water · air + CO₂</option><option value="methane">Methane · N₂ + Ar</option><option value="hydrogen">Water · H₂ + He</option><option value="blend" disabled>Custom atmosphere</option></select>
+<div id="deckControls" hidden>
+<label class="cap" for="windowKm">Vertical window</label><select id="windowKm"></select>
+<label class="cap" for="retained">Condensate retained</label><select id="retained"></select>
+<p id="deckInfo" class="subtle"></p>
+</div>
 <button id="makeMix">Edit atmosphere ↗</button>
 <select id="sourceLayer" aria-label="Updraft source" title="Lower boundary of the sounding"><option value="surface">Surface-fed</option><option value="pressure">Pressure layer</option></select>
 <label id="feedLabel" hidden title="Thickness as a percentage of local launch pressure. More gas shares the heat in a thicker layer.">Source thickness <output id="feedOut"></output><input type="range" min="1" max="10" step="0.5" value="2" id="feedPercent"></label>
@@ -87,6 +92,7 @@
 </div>
 <div id="probe"><div class="cap">Vertical section · west to east</div>
 <canvas id="section" aria-label="Vertical section through the cursor with pressure and terrain"></canvas>
+<div class="subtle" id="deckSummary" hidden></div>
 <label>Altitude above datum <output id="altText"></output><input id="alt" type="range" min="0" max="16" step=".1" value="2"></label>
 <div class="precip" id="cellRain" hidden></div><div id="weather"></div>
 <div class="cap">Nearest site · heat exchange</div>
@@ -149,7 +155,7 @@
 <div class="cap">Planet &amp; radiation</div>
 <div id="radiation" class="gasInputs"></div>
 <div id="gasReadout"></div>
-<p class="subtle">The mass-weighted mean covers the first 16 km above the launch level. Equilibrium temperature assumes uniform planetary redistribution. Bond albedo sets global absorption. Local reflectance affects launch heating.</p>
+<p class="subtle">The mass-weighted mean covers the selected column above launch. Equilibrium temperature assumes uniform planetary redistribution. Bond albedo sets global absorption. Local reflectance affects launch heating.</p>
 </div></div>
 <div class="line gasFoot"><span id="gasError" role="alert"></span><button id="applyMix" class="primary">Apply atmosphere</button></div>
 </dialog>
@@ -163,6 +169,7 @@
 <p>Systems starts with a convective complex. Switch organization to compare a single tower, cluster, squall line, complex and two rotating layouts. Each has a prescribed pattern of potential cells. The parcel solver determines which ones activate. The geometry represents idealized groups on a flat local plane.</p>
 <p>The gold crosshair sets the vertical section. Altitude sets the turquoise isobars and horizontal slice. Brighter cyan to yellow in the cuts indicates greater extinction. The nearest site's readouts follow the cursor. Cell sites marks active locations in orange and inactive ones in blue. Pressure is a background sounding with a prescribed central low and horizontal gradient. Terrain below the chosen level can hide part of a section.</p>
 <p>Choose <b>Surface-fed</b> for a 250 m source over land or liquid. Choose <b>Pressure layer</b> for elevated convection or a deep atmosphere. Zero kilometres then marks the launch pressure. Source thickness sets the mass that shares the heat. Pressure falls with height, while buoyancy and forced lift govern ascent. In the deep deck example, falling particles may pass through the launch level and continue below the model.</p>
+<p>Choose a deep atmosphere from the gas menu in either view. Explore a column up to 256 km high above a chosen launch pressure. Water or methane ice needs saturation inside its modeled pressure range. Dark bands in the section fall outside that range. Presets describe one candidate layer at a time and use ideal gases. The super-Earth is hypothetical.</p>
 <p>Try <b>Cold front</b> and press Play or move Evolution from 0 to 60 minutes. Blue triangles point into the warm air. Compare with zero contrast. The model adds lift near a moving density current and checks saturation at each site. Growth limits the distance parcels can rise in each step. Existing clouds can shrink as the lift moves away.</p>
 <p>Set separate shape and size seeds to change cloud outlines and widths while keeping the same weather. Shadows fall on flat ground or a lower cloud deck for pressure-fed sources. These are preview layers. Sections, extinction grids and exported Gaussian fits contain only the modeled cloud.</p>
 <p>Try a ridge with wind toward 0° (east), then 180° (west). Local terrain rise over ten minutes adds lift. Positive vertical wind adds ascent. A negative value opposes it. Use the time slider to let moisture and heat move among neighboring cells. Switch exchange off to isolate the effect of neighbors. Each snapshot starts from the seed.</p>

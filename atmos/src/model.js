@@ -1,3 +1,4 @@
+import { decks, windows, retentions, frozen, heightKm } from './decks.js'
 import { pressureFed } from './source.js'
 import { proportions, gases, validatePlanet } from './gases.js'
 const field = (label, unit, min, max, step, hint) => ({ label, unit, min, max, step, hint })
@@ -71,6 +72,37 @@ const giantFields = {
 }
 export function controlsFor(p) {
   let base = p.carrier === 'hydrogen' ? giantFields : p.liquid === 'methane' ? methaneFields : fields
+  if (p.deck) {
+    const ice = frozen(p)
+    const max = decks[p.deck].band[1] * 1000
+    const km = heightKm(p)
+    base = {
+      ...giantFields,
+      pressure: field(
+        'Launch pressure',
+        ' hPa',
+        ice ? 500 : Math.max(1000, decks[p.deck].band[0] * 1000 + 100),
+        max,
+        ice ? 10 : 100,
+        'Pressure at the bottom of the column',
+      ),
+      gravity: field('Gravity', ' m/s²', 5, 35, 0.1, 'Local gravitational acceleration'),
+      ...(ice
+        ? {
+            radius: field('Ice radius', ' µm', 5, 25, 1, 'Effective radius of methane ice particles'),
+            rh: field('Humidity', '%', 35, 100, 1, 'Relative humidity over solid methane'),
+          }
+        : {}),
+      temp: ice ? field('Temperature', ' K', 70, 89, 0.1, 'Methane frost source') : giantFields.temp,
+      lapse: field('Lapse rate', ' K/km', 0.1, 3, 0.05, 'Cooling per kilometre'),
+      cap: field('Inversion base', ' km', 1, km, 0.5, 'Height of the thermal inversion'),
+      lift: field('Forced lift', ' km', 0, Math.min(km, 120), 0.25, 'Imposed displacement within this layer'),
+      width: field('Lift width', ' km', 1, 120, 0.5, 'Horizontal diameter of the source region'),
+      heat: field('Heat from below', ' W/m²', 0, 50, 0.5, 'Heat entering the lower boundary'),
+      flux: field('Stellar flux', ' W/m²', 0, 2400, 0.1, 'Local incident radiation'),
+      exposure: field('Camera exposure', ' EV', -3, 12, 0.25, 'Preview exposure in stops'),
+    }
+  }
   if (pressureFed(p))
     base = {
       ...base,
@@ -192,7 +224,20 @@ export function check(seed, p) {
     (!Number.isFinite(p.feedPercent) || p.feedPercent < 1 || p.feedPercent > 10)
   )
     throw Error('Invalid source pressure thickness')
-  if (p?.carrier !== undefined && (p.carrier !== 'hydrogen' || p.liquid !== 'water'))
+  if (p?.deck !== undefined) {
+    if (
+      !Object.hasOwn(decks, p.deck) ||
+      p.carrier !== 'hydrogen' ||
+      p.source !== 'pressure' ||
+      p.liquid !== (decks[p.deck].params.liquid ?? 'water')
+    )
+      throw Error('Invalid cloud deck')
+  }
+  if (p?.retainedPercent !== undefined && (!p.deck || !retentions.includes(p.retainedPercent)))
+    throw Error('Invalid retained condensate')
+  if (p?.windowKm !== undefined && (!p.deck || !windows.includes(p.windowKm)))
+    throw Error('Invalid vertical window')
+  if (p?.carrier !== undefined && (p.carrier !== 'hydrogen' || (p.liquid !== 'water' && !p.deck)))
     throw Error('Invalid carrier')
   if (!['water', 'methane'].includes(p?.liquid)) throw Error('Invalid liquid')
   if (p.blend !== undefined) {
@@ -209,7 +254,7 @@ export function check(seed, p) {
 }
 export function sample(k, t, p = defaults) {
   if (k === 'bearing') return Math.round(54 * t) * 5
-  if (k === 'lift') return +(0.75 + Math.round(65 * t) * 0.05).toFixed(2)
+  if (k === 'lift' && !p.deck) return +(0.75 + Math.round(65 * t) * 0.05).toFixed(2)
   const { min, max, step } = controlsFor(p)[k]
   return +(min + Math.round(((max - min) * t) / step) * step).toFixed(2)
 }

@@ -1,3 +1,4 @@
+import { decks, frozen, heightKm, retained } from './decks.js'
 import { launchLayer } from './source.js'
 import { carrier } from './gases.js'
 // SI internally. Constant heat capacities and ideal mixtures. Saturation
@@ -11,6 +12,17 @@ export const saturation = (T) => 611.2 * Math.exp((17.67 * (T - K)) / (T - 29.65
 const earth = { Rd, cp, Lv, epsilon, saturation, min: 235.15, rho: 1000 }
 export function medium(p) {
   const methane = p.liquid === 'methane'
+  if (frozen(p)) {
+    // Representative sublimation enthalpy at 72 K. Keep Titan's liquid
+    // curve separate from deposition in a cold H2/He atmosphere.
+    return {
+      ...carrier(p),
+      Lv: 9700 / 0.0160425,
+      min: 54,
+      rho: 492,
+      saturation: (T) => 11690 * Math.exp((9700 / 8.31446) * (1 / 90.67 - 1 / T)),
+    }
+  }
   if (p.blend) {
     const gas = carrier(p)
     return methane ? { ...medium({ ...p, blend: undefined, mix: 0 }), ...gas } : { ...earth, ...gas }
@@ -83,7 +95,7 @@ export function atmosphere(s, layers) {
   const gas = medium(s),
     methane = s.liquid === 'methane'
   const ground = methane ? s.temp : K + s.temp
-  const min = methane ? 75 : 193
+  const min = frozen(s) ? 49 : methane ? 75 : 193
   function temp(z) {
     const h = z / 1000,
       t = layers ? Math.min(h, layers.trop) : h
@@ -117,8 +129,21 @@ export function atmosphere(s, layers) {
   return { temp, humidity, density, next }
 }
 
+export function pressureAt(profile, dz, z) {
+  if (profile.length === 1) return profile[0].p
+  const q = Math.min(profile.length - 1, Math.max(0, z / dz))
+  const j = Math.min(profile.length - 2, Math.floor(q))
+  return profile[j].p * (profile[j + 1].p / profile[j].p) ** (q - j)
+}
+
 export function column(s, dz = 25, layers = null) {
   if (!Number.isFinite(dz) || dz < 1 || dz > 100) throw Error('Invalid integration step')
+  const domain = s.deck ? heightKm(s) * 1000 : 14000
+  // Bound integration work on very tall columns. The fine and regional
+  // solvers retain their original vertical sample counts.
+  if (s.deck) dz *= heightKm(s) / 16
+  const band = decks[s.deck]?.band
+  const kept = retained(s) / 100
   const gas = medium(s)
   const { Rd, cp, saturation } = gas
   const methane = s.liquid === 'methane'
@@ -135,7 +160,7 @@ export function column(s, dz = 25, layers = null) {
   const energy = (power.total * 900) / source.massKgM2
   const T0 = ground + energy / cp
   const dew = methane
-    ? 1 / (1 / 90.67 - (8.31446 / 8519) * Math.log(e / 11690))
+    ? 1 / (1 / 90.67 - (8.31446 / (frozen(s) ? 9700 : 8519)) * Math.log(e / 11690))
     : (243.5 * Math.log(e / 611.2)) / (17.67 - Math.log(e / 611.2))
   const baseP = lcl(T0, p0, e / saturation(T0), gas),
     baseT = dry(T0, baseP, p0, gas)
@@ -148,7 +173,7 @@ export function column(s, dz = 25, layers = null) {
     top = null,
     stop = 'Domain limit',
     work = 0
-  for (let z = 0; z <= 14000; z += dz) {
+  for (let z = 0; z <= domain; z += dz) {
     if (z) {
       const old = p
       p = airProfile.next(p, z - dz / 2, dz)
@@ -171,7 +196,7 @@ export function column(s, dz = 25, layers = null) {
       if (T <= gas.min) {
         const last = profile.at(-1)
         top = last ? z - (dz * (gas.min - T)) / (last.T - T) : 0
-        stop = 'Liquid model limit'
+        stop = frozen(s) ? 'Methane frost limit' : 'Liquid model limit'
         if (base !== null && base > top) base = null
       } else if (z >= forced && buoyancy <= 1e-7) {
         const last = profile.at(-1)
@@ -185,17 +210,36 @@ export function column(s, dz = 25, layers = null) {
       top = layers.trop * 1000
       stop = 'Tropopause'
     }
+    if (band && p <= band[0] * 1e5) {
+      const last = profile.at(-1)
+      const edge = last ? z - dz + (dz * Math.log((band[0] * 1e5) / last.p)) / Math.log(p / last.p) : 0
+      if (top === null || edge < top) {
+        top = edge
+        stop = 'Deck pressure limit'
+      }
+    }
     if (z && (top === null || z <= top)) work += Math.max(0, buoyancy) * dz
     // Diagnostic proxy only. Pseudoadiabatic ascent removes condensate.
-    const water = ((Math.max(0, r0 - vapor) * (p - saturation(T))) / (Rd * T)) * 0.24
+    const water = ((Math.max(0, r0 - vapor) * (p - saturation(T))) / (Rd * T)) * kept
     profile.push({ z, p, T, ambient, buoyancy, vapor, water })
-    if (T <= gas.min || (top !== null && base !== null && z >= Math.max(top, base) + 500)) break
+    if (
+      (band && p <= band[0] * 1e5) ||
+      T <= gas.min ||
+      (top !== null && base !== null && z >= Math.max(top, base) + 500)
+    )
+      break
   }
   top ??= profile.at(-1).z
   if (layers && top > layers.trop * 1000) {
     top = layers.trop * 1000
     stop = 'Tropopause'
   }
+  if (band && base !== null && baseP > band[1] * 1e5) {
+    // A local pressure anomaly can put launch just below the layer.
+    const i = profile.findIndex((row) => row.p <= band[1] * 1e5)
+    base = i < 0 ? null : profile[i].z
+  }
+  if (band && base !== null && base >= top) base = null
   const depth = base === null ? 0 : Math.max(0, top - base)
   let path = 0
   if (depth > 0)
@@ -208,6 +252,7 @@ export function column(s, dz = 25, layers = null) {
       const f = (0.5 * (lo + hi) - a.z) / dz
       path += (hi - lo) * (a.water + f * (b.water - a.water))
     }
+  const topP = pressureAt(profile, dz, top)
   const tau = (3 * path) / (2 * gas.rho * s.radius * 1e-6)
   const free = depth ? Math.max(0, top - Math.max(base, forced)) / depth : 0
   const kind = !depth
@@ -223,9 +268,10 @@ export function column(s, dz = 25, layers = null) {
     profile,
     dew,
     base,
-    baseP,
+    baseP: band && base !== null ? Math.min(baseP, band[1] * 1e5) : baseP,
     baseT,
     top,
+    topP,
     depth,
     work,
     path,
@@ -241,5 +287,6 @@ export function column(s, dz = 25, layers = null) {
     energy,
     deltaT: energy / cp,
     liquidDensity: gas.rho,
+    retainedPercent: retained(s),
   }
 }

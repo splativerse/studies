@@ -1,3 +1,4 @@
+import { heightKm, lidMax, soundingStep } from './decks.js'
 import { pressureFed } from './source.js'
 import { evolve } from './exchange.js'
 import { atmosphere } from './parcel.js'
@@ -16,6 +17,9 @@ export const systems = [
   ['Frontal cyclone', 3200, 2950, 27],
   ['Cold front', 108, 360, 0],
 ]
+export function spanKm(type, p) {
+  return type === 0 && p.deck ? Math.max(24, heightKm(p), 3 * p.width) : systems[type][1]
+}
 export const controls = {
   mixed: ['Mixed layer', 'km', 0.25, 3, 0.25],
   trop: ['Tropopause', 'km', 5, 14, 0.5],
@@ -42,7 +46,12 @@ export function validate(r) {
   )
     throw Error('Invalid time or interaction setting')
   for (const [k, [, , lo, hi]] of Object.entries(controls))
-    if (!Number.isFinite(r.layers[k]) || r.layers[k] < lo || r.layers[k] > hi) throw Error('Invalid ' + k)
+    if (
+      !Number.isFinite(r.layers[k]) ||
+      r.layers[k] < lo ||
+      r.layers[k] > (k === 'trop' ? lidMax(r.params) : hi)
+    )
+      throw Error('Invalid ' + k)
 }
 export function surface(r, x, z) {
   const span = systems[r.type][1],
@@ -81,13 +90,14 @@ export function terrain(r, x, z) {
 export function sounding(r, x, z) {
   const env = atmosphere(r.params, r.layers)
   const rows = []
+  const dz = soundingStep(r.params) * 1000
   let p = surface(r, x, z) * 100
   for (let i = 0; i <= 160; i++) {
-    const h = i * 100
-    if (i) p = env.next(p, h - 50, 100)
+    const h = i * dz
+    if (i) p = env.next(p, h - dz / 2, dz)
     const rho = env.density(p, h)
     rows.push({
-      km: i / 10,
+      km: h / 1000,
       hPa: p / 100,
       kelvin: env.temp(h),
       humidity: env.humidity(h),
@@ -199,7 +209,8 @@ function positions(type, rand) {
 export function generate(r) {
   validate(r)
   const { seed, type, layers, params: p } = r
-  const [name, span] = systems[type]
+  const [name] = systems[type]
+  const span = spanKm(type, p)
   const rand = stream(seed),
     points = positions(type, rand),
     cells = [],

@@ -49,7 +49,7 @@ export function mixer(get, apply) {
       : Object.fromEntries(Object.entries(proportions(p)).map(([k, x]) => [k, +(100 * x).toPrecision(12)]))
     const keys = Object.keys(gases).filter((k) => allowed(p.liquid, k))
     $('variable').replaceChildren(...keys.map((k) => new Option(gases[k][0], k)))
-    $('variable').value = gas ?? p.blend?.gas ?? (p.liquid === 'methane' ? 'Ar' : p.carrier ? 'He' : 'CO2')
+    $('variable').value = gas ?? p.blend?.gas ?? (p.carrier ? 'He' : p.liquid === 'methane' ? 'Ar' : 'CO2')
     $('ingredients').replaceChildren()
     inputs = {}
     for (const k of keys) {
@@ -134,7 +134,10 @@ export function mixer(get, apply) {
         ['Global shell estimate', b.airMass.toExponential(3) + ' kg'],
         ['Inferred planet mass', b.planetMass.toExponential(3) + ' kg'],
         ['Column heat capacity', (b.heatCapacity / 1e6).toFixed(2) + ' MJ/(m² K)'],
-        ['Mean T · ' + (100 * b.sampleFraction).toFixed(1) + '% of mass', b.meanT.toFixed(2) + ' K'],
+        [
+          'Mean T · ' + b.windowKm + ' km · ' + (100 * b.sampleFraction).toFixed(1) + '% of mass',
+          b.meanT.toFixed(2) + ' K',
+        ],
         ['Absorbed global flux', b.absorbed.toFixed(2) + ' W/m²'],
         ['Equilibrium temperature', b.equilibrium.toFixed(2) + ' K'],
         ['Launch warming · 15 min', b.launchHeating.toFixed(4) + ' K'],

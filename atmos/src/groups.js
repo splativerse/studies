@@ -1,10 +1,11 @@
+import { layerInfo, heightKm, lidMax, soundingStep, pressureText, species, decks } from './decks.js'
 import { coldFront, front, growthMinutes } from './front.js'
 import { pressureFed } from './source.js'
 import { precipitationPanel, fallout } from './fallout.js'
 import { reference, fieldFor } from './cell.js'
 import { bulk } from './bulk.js'
 import { zipSync } from 'three/addons/libs/fflate.module.js'
-import { systems, layers, controls, validate, generate, sounding, terrain } from './system.js'
+import { systems, spanKm, layers, controls, validate, generate, sounding, terrain } from './system.js'
 import { paintMap } from './maps.js'
 import { clamp } from './volume.js'
 import { heating } from './parcel.js'
@@ -59,6 +60,8 @@ export function groupZip(scene, view) {
         split: split(r.seed),
         atmosphere: bulk(r.params, r.layers),
         spanKm: scene.span,
+        verticalKm: heightKm(r.params),
+        layer: layerInfo(r.params),
         view,
         count: parts.length,
         format:
@@ -104,6 +107,7 @@ export function groups(get, save, redraw, prepareFront) {
     floor: true,
     contours: true,
   }
+  let columnParams = {}
   let timer
   function stop() {
     clearTimeout(timer)
@@ -155,7 +159,8 @@ export function groups(get, save, redraw, prepareFront) {
       title.textContent = heading
       group.append(title)
       for (const k of fieldList) {
-        const [name, unit, min, max, step] = controls[k]
+        const [name, unit, min, limit, step] = controls[k]
+        const max = k === 'trop' ? lidMax(columnParams) : limit
         const label = document.createElement('label'),
           output = document.createElement('output'),
           input = document.createElement('input')
@@ -180,7 +185,7 @@ export function groups(get, save, redraw, prepareFront) {
     $('subdivision').hidden = true
     $('quality').hidden = true
     $('hardLabel').hidden = true
-    Object.assign(v, { x: 0, z: 0, cx: 0, cz: 0, span: systems[type][1] })
+    Object.assign(v, { x: 0, z: 0, cx: 0, cz: 0, span: spanKm(type, columnParams) })
   }
   systems.forEach(([name, km], i) => $('systemType').add(new Option(name + ' · ' + km + ' km', i)))
   $('systemType').onchange = (e) => {
@@ -317,7 +322,7 @@ export function groups(get, save, redraw, prepareFront) {
   $('section').onclick = (e) => {
     const b = $('section').getBoundingClientRect()
     v.x = v.cx + v.span * ((e.clientX - b.left) / b.width - 0.5)
-    $('alt').value = 16 * (1 - (e.clientY - b.top) / b.height)
+    $('alt').value = heightKm(scene.recipe.params) * (1 - (e.clientY - b.top) / b.height)
     $('alt').oninput()
   }
   $('exportSystem').onclick = () => save('atmos-group-' + scene.recipe.seed + '.zip', groupZip(scene, v))
@@ -354,10 +359,10 @@ export function groups(get, save, redraw, prepareFront) {
       $('fitSystem').textContent = v.site != null && type !== 0 ? 'Full system' : 'Fit system'
       if (v.site != null) {
         const volume = reference(scene, v.site)
-        if (type === 0 && v.span === systems[0][1]) {
+        if (type === 0 && v.span === scene.span) {
           v.cx = v.cz = 0
         }
-        if (type === 0 && volume.anvil && v.span === systems[0][1]) {
+        if (type === 0 && volume.anvil && v.span === scene.span) {
           const [ux, uz] = volume.heading
           const shift = volume.anvil.direction * volume.anvil.length * 0.00025
           v.cx = (volume.origin[0] + volume.extent[0] / 2) / 1000 + ux * shift
@@ -369,7 +374,10 @@ export function groups(get, save, redraw, prepareFront) {
           displayed === volume ? '160³ reference' : displayed.fitted.length + ' weighted bodies'
         if (volume.foot)
           $('fitNote').textContent +=
-            ' · Base ' + num(volume.foot.baseM / 1000, 2) + ' km · ' + num(volume.foot.baseHpa, 0) + ' hPa'
+            ' · Base ' +
+            num(volume.foot.baseM / 1000, 2) +
+            ' km · ' +
+            (r.params.deck ? pressureText(volume.foot.baseHpa) : num(volume.foot.baseHpa, 0) + ' hPa')
         if (volume.anvil)
           $('fitNote').textContent +=
             ' · Anvil ' +
@@ -380,7 +388,7 @@ export function groups(get, save, redraw, prepareFront) {
               : '')
       }
       const site = scene.evolution.sites[index]
-      const h = Math.round(v.level * 10)
+      const h = Math.round(v.level / soundingStep(r.params))
       const probe = (x, z) => sounding(r, x, z)[h]
       const a = probe(v.x, v.z),
         dx = probe(v.x + 0.5, v.z).hPa - probe(v.x - 0.5, v.z).hPa,
@@ -399,8 +407,30 @@ export function groups(get, save, redraw, prepareFront) {
             ' overview splats'
       for (const id of ['previous', 'next', 'zoomCell']) $(id).disabled = !scene.cells.length
       const below = v.level < ground.ground
+      const range =
+        r.params.deck && site.depth
+          ? pressureText(site.baseHpa) + ' → ' + pressureText(site.cloudTopHpa)
+          : 'Clear'
+      $('deckSummary').hidden = !r.params.deck
+      if (r.params.deck)
+        $('deckSummary').textContent = site.depth
+          ? 'Nearest cloud · ' + num(site.base, 1) + '–' + num(site.cloudTop, 1) + ' km · ' + range
+          : 'Nearest site · Clear'
       show('weather', [
-        ['Pressure at cursor', below ? 'Below ground' : num(a.hPa) + ' hPa'],
+        [
+          'Pressure at cursor',
+          below ? 'Below ground' : r.params.deck ? pressureText(a.hPa) : num(a.hPa) + ' hPa',
+        ],
+        ...(r.params.deck
+          ? [
+              [
+                'Pressure window',
+                a.hPa >= decks[r.params.deck].band[0] * 1000 && a.hPa <= decks[r.params.deck].band[1] * 1000
+                  ? 'Inside'
+                  : 'Outside',
+              ],
+            ]
+          : []),
         ['Vertical gradient', below ? '—' : num(a.vertical, 2) + ' hPa/km'],
         ['Horizontal gradient', below ? '—' : num(Math.hypot(dx, dz) * 100, 2) + ' hPa/100 km'],
         ['Air temperature · density', below ? '—' : num(a.kelvin) + ' K · ' + num(a.rho, 2) + ' kg/m³'],
@@ -439,6 +469,12 @@ export function groups(get, save, redraw, prepareFront) {
           'Cloud base → top',
           site.depth ? num(site.ground + site.base) + ' → ' + num(site.cloudTop) + ' km' : 'Clear',
         ],
+        ...(r.params.deck
+          ? [
+              ['Cloud pressure', range],
+              ['Ascent limit', site.stop],
+            ]
+          : []),
         ['Upper warming', num(site.upper, 3) + ' K'],
         ['Lower cooling', num(-site.lower, 3) + ' K'],
         [
@@ -454,7 +490,7 @@ export function groups(get, save, redraw, prepareFront) {
         (type === coldFront
           ? 'Contrast drives the eastward front. Lift acts on the warm air. '
           : 'Prescribed layout · ') +
-        (r.params.liquid === 'methane' ? 'liquid methane' : 'liquid water') +
+        species(r.params) +
         ' only. Background pressure uses hydrostatic balance. Cuts show extinction on a vertically exaggerated section.'
       paintMap($('plan'), scene, v)
       paintMap($('section'), scene, v, true)
@@ -464,6 +500,20 @@ export function groups(get, save, redraw, prepareFront) {
   return {
     stop,
     render() {
+      const p = get().base
+      const change = p.deck !== columnParams.deck || heightKm(p) !== heightKm(columnParams)
+      if (change) {
+        settings.trop = p.deck ? 0.875 * heightKm(p) : layers.trop
+        columnParams = { ...p }
+        init()
+        fit()
+      }
+      columnParams = { ...p }
+      $('alt').max = heightKm(p)
+      $('alt').step = soundingStep(p)
+      if (change) v.level = p.deck ? heightKm(p) / 4 : 2
+      $('alt').value = v.level
+      v.level = +$('alt').value
       const step = $('growth').checked ? growthMinutes : 10
       $('minutes').step = step
       $('minutes').value = Math.round(+$('minutes').value / step) * step
@@ -474,7 +524,10 @@ export function groups(get, save, redraw, prepareFront) {
       $('layer-relief').hidden = detached
       $('systemFields').querySelector('summary').textContent = detached ? 'Wind' : 'Wind & terrain'
       $('layer-trop').firstChild.textContent = detached ? 'Stable lid' : 'Tropopause'
+      const full = v.span === scene?.span
       scene = generate(r)
+      $('systemType').options[0].textContent = systems[0][0] + ' · ' + spanKm(0, p) + ' km'
+      if (type === 0 && (full || v.span > scene.span || change)) v.span = scene.span
       const growing = scene.evolution.sites.filter((a) => a.stage === 'Growing').length
       $('stages').textContent =
         scene.cells.length + ' cloudy' + (r.growth ? ' · ' + growing + ' growing' : '')
@@ -484,6 +537,7 @@ export function groups(get, save, redraw, prepareFront) {
     restore(r) {
       validate(r)
       type = r.type
+      columnParams = { ...r.params }
       settings = { ...r.layers }
       $('minutes').step = r.growth ? growthMinutes : 10
       $('minutes').value = r.minutes

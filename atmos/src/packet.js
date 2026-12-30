@@ -1,3 +1,4 @@
+import { layerInfo } from './decks.js'
 import { fallout } from './fallout.js'
 import { bulk } from './bulk.js'
 import { zipSync, zlibSync } from 'three/addons/libs/fflate.module.js'
@@ -55,6 +56,7 @@ export function layout(v, f) {
     ...sampleRecipe(v, f),
     split: split(v.seed),
     form: v.form,
+    layer: layerInfo(v.params),
     grid: { origin: v.origin, step: v.step, extent: v.extent },
     space:
       'Right-handed, Y up, metres. Minimum corner origin. Voxel centers offset by half a step. X fastest, then Y, Z.',
@@ -70,7 +72,8 @@ export function layout(v, f) {
 export async function packet(v, f, progress = () => {}, size = 256) {
   const { profile, ...diagnostics } = v.state
   const csv = [
-    'z_m,p_Pa,parcel_K,ambient_K,buoyancy_m_s2,vapor_kg_kg,proxy_water_kg_m3',
+    'z_m,p_Pa,parcel_K,ambient_K,buoyancy_m_s2,vapor_kg_kg,' +
+      (v.params.deck ? 'proxy_condensate_kg_m3' : 'proxy_water_kg_m3'),
     ...profile.map((a) => [a.z, a.p, a.T, a.ambient, a.buoyancy, a.vapor, a.water].join(',')),
   ]
   const files = {

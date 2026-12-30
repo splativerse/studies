@@ -1,5 +1,5 @@
 import { coldFront, growthMinutes, frontLift, growColumn } from './front.js'
-import { column, medium, ratio, K } from './parcel.js'
+import { pressureAt, column, medium, ratio, K } from './parcel.js'
 import { clamp, stream } from './volume.js'
 
 // Each site represents two equal dry-air masses. Ratios are kg per kg
@@ -116,6 +116,12 @@ export function evolve(r, points) {
       if (!r.growth) a.depth = s.depth / 1000
       a.baseHpa = a.depth ? s.baseP / 100 : null
       a.top = (a.ascentM ?? s.top) / 1000
+      if (p.deck) {
+        a.stop = s.stop
+        a.cloudTopHpa = a.depth
+          ? pressureAt(s.profile, s.dz, s.base + a.depth * 1000 * (0.65 + 0.35 * a.strength)) / 100
+          : null
+      }
       a.work = s.work
       a.tau = s.tau * fraction ** 2
       a.free = s.free

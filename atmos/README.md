@@ -2,6 +2,14 @@
 
 An independent, offline cloud study for procedural worlds. Open [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) directly in a browser. The page includes the renderer and generator, with no server, model weights, texture assets or GPU requirements.
 
+## Deep atmospheres
+
+Explore [Jupiter](https://splativerse.github.io/studies/atmos/dist/atmos.html#jupiter), [Saturn](https://splativerse.github.io/studies/atmos/dist/atmos.html#saturn), [Uranus](https://splativerse.github.io/studies/atmos/dist/atmos.html#uranus), [Neptune](https://splativerse.github.io/studies/atmos/dist/atmos.html#neptune) or a [hypothetical super-Earth](https://splativerse.github.io/studies/atmos/dist/atmos.html#superearth). Choose a preset from the gas menu in either view. **Vertical window** covers 16 to 256 km above the launch pressure. Compare the shaded pressure boundaries with the actual cloud in the vertical section.
+
+Each experiment follows one condensate layer. **Condensate retained** controls the fraction of diagnosed condensate that remains in the cloud. [Model limits, pressure ranges and sources](SYSTEMS.md#deep-atmospheres)
+
+## Cloud variation and growth
+
 [Play a cold front](https://splativerse.github.io/studies/atmos/dist/atmos.html#coldfront). Move **Evolution** to zero and press **Play**. Watch the band form, then try **Cold air contrast** at 0 K. Click a site to compare its lift, growth stage and time of first cloud. **Limit growth by ascent time** also works in the other systems.
 
 In the [Cloud atlas](dist/atmos.html), click **Shuffle tiles** for a new main seed and one reproducible seed per sample. Toggle **Vary by tile** to switch between independent and shared seeds with the same main seed. Hover to see a tile’s seed or select the tile to inspect and export it.
@@ -45,7 +53,7 @@ Open [Systems](https://splativerse.github.io/studies/atmos/dist/atmos.html#syste
 4. Try **Surface convection** with forced lift set to zero. Step through the heat sweep and watch the warmest parcels rise. In **Methane over Titan**, the fluid, units, dry carrier, pressure, gravity and default exposure change together. Both cold studies are exploratory.
 5. Choose 2, 3, 6 or 8 axes. X and Y vary within a panel. Subsequent pairs advance across and down groups of panels. Cubes use one panel per Z. Each axis replaces the corresponding base value. Wind direction sweeps from east (0°) clockwise through north (270°), avoiding duplicate orientations. Forced lift sweeps from 0.75 to 4 km and can be set to zero on the base. By default the same integer seed drives every cell for controlled comparisons.
 
-New browser studies assign 30% of absorbed direct light to sensible heating, except the deep hydrogen and cold front examples. The original example recipes and CLI baselines keep solar heating off to reproduce the first study. The atlas uses lower resolution previews. The inspector regenerates the selected case at 96³ and uses a common camera for both fields. True scale in the array sets a common camera distance, centered on each sample. **Save array** writes the two-dimensional parameter array and sweep description. **Save JSON** in the inspector saves a single recipe. **Open** accepts either JSON format. The recipe controls shape, light and Gaussian fitting method. It omits temporary orbit, zoom and divider settings.
+New browser studies assign 30% of absorbed direct light to sensible heating, except the deep atmosphere and cold front examples. The original example recipes and CLI baselines keep solar heating off to reproduce the first study. The atlas uses lower resolution previews. The inspector regenerates the selected case at 96³ and uses a common camera for both fields. True scale in the array sets a common camera distance, centered on each sample. **Save array** writes the two-dimensional parameter array and sweep description. **Save JSON** in the inspector saves a single recipe. **Open** accepts either JSON format. The recipe controls shape, light and Gaussian fitting method. It omits temporary orbit, zoom and divider settings.
 
 ## Research outputs
 

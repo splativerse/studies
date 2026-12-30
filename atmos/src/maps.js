@@ -1,3 +1,4 @@
+import { heightKm, pressureText, soundingStep, decks } from './decks.js'
 import { planeBackground } from './receiver.js'
 import { front, coldFront } from './front.js'
 import { pressureFed } from './source.js'
@@ -14,7 +15,7 @@ export function raster(scene, view, w, h, section = false) {
   const tau = new Float32Array(w * h),
     height = new Float32Array(w * h)
   const sx = w / span,
-    sy = section ? h / 16 : h / span
+    sy = section ? h / heightKm(scene.recipe.params) : h / span
   const { params: p } = scene.recipe
   const tilt = section || plane ? 0 : ((view.tilt || 0) * Math.PI) / 180
   const cosine = Math.cos(tilt),
@@ -113,10 +114,11 @@ export function paintMap(canvas, scene, v, section = false) {
   const { pixels } = raster(scene, v, w, h, section)
   ctx.putImageData(new ImageData(pixels, w, h), 0, 0)
   const r = scene.recipe
+  const ceiling = heightKm(r.params)
   const u = w * (0.5 + (v.x - v.cx) / v.span)
   const angled = v.tilt && !v.plane
   const y = section
-    ? h * (1 - v.level / 16)
+    ? h * (1 - v.level / ceiling)
     : h * (0.5 + ((v.z - v.cz) / v.span) * (angled ? Math.cos((v.tilt * Math.PI) / 180) : 1))
   function line(x1, y1, x2, y2, color = '#ffffff88', dashed = true) {
     ctx.setLineDash(dashed ? [6, 6] : [])
@@ -137,22 +139,34 @@ export function paintMap(canvas, scene, v, section = false) {
   if (section) {
     ctx.beginPath()
     ctx.moveTo(0, h)
-    for (let i = 0; i < w; i++) ctx.lineTo(i, h * (1 - elevation(r, v.cx + (i / w - 0.5) * v.span, v.z) / 16))
+    for (let i = 0; i < w; i++)
+      ctx.lineTo(i, h * (1 - elevation(r, v.cx + (i / w - 0.5) * v.span, v.z) / ceiling))
     ctx.lineTo(w, h)
     ctx.fillStyle = '#558679'
     ctx.fill()
     const rows = sounding(r, v.x, v.z)
+    if (r.params.deck) {
+      const [low, high] = decks[r.params.deck].band
+      ctx.fillStyle = '#081324a8'
+      for (const row of rows)
+        if (row.hPa < low * 1000 || row.hPa > high * 1000)
+          ctx.fillRect(0, h * (1 - row.km / ceiling), w, h / 160 + 0.5)
+    }
     for (const [km, name] of [
       [r.layers.trop, pressureFed(r.params) ? 'Stable lid' : 'Tropopause'],
       [r.params.cap, 'Inversion'],
       [r.layers.mixed, 'Mixed layer'],
     ]) {
-      const j = h * (1 - km / 16)
+      const j = h * (1 - km / ceiling)
       line(0, j, w, j, '#8fc4e593')
-      label(name + ' ' + km + ' km', 10, j - 4, '#bfe2f8')
+      label(name + ' ' + km + ' km', 10, Math.max(20, j - 4), '#bfe2f8')
     }
-    for (const km of [0, 4, 8, 12, 16])
-      label(rows[km * 10].hPa.toFixed(0) + ' hPa', 608, Math.min(h - 6, Math.max(20, h * (1 - km / 16) + 5)))
+    for (let i = 0; i <= 160; i += 40)
+      label(
+        r.params.deck ? pressureText(rows[i].hPa) : rows[i].hPa.toFixed(0) + ' hPa',
+        592,
+        Math.min(h - 6, Math.max(20, h * (1 - i / 160) + 5)),
+      )
   } else {
     if (v.contours && !angled) {
       // Lookup layer pressure by interpolating hydrostatic columns over
@@ -165,7 +179,7 @@ export function paintMap(canvas, scene, v, section = false) {
           params: { ...r.params, pressure: center + j },
           layers: { ...r.layers, gradient: 0, low: 0 },
         }
-        pressures.push(sounding(q, 0, 0)[Math.round(v.level * 10)].hPa)
+        pressures.push(sounding(q, 0, 0)[Math.round(v.level / soundingStep(r.params))].hPa)
       }
       const field = new Float32Array(w * h)
       let lo = Infinity,
