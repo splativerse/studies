@@ -2,7 +2,7 @@
 
 The default Forest edge birch (specimen seed 207623) stands about 8.02 m tall in the mesh. Its representative blade measures 5.04 × 3.63 cm. The old median length for this individual was 43.22 cm.
 
-From the studies root, run `node botanist/tree-scale.mjs` with Plantae dependencies installed. Add `--samples` for individual records. The audit covers 560 combinations of form, site and seed, including columnar succulents as a leafless control. It uses eight seeds at each applicable reference site and checks the tall Plantae presets in healthy summer conditions. Median values of per-specimen measurements follow. The baseline used the previous generator at `29e7a6e`.
+From the studies root, run `node botanist/tree-scale.mjs` with Plantae dependencies installed. Add `--samples` for individual records. The audit covers 568 combinations of form, site and seed, including columnar succulents as a leafless control. It uses eight seeds at each applicable reference site and checks the tall Plantae presets in healthy summer conditions. Median values of per-specimen measurements follow. The baseline used the previous generator at `29e7a6e`.
 
 | Study | Form | Samples | Height (m) | Old blade (cm) | Blade (cm) | Width (cm) | Nut (cm) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -14,7 +14,7 @@ From the studies root, run `node botanist/tree-scale.mjs` with Plantae dependenc
 | Botanist | Water-storing tree | 8 | 25.81 | 136.76 | 8.72 | 2.27 | — |
 | Botanist | Columnar succulent | 8 | 3.79 | — | — | — | — |
 | Botanist | Hard-leaved oak | 32 | 7.5 | 49.68 | 5.0 | 2.15 | 2.63 |
-| Botanist | Open pine | 112 | 13.18 | 73.15 | 16.5 | 0.2 | — |
+| Botanist | Open pine | 112 | 24.67 | 73.15 | 16.55 | 0.2 | — |
 | Botanist | Laurel forest tree | 16 | 16.74 | 93.81 | 7.87 | 2.99 | — |
 | Botanist | Deciduous canopy | 40 | 20.76 | 117.05 | 8.0 | 4.64 | — |
 | Botanist | Fir or spruce | 40 | 20.48 | 118.95 | 3.5 | 0.21 | — |
@@ -32,9 +32,12 @@ From the studies root, run `node botanist/tree-scale.mjs` with Plantae dependenc
 | Plantae | Fruit & nuts | 8 | 4.32 | 25.57 | 7.99 | 4.63 | 2.61 |
 | Plantae | Rainforest canopy | 8 | 38.79 | 224.91 | 18.03 | 8.66 | — |
 | Plantae | Giant sequoia | 8 | 87.64 | 615.59 | 0.45 | 0.12 | — |
+| Plantae | Open pine | 8 | 30.97 | — | 16.97 | 0.2 | — |
 | Plantae | Coastal conifers | 8 | 47.32 | 309.4 | 2.5 | 0.15 | — |
 
 Height uses bounding boxes of the rendered meshes, including transformed instance bounds. A broadleaf or needle entry represents the blade at a shoot attachment. The actual spray has several blades with small seeded variations. For a baobab the measurement is a leaflet, for a palm a fan, and for acacia the compound leaf. The palm width is a profile target. Nutrient supply, shoot counts and taper remain illustrative. The table is a check on proportions, with no claim to predict a particular living tree.
+
+The open pine uses a 34 m potential axis. The previous 17 m setting gave a median height of 13.18 m at the same 112 sites and seeds. This profile takes inspiration from [Pacific ponderosa pine](https://research.fs.usda.gov/feis/species-reviews/pinponp) and allows retention of dead lower branches as the crown rises. The dedicated Plantae preset is new. See the [gravity and climate comparison](../plantae/height.csv) for a separate five-seed run across all presets.
 
 ## Calibration
 

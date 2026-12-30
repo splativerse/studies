@@ -35,3 +35,34 @@ test('lichen branches grow from both host-conforming sheets at both resolutions'
     }
   }
 })
+
+test('gravity changes supporting axes across presets without rescaling tree organs', () => {
+  for (const [name, [traits]] of Object.entries(studies)) {
+    const p = { ...defaults, ...traits, age: 50, orbit: 90, dieback: 0 }
+    const a = grow(42, p)
+    const b = grow(42, { ...p, gravity: 2 })
+    assert.equal(a.env.gravity, 1)
+    assert.equal(b.env.gravity, 2)
+    assert.equal(a.env.earthReach, b.env.earthReach)
+    assert.equal(a.foliage?.length, b.foliage?.length)
+    if (a.mat) {
+      assert.equal(a.mat.radius, b.mat.radius)
+      assert.ok(b.axes[0].pts[0].distanceTo(b.axes[0].pts[2]) < a.axes[0].pts[0].distanceTo(a.axes[0].pts[2]))
+    } else if (a.env.submerged === 1) assert.equal(a.env.reach, b.env.reach)
+    else {
+      assert.ok(b.env.reach < a.env.reach, name)
+      assert.ok(b.env.reach <= b.env.hydraulicLimit)
+      const primary = (plant) => plant.axes.find((axis) => !axis.kind && axis.order === 0)
+      assert.ok(Math.abs(primary(a).radii[0] - primary(b).radii[0]) < 1e-9, name)
+    }
+  }
+  const p = { ...defaults, ...studies['Open pine'][0] }
+  const pine = grow(1729, p)
+  assert.ok(pine.crown.height > 25 && pine.crown.height < 40)
+  assert.ok(pine.axes.some((a) => a.dead && a.order === 1))
+  assert.ok(grow(1729, { ...p, temp: -5, wetness: 10 }).crown.height < 12)
+  const giant = grow(42, { ...defaults, ...studies['Giant sequoia'][0], gravity: 3 })
+  assert.equal(giant.env.reach, giant.env.hydraulicLimit)
+  assert.throws(() => grow(0, { ...p, gravity: 0 }))
+  assert.throws(() => grow(0, { ...p, gravity: Infinity }))
+})

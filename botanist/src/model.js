@@ -81,7 +81,7 @@ export const forms = {
   laurel: ['Laurel forest tree', null, { foliage: 'Laurel', stature: 18, habit: 84, blade: 83, support: 86 }],
   hardwood: ['Deciduous canopy', 'Seasons & tilt', { stature: 21 }],
   fir: ['Fir or spruce', 'Coastal conifers', { foliage: 'Fir', stature: 28, forks: 76 }],
-  pine: ['Open pine', 'Coastal conifers', { foliage: 'Pine', stature: 17, forks: 54, spread: 91 }],
+  pine: ['Open pine', 'Open pine', {}],
   larch: [
     'Deciduous conifer',
     'Coastal conifers',
@@ -186,6 +186,8 @@ export function settings(input) {
       throw Error('Invalid ' + k)
     out[k] = v
   }
+  out.gravity = input.gravity === undefined ? 1 : input.gravity
+  if (!Number.isFinite(out.gravity) || out.gravity < 0.1 || out.gravity > 3) throw Error('Invalid gravity')
   if (input.habitat !== undefined) {
     if (!habitats.includes(input.habitat)) throw Error('Invalid habitat')
     out.habitat = input.habitat
@@ -273,6 +275,7 @@ export function profileFile() {
 export function references() {
   return Object.values(climates).map((c) => ({
     ...environment(c, c.code, c.code, 0),
+    gravityG: 1,
     name: c.name,
     growthForms: pool(c.code).map((id, i, list) => ({
       id,
@@ -333,6 +336,7 @@ function lineage(s, id, env, offset = 0) {
   const parameters = {
     ...params,
     age: s.age,
+    gravity: s.gravity,
     extension: id === 'mat' && !['Rock', 'Ice'].includes(env.soil) ? 'Tree bark' : params.extension,
     latitude: env.latitudeDegN,
     pressure: env.pressureKPa,
@@ -370,6 +374,7 @@ export function survey(input) {
   }
   function site(sample) {
     const e = environment(sample, s.from, s.to, t, true, s.habitat)
+    e.gravityG = s.gravity
     e.habitat = community(e.code, sample, s.habitat).name
     return e
   }
@@ -413,6 +418,7 @@ export function survey(input) {
     const id = ids.find((_, k) => (r -= ids.length - k) < 0)
     return { environment: local, plant: id ? lineage(s, id, local, Math.imul(i + 1, 104729)) : null }
   })
+  env.gravityG = s.gravity
   env.habitat = community(env.code, weather, s.habitat).name
   return {
     study: 'botanist',

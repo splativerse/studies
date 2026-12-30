@@ -95,7 +95,7 @@ for (const [label, [from, to, position]] of Object.entries(paths)) {
     }),
   )
 }
-for (const id of ['position', 'spread', 'age']) {
+for (const id of ['position', 'spread', 'age', 'gravity']) {
   $(id).oninput = () => {
     state[id] = +$(id).value
     refresh(true)
@@ -257,7 +257,9 @@ function gallery() {
     while (list.length) {
       const [c, seed, p] = list.shift()
       try {
-        thumbnail(c, seed, p, 0)
+        const size = thumbnail(c, seed, p, 0)
+        const text = c.parentElement.querySelector('p')
+        text.textContent = size + ' · ' + text.textContent
       } catch {
         c.replaceWith('WebGL 2 is needed for a portrait.')
         continue
@@ -270,6 +272,8 @@ function gallery() {
 }
 function refresh(defer = false) {
   for (const k in initial) $(k).value = state[k]
+  $('gravity').value = state.gravity ?? 1
+  $('gravityValue').textContent = (state.gravity ?? 1) + ' g'
   $('habitat').value = state.habitat ?? 'Reference'
   $('prairie').hidden = !(state.from === 'BSk' && state.to === 'Cfb' && state.habitat === 'Grassland')
   for (const k of ['position', 'spread', 'age']) $(k + 'Value').textContent = state[k] + '%'

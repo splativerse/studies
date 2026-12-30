@@ -1,0 +1,27 @@
+preset,metric,reference_m,double_g_m,cold_dry_m,cold_dry_double_g_m
+Growth forms,height,4.109,3.29,0.9027,0.7403
+Plant lifecycles,height,10.67,8.638,2.44,1.954
+Snags & windfalls,height,12.28,9.914,2.992,2.396
+Dominance × branching,height,4.109,3.29,0.9027,0.7403
+Seasons & tilt,height,13.02,10.49,2.814,2.235
+Dieback & retention,height,16.84,13.52,4.11,3.28
+Dormant or dead,height,10.89,8.804,2.324,1.846
+Alien suns,height,1.2,0.9543,0.2983,0.2372
+Atmospheres,height,4.109,3.29,0.9027,0.7403
+Climate bands,height,4.109,3.29,0.9027,0.7403
+Lichen mat,span,0.1346,0.1346,0.1169,0.1169
+Desert rosette,height,0.1351,0.1077,0.08136,0.06483
+Columnar cactus,height,4.805,3.815,2.68,2.128
+Barrel cactus,height,0.285,0.2282,0.1487,0.118
+Grandidier’s baobab,height,22.88,18.37,7.672,6.116
+Madagascar octopus tree,height,3.656,2.967,1.593,1.287
+Meadow blooms,height,0.6276,0.4991,0.1266,0.1008
+Fruit & nuts,height,4.318,3.449,0.9897,0.8082
+Twining vine,height,1.337,1.266,0.3145,0.2977
+Rhizome colony,height,0.8883,0.7055,0.2126,0.1689
+Rainforest canopy,height,38.57,30.9,9.466,7.566
+Giant sequoia,height,87.64,68.74,22.61,17.95
+Open pine,height,31.01,24.91,8.304,6.637
+Coastal conifers,height,47.31,38.04,12.65,10.04
+Prairie grass,height,0.871,0.6916,0.265,0.2104
+Kelp bed,height,9.196,9.196,,

@@ -23,7 +23,7 @@ function around(dir, angle, azimuth) {
 // Coordinates in metres, Y up. A shoot is an ordered polyline with radii.
 // Child shoots and blades refer to an exact parent node, even at low detail.
 export function grow(seed, p, site = {}) {
-  p = { ...ageDefaults, foliage: 'Automatic', ...p }
+  p = { ...ageDefaults, gravity: 1, foliage: 'Automatic', ...p }
   validate(seed, p)
   const env = express(p, site.history ?? site)
   if (hosts.includes(p.extension)) return growMat(seed, p, env, randomStream)
@@ -66,6 +66,7 @@ export function grow(seed, p, site = {}) {
   const bark = green.clone().lerp(new Color(0x713f27), clamp(wood * 1.6 - 0.44))
   bark.lerp(new Color(0x35764b), clamp(succulent * 1.45)).lerp(new Color(0xb78a6b), bottle)
   const radiance = new Color(0xb7d934)
+  const pine = foliage?.name === 'Pine'
   const largeCrown = foliage?.kind === 'broad' && reach > 10 && branch > 0.4
   const maxOrder = largeCrown ? 3 : branch < 0.09 ? 0 : branch < 0.32 ? 1 : branch < 0.59 ? 2 : 3
 
@@ -118,12 +119,19 @@ export function grow(seed, p, site = {}) {
             : mix(mix(taper, tube, clamp(1.6 * succulent)), swollenTrunk, order ? 0 : bottle)),
       )
     }
-    const capacity = order === 0 ? (7 + 24 * habit ** 2) / Math.sqrt(roots) : order === 1 ? 6 : 3.2
+    const capacity =
+      pine && order === 0
+        ? 60
+        : order === 0
+          ? (7 + 24 * habit ** 2) / Math.sqrt(roots)
+          : order === 1
+            ? 6
+            : 3.2
     const n =
       order < maxOrder
         ? Math.floor(capacity * branch * (1 - 0.64 * bottle) * (1 - 0.5 * succulent) + rng() + 0.72)
         : 0
-    const start = order ? 0.13 : mix(0.06 + 0.32 * wood * habit, 0.84, bottle)
+    const start = pine && order === 0 ? 0.14 : order ? 0.13 : mix(0.06 + 0.32 * wood * habit, 0.84, bottle)
     const turn = wave + phase
     for (let i = 0; i < n; i++) {
       const u = (i + 0.3 + 0.38 * rng()) / n
@@ -141,9 +149,17 @@ export function grow(seed, p, site = {}) {
       child.normalize()
       // Lateral lengths depend on position along the parent. Strong leaders
       // shorten upper branches, while weaker leaders form a rounded crown.
-      const cone = clamp((habit - 0.72) * 3.58)
-      const envelope = mix(0.5 + 0.53 * Math.sin(u * 2.7 + 0.24), 1.01 - 0.86 * u, cone)
-      const ratio = order ? 0.32 + 0.23 * rng() : (0.77 - 0.54 * habit ** 3) * (0.77 + 0.46 * rng())
+      const cone = pine ? 0.73 : clamp((habit - 0.72) * 3.58)
+      const envelope =
+        pine && !order
+          ? 0.97 - 0.84 * u ** 2.5
+          : mix(0.5 + 0.53 * Math.sin(u * 2.7 + 0.24), 1.01 - 0.86 * u, cone)
+      const ratio =
+        pine && !order
+          ? 0.116 + 0.071 * rng()
+          : order
+            ? 0.32 + 0.23 * rng()
+            : (0.77 - 0.54 * habit ** 3) * (0.77 + 0.46 * rng())
       const size =
         length *
         (order ? ratio * envelope : mix(mix(ratio * envelope, 0.44, bottle), 0.9 - 0.47 * u, succulent))
@@ -259,8 +275,15 @@ export function grow(seed, p, site = {}) {
       dir,
       length,
       length *
+        (env.earthReach / reach) *
         radius *
-        (bottle > 0.5 ? 0.71 : foliage && !['Sequoia', 'Fan palm'].includes(foliage.name) ? 0.68 : 1),
+        (pine
+          ? 0.5
+          : bottle > 0.5
+            ? 0.71
+            : foliage && !['Sequoia', 'Fan palm'].includes(foliage.name)
+              ? 0.68
+              : 1),
       rand() * 2 ** 32,
     )
   }

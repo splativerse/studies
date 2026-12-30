@@ -78,6 +78,7 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 <div id="prairie" hidden><div class="row"><button value="0">Shortgrass</button><button value="27">Mixed-grass</button><button value="70">Tallgrass</button></div></div>
 <label class="control"><output id="positionValue"></output>Position<input id="position" type="range" min="0" max="100"></label>
 <label class="control"><output id="spreadValue"></output>Local variation<input id="spread" type="range" min="0" max="100"></label>
+<label class="control"><output id="gravityValue"></output>Surface gravity<input id="gravity" type="range" min="0.1" max="3" step="0.01"></label>
 <label class="control"><output id="ageValue"></output>Generative age<input id="age" type="range" min="0" max="100"></label>
 <p class="summary">Compare communities at the same climate. Wet meadow assumes groundwater. Local variation samples warmer, colder, wetter and drier sites. Reference marks samples that fall outside the chosen community.</p>
 </div>
@@ -98,7 +99,7 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 <p id="site"></p><p id="habitats" class="summary"></p>
 </div>
 <div class="pair"><h2>Field collection</h2><span id="total" class="mono"></span></div>
-<p class="summary">Select a plot mark or portrait to open it in Plantae. Marks show local climates. Cards compare plot counts with sampling weights. Each portrait fits its frame.</p>
+<p class="summary">Select a plot mark or portrait to open it in Plantae. Marks show local climates. Cards compare plot counts with sampling weights. Portraits fit their frames. Heights are measured from preview geometry. Potential refers to shoot length at 1 g before environmental stress.</p>
 <button id="textures">Compose PBR textures</button>
 <div id="draws" aria-label="32 sampled plots"></div>
 <div id="gallery"></div>

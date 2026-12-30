@@ -63,7 +63,7 @@ export function restore(data) {
   const { seed, base, axes, n } = data
   const state = {
     seed,
-    base: { ...conditionDefaults, foliage: 'Automatic', ...(base || data.parameters) },
+    base: { ...conditionDefaults, gravity: 1, foliage: 'Automatic', ...(base || data.parameters) },
     axes: axes || ['wetness', 'habit', 'forks'],
     n: n ?? 4,
   }

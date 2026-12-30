@@ -6,12 +6,12 @@ At a fixed budget of 64 specimens, **dominance and branching** are the most usef
 
 | Swept values | Sampling | Seed 1729 | Seed 7 | Seed 199 |
 |---|---|---:|---:|---:|
-| Wetness, dominance, branching | 4 × 4 × 4 | 38 | 35 | 33 |
-| Dominance, branching | 8 × 8 | 36 | 35 | 32 |
-| Wetness, branching | 8 × 8 | 13 | 12 | 11 |
-| Wetness, dominance | 8 × 8 | 17 | 18 | 16 |
-| Spread, blade width, rigidity | 4 × 4 × 4 | 5 | 7 | 7 |
-| Wetness, temperature, photon flux | 4 × 4 × 4 | 5 | 7 | 6 |
+| Wetness, dominance, branching | 4 × 4 × 4 | 34 | 33 | 30 |
+| Dominance, branching | 8 × 8 | 33 | 32 | 32 |
+| Wetness, branching | 8 × 8 | 10 | 11 | 9 |
+| Wetness, dominance | 8 × 8 | 16 | 16 | 15 |
+| Spread, blade width, rigidity | 4 × 4 × 4 | 4 | 6 | 5 |
+| Wetness, temperature, photon flux | 4 × 4 × 4 | 4 | 5 | 4 |
 
 Run `npm run study` to reproduce the table. The entries count occupied **shape bins**. All unswept values use the Growth forms base. Each plant is measured by its height relative to twice its maximum horizontal radius, its shoot count, and one plus estimated blade area divided by the area of its enclosing horizontal disk. Height and radius are estimated from stem points and blade tips. Blade area uses 1.35 × length × half-width. Each descriptor is binned by the floor of its base-two logarithm. A combination counts once, regardless of how many specimens land there.
 
@@ -40,6 +40,16 @@ A [rhizome](https://extension.umn.edu/agriculture/crop-production/forages/forage
 
 The 3D grid wraps square XY panels in reading order at successive Z levels. In 6D or 8D, successive axis pairs encode increasingly large blocks of columns and rows. With two samples on eight axes, every one of the 256 combinations has a unique cell in a 16 × 16 matrix. Unused cells on incomplete cube rows are null. Numeric axes sample linearly except for axis length, photon flux and CO₂. Categorical axes subsample ordered choices.
 
+## How tall is a mature plant?
+
+Try [Open pine](https://splativerse.github.io/studies/plantae/dist/plantae.html#pine). At age 50, lock the view and move gravity from 1 to 2 g. The [height measurements](height.csv) report medians across five seeds for every Plantae preset. Run `node scripts/height.js` in Plantae to reproduce them. The reference cases use preset climates. The cold, dry comparison sets growing temperature to −5 °C and wetness to 10. The kelp experiment skips dry conditions. These extreme settings test the geometry and say nothing about survival.
+
+The inherited axis length sets a potential. Light, gas exchange, temperature, moisture and immersion set the shoot length at Earth gravity. For upright plants, the relative support length then scales with gravity to the power −1/3. This borrows the fixed-section scaling from [Greenhill self-buckling models](https://www.nature.com/articles/s41598-022-06041-w). The primary basal radius stays fixed in a gravity comparison. The low-gravity gain stops at 35%. Twining plants carry 18% of the change in load. Immersion progressively offsets it. Lichen branches respond to gravity while the host and horizontal colony keep their scale.
+
+Lifting a metre of water at 1 g costs about 0.00981 MPa of pressure head. See [Transporting water to the tops of trees](https://physicstoday.aip.org/quick-study/transporting-water-to-the-tops-of-trees). The assumed available head is 0.45 + 0.85 × water availability in MPa. Divide by 0.00980665 times gravity in Earth units for a second bound on mature axis length. The model uses the smaller of the two lengths for land plants. Local atmospheric pressure stays independent of gravity. An organism adapted to another planet could have different tissue strength, buoyancy and water transport.
+
+Both limits constrain the initial mature axis. The actual height includes crown geometry, shoot inclination and later life stages. Continued growth can extend the axis. Mesh bounds may slightly overestimate a curved spray. The lichen readout uses the longest dimension of the thallus. Older files default to 1 g.
+
 ## What the planet provides
 
 [Köppen–Geiger](https://essd.copernicus.org/articles/13/5087/2021/) uses temperature and precipitation patterns. The atlas accepts local growing conditions directly. It does not compute climate classes or infer a unique species from a climate label. A [lichen](https://home.nps.gov/deto/learn/nature/lichens.htm) is a symbiotic system, [kelp](https://oceantoday.noaa.gov/underwaterforests/) is brown algae, and a rainforest is a community. Here the first two are structural analogues, and a rainforest study represents a canopy plant or its immediate neighborhood.
@@ -53,7 +63,7 @@ The 3D grid wraps square XY panels in reading order at successive Z levels. In 6
 
 The focal plant and eight neighbors first grow independently. Approximate crown disks intercept light on a 48 × 48 horizontal grid, in height order. Overlap slows drying. Nearby stems also draw water. A second growth pass applies these changes simultaneously. In Mixed mode four neighbors get different architecture and size. This is a single interaction step. Canopy estimates describe the first pass. There is no kin recognition, intentional cooperation or evolutionary search. [Self-organizing tree models](https://algorithmicbotany.org/papers/selforg.sig2009.html) and [space colonization](https://www.algorithmicbotany.org/papers/colonization.egwnp2007.html) describe ways to model local bud competition more closely.
 
-At seed 1729 the desert rosette scores 26 alone, 22 surrounded without shelter, and 35 with shelter. Prairie grass scores 69, 53 and 57 respectively. These illustrate how a positive interaction can coexist with a net cost. Empirical motivation comes from [grassland light competition](https://pubmed.ncbi.nlm.nih.gov/19407202/) and [shade under drought](https://pubmed.ncbi.nlm.nih.gov/25836337/). The scores are uncalibrated.
+At seed 1729 the desert rosette scores 26 alone, 22 surrounded without shelter, and 35 with shelter. Prairie grass scores 69, 56 and 56 respectively. Shelter changes the outcome for the rosette and has little effect on the grass at this spacing. Empirical motivation comes from [grassland light competition](https://pubmed.ncbi.nlm.nih.gov/19407202/) and [shade under drought](https://pubmed.ncbi.nlm.nih.gov/25836337/). The scores are uncalibrated.
 
 The detritus model assumes continual replacement. It derives annual inputs from blade area and thickness proxies, primary axes and lateral segments. For each pool, surface stock plus new input loses a fraction to decay, then transfers a fraction of the remainder to burial. Total input equals surface stock plus cumulative decay plus cumulative burial. A reduced geometry sample illustrates the surface material. Buried volume stays in the ledger. Volume is a proxy distinct from carbon mass. The model omits compaction, nutrient return, decay after burial, sediment supply and geological transformation.
 

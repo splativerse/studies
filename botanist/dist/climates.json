@@ -66,6 +66,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 708,
+      "gravityG": 1,
       "name": "Tropical rainforest",
       "growthForms": [
         {
@@ -149,6 +150,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 780,
+      "gravityG": 1,
       "name": "Tropical monsoon",
       "growthForms": [
         {
@@ -232,6 +234,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 896,
+      "gravityG": 1,
       "name": "Tropical savanna",
       "growthForms": [
         {
@@ -310,6 +313,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 1048,
+      "gravityG": 1,
       "name": "Hot desert",
       "growthForms": [
         {
@@ -388,6 +392,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 816,
+      "gravityG": 1,
       "name": "Cold desert",
       "growthForms": [
         {
@@ -461,6 +466,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 948,
+      "gravityG": 1,
       "name": "Hot steppe",
       "growthForms": [
         {
@@ -539,6 +545,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 720,
+      "gravityG": 1,
       "name": "Cold steppe",
       "growthForms": [
         {
@@ -612,6 +619,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 832,
+      "gravityG": 1,
       "name": "Dry summer · hot summer",
       "growthForms": [
         {
@@ -690,6 +698,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 728,
+      "gravityG": 1,
       "name": "Dry summer · warm summer",
       "growthForms": [
         {
@@ -768,6 +777,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 608,
+      "gravityG": 1,
       "name": "Dry summer · cool summer",
       "growthForms": [
         {
@@ -841,6 +851,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 660,
+      "gravityG": 1,
       "name": "Dry winter · hot summer",
       "growthForms": [
         {
@@ -919,6 +930,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 768,
+      "gravityG": 1,
       "name": "Dry winter · warm summer",
       "growthForms": [
         {
@@ -997,6 +1009,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 836,
+      "gravityG": 1,
       "name": "Dry winter · cool summer",
       "growthForms": [
         {
@@ -1070,6 +1083,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 664,
+      "gravityG": 1,
       "name": "No dry season · hot summer",
       "growthForms": [
         {
@@ -1153,6 +1167,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 512,
+      "gravityG": 1,
       "name": "No dry season · warm summer",
       "growthForms": [
         {
@@ -1236,6 +1251,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 392,
+      "gravityG": 1,
       "name": "No dry season · cool summer",
       "growthForms": [
         {
@@ -1314,6 +1330,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 796,
+      "gravityG": 1,
       "name": "Dry summer · hot summer",
       "growthForms": [
         {
@@ -1387,6 +1404,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 696,
+      "gravityG": 1,
       "name": "Dry summer · warm summer",
       "growthForms": [
         {
@@ -1460,6 +1478,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 588,
+      "gravityG": 1,
       "name": "Dry summer · short summer",
       "growthForms": [
         {
@@ -1538,6 +1557,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 516,
+      "gravityG": 1,
       "name": "Dry summer · severe winter",
       "growthForms": [
         {
@@ -1611,6 +1631,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 660,
+      "gravityG": 1,
       "name": "Dry winter · hot summer",
       "growthForms": [
         {
@@ -1684,6 +1705,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 600,
+      "gravityG": 1,
       "name": "Dry winter · warm summer",
       "growthForms": [
         {
@@ -1757,6 +1779,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 528,
+      "gravityG": 1,
       "name": "Dry winter · short summer",
       "growthForms": [
         {
@@ -1835,6 +1858,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 460,
+      "gravityG": 1,
       "name": "Dry winter · severe winter",
       "growthForms": [
         {
@@ -1908,6 +1932,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 632,
+      "gravityG": 1,
       "name": "No dry season · hot summer",
       "growthForms": [
         {
@@ -1981,6 +2006,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 560,
+      "gravityG": 1,
       "name": "No dry season · warm summer",
       "growthForms": [
         {
@@ -2064,6 +2090,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 480,
+      "gravityG": 1,
       "name": "No dry season · short summer",
       "growthForms": [
         {
@@ -2147,6 +2174,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 444,
+      "gravityG": 1,
       "name": "No dry season · severe winter",
       "growthForms": [
         {
@@ -2220,6 +2248,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 372,
+      "gravityG": 1,
       "name": "Tundra",
       "growthForms": [
         {
@@ -2298,6 +2327,7 @@
       "co2Ppm": 420,
       "oxygenPercent": 21,
       "daylightPPFD": 392,
+      "gravityG": 1,
       "name": "Permanent ice",
       "growthForms": []
     }

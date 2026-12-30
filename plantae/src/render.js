@@ -75,12 +75,18 @@ export function thumbnail(canvas, seed, p, scale) {
   )
   renderer.render(scene, camera)
   canvas.getContext('2d').drawImage(renderer.domElement, 0, 0)
+  const bounds = new Box3().setFromObject(plant.mat ? model.getObjectByName('Thallus') : model)
+  const size = bounds.getSize(new Vector3())
+  const m = plant.mat ? Math.max(...size.toArray()) : size.y
   scene.remove(model)
   dispose(model)
   if (drops) {
     scene.remove(drops)
     dispose(drops)
   }
+  return (
+    (m < 1 ? +(m * 100).toPrecision(2) + ' cm' : +m.toPrecision(3) + ' m') + (plant.mat ? ' span' : ' tall')
+  )
 }
 
 export function viewer(stage) {

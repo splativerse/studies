@@ -133,7 +133,13 @@ export function growMat(seed, p, env, stream) {
         .clone()
         .addScaledVector(new V(rng() - 0.5, rng() - 0.5, rng() - 0.5), 0.98)
         .normalize()
-      const length = scale * env.habit * (0.13 + 0.22 * rng()) * clamp(point.distance / 0.2) * maturity
+      const length =
+        Math.min(1.35, env.gravity ** (-1 / 3)) *
+        scale *
+        env.habit *
+        (0.13 + 0.22 * rng()) *
+        clamp(point.distance / 0.2) *
+        maturity
       if (length > scale * 0.004) split(point.top, dir, length, scale * (0.006 + 0.009 * env.habit), 0, -1)
     }
   const stage =

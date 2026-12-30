@@ -76,6 +76,10 @@ export function applyCondition(plant, rng, fateRng) {
     const release = rng() ** (1 / Math.max(1, order))
     if (growth && !growth[i]) continue
     death[i] = Math.min(death[parent] ?? Infinity, onset(order ? threshold : 1))
+    // Old shaded lower whorls can die while the leader is still healthy.
+    // Descendants inherit the event and use the usual snag/drop controls.
+    if (plant.foliage?.name === 'Pine' && order === 1 && level < 0.26)
+      death[i] = Math.min(death[i], 24 + 75 * level)
     axis.dead = age >= death[i]
     const inherited = owner[parent]
     const retention = death[i] < 0 ? p.retention / 100 : life.retention

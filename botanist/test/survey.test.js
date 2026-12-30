@@ -143,3 +143,20 @@ test('prairie changes across rainfall bands and community choices preserve local
   }
   assert.throws(() => settings({ ...initial, habitat: 'Unknown' }))
 })
+
+test('gravity carries through surveys, plot settings and handoff while climate stays fixed', () => {
+  const normal = survey(initial)
+  const heavy = survey({ ...initial, gravity: 2 })
+  assert.equal(normal.environment.gravityG, 1)
+  assert.equal(heavy.environment.gravityG, 2)
+  assert.deepEqual(normal.weights, heavy.weights)
+  assert.deepEqual(heavy, survey(JSON.parse(JSON.stringify(heavy.settings))))
+  for (const p of [...heavy.plants, ...heavy.plots.map((d) => d.plant).filter(Boolean)]) {
+    assert.equal(p.parameters.gravity, 2)
+    assert.equal(restore(p).base.gravity, 2)
+    const old = structuredClone(p)
+    delete old.parameters.gravity
+    assert.equal(restore(old).base.gravity, 1)
+  }
+  assert.throws(() => survey({ ...initial, gravity: 10 }))
+})

@@ -20,6 +20,13 @@ const scalar = (label, min, max, unit, hint, log = false) => ({ label, min, max,
 const choice = (label, items, hint) => ({ label, items: Object.keys(items), hint })
 const trait = (label, hint) => scalar(label, 0, 100, '', hint)
 export const world = {
+  gravity: scalar(
+    'Surface gravity',
+    0.1,
+    3,
+    ' g',
+    'Earth multiples. Changes self-support and the weight of the water column.',
+  ),
   wetness: trait('Wetness', 'Mean water regime · 0 arid, 60 moist, 75 saturated, 100 submerged'),
   temp: scalar('Temperature', -5, 40, ' °C', 'Mean growing-season air or water temperature'),
   soil: choice('Substrate', substrates, 'Generalized water retention'),
@@ -108,6 +115,7 @@ export const fields = { ...world, ...genes, ...conditions }
 export const keys = Object.keys(fields)
 export const defaults = {
   ...conditionDefaults,
+  gravity: 1,
   wetness: 55,
   temp: 22,
   soil: 'Loam',
@@ -324,6 +332,21 @@ export const studies = {
     },
     ['forks', 'spread', 'wetness'],
   ],
+  'Open pine': [
+    {
+      foliage: 'Pine',
+      temp: 18,
+      wetness: 54,
+      stature: 34,
+      habit: 98,
+      forks: 73,
+      spread: 84,
+      support: 93,
+      blade: 21,
+      retention: 74,
+    },
+    ['gravity', 'wetness'],
+  ],
   'Coastal conifers': [
     {
       foliage: 'Douglas fir',
@@ -366,7 +389,7 @@ export function valueAt(key, t) {
   const { items, min, max, log } = fields[key]
   if (items) return items[Math.round(t * (items.length - 1))]
   const v = log ? min * (max / min) ** t : mix(min, max, t)
-  return key === 'stature' ? +v.toPrecision(3) : Math.round(v)
+  return key === 'gravity' ? +v.toFixed(2) : key === 'stature' ? +v.toPrecision(3) : Math.round(v)
 }
 export function format(key, v) {
   if (key === 'wetness' && (v === 0 || v === 100)) return v ? 'Immersed' : 'Arid'
@@ -378,6 +401,7 @@ export function validate(seed, p) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295)
     throw Error('Seed must be a 32-bit unsigned integer.')
   for (const [key, { items, min, max }] of Object.entries(fields)) {
+    if (key === 'gravity' && p[key] === undefined) continue
     const v = key === 'foliage' && p[key] === undefined ? 'Automatic' : p[key]
     if (items ? !items.includes(v) : !Number.isFinite(v) || v < min || v > max) throw Error('Invalid ' + key)
   }
@@ -407,7 +431,18 @@ export function express(p, site = {}) {
   const succulent = storage * clamp((0.8 - p.support / 100) * 2)
   const bottle = storage * clamp((p.support / 100 - 0.52) * 2.5)
   const wood = (p.support / 100) * (1 - submerged)
-  const reach = p.stature * vigor * (1 - 0.18 * submerged)
+  const earthReach = p.stature * vigor * (1 - 0.18 * submerged)
+  const gravity = p.gravity ?? 1
+  // Relative self-weight limit at fixed basal section (Greenhill scaling).
+  // Partial support from a host or buoyancy reduces the effective load.
+  const mat = ['Rock outcrop', 'Tree bark'].includes(p.extension)
+  const support = mat ? 0 : (1 - submerged) * (p.extension === 'Twining' ? 0.18 : 1)
+  const load = 1 + (gravity - 1) * support
+  const structuralReach = earthReach * Math.min(1.35, load ** (-1 / 3))
+  // rho*g*h in MPa. Available head is an illustrative water-dependent
+  // budget after reserving part of the tension for flow resistance.
+  const hydraulicLimit = (0.45 + 0.85 * water) / (0.00980665 * gravity)
+  const reach = mat || submerged === 1 ? earthReach : Math.min(structuralReach, hydraulicLimit)
   const spread = p.spread / 100
   const blade = p.blade / 100
   return {
@@ -429,6 +464,10 @@ export function express(p, site = {}) {
     habit,
     wood,
     reach,
+    earthReach,
+    gravity,
+    hydraulicLimit,
+    structuralReach,
     spread,
     blade,
     lift: mix(0.05 + 0.95 * habit, 0.9, submerged),

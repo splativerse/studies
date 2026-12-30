@@ -74,6 +74,8 @@
         <div class="toggle" id="milestones" aria-label="Life stages">
           <button value="0">Sprout</button><button value="25">Young</button><button value="50">Mature</button><button value="76">Decline</button><button value="100">End</button>
         </div>
+        <label for="gravity">Surface gravity <output id="gravityOut"></output></label>
+        <input type="range" id="gravity" min="0.1" max="3" step="0.01">
         <label class="row">Growth mode<select id="growthMode"></select></label>
         <div id="matControls" hidden>
           <label class="row">Host<select id="matHost"><option>Rock outcrop</option><option>Tree bark</option></select></label>
@@ -113,6 +115,7 @@
   <p>Every sweep samples the full range of its axes. Sliders set the base specimen and supply all unswept values. Use <b>Inspect base specimen</b> to see a preset unchanged. Select <b>True scale</b> to compare sizes with a common camera. Tiny plants can disappear at this scale.</p>
   <h4>Habitat and light</h4>
   <p>Wetness runs from arid (0) through moist (60) and saturated (75) to immersed (100). Buoyancy and flexible shoots take over as immersion increases. Atmospheric partial pressures fade out of the growth calculation. Dissolved carbon is held constant.</p>
+  <p>Try <b>Open pine</b> with true scale. Change gravity at a fixed age and seed to compare the same plant under different loads. Gravity alters vertical support and water lift. The study holds local pressure independent of gravity.</p>
   <p>Photon flux covers 400–750 nm at the organism. Each spectrum divides it across blue, green, red and far-red bands. The inspector shows their overlap with a hypothetical pigment response. Rendering uses white light so pigment colors remain comparable.</p>
   <p>These are speculative growth responses. Even an unfavorable site shows a reduced form. Presets are visual analogues. A lichen mat, a forest tree and a kelp bed share a geometry rule here, despite their different biology.</p>
   <h4>Beyond branching</h4>

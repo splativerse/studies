@@ -157,7 +157,7 @@ function setup() {
             '" max="' +
             max +
             '" step="' +
-            (key === 'stature' ? 0.001 : key === 'tilt' ? 0.01 : 1) +
+            (key === 'stature' ? 0.001 : key === 'tilt' || key === 'gravity' ? 0.01 : 1) +
             '">')
       const input = el.lastElementChild
       input.value = state.base[key]
@@ -260,7 +260,12 @@ function render() {
       canvas.width = w * density
       canvas.height = height * density
       try {
-        thumbnail(canvas, seed, params, scale)
+        const size = thumbnail(canvas, seed, params, scale)
+        canvas.parentElement.dataset.size = size
+        canvas.parentElement.setAttribute(
+          'aria-label',
+          'Inspect ' + canvas.parentElement.dataset.label + ' · ' + size,
+        )
       } catch (error) {
         $('status').textContent =
           'Rendering failed. Check that your browser supports WebGL 2. ' + error.message
@@ -326,6 +331,8 @@ function refresh(preserve = false) {
     decay: $('decay').checked,
     woodDecay: +$('woodDecay').value / 100,
   }
+  $('gravity').value = p.gravity
+  $('gravityOut').textContent = p.gravity + ' g'
   $('years').textContent = years + ' yr'
   $('capacity').textContent = pct(settings.woodDecay)
   $('woodDecay').disabled = !settings.decay
@@ -463,6 +470,16 @@ function refresh(preserve = false) {
       .join('') +
     '</table>'
   const e = focal.env
+  model.userData.scale = {
+    gravityG: e.gravity,
+    earthReachM: e.earthReach,
+    reachM: e.reach,
+    hydraulicLimitM: e.hydraulicLimit,
+  }
+  if (!focal.mat)
+    $('life').innerHTML +=
+      row('Axis at 1 g', format('stature', +e.earthReach.toPrecision(3))) +
+      row('Axis at ' + p.gravity + ' g', format('stature', +e.reach.toPrecision(3)))
   $('neighbors').hidden = !patch
   if (patch)
     $('effects').textContent =
@@ -545,6 +562,10 @@ for (const [id, key] of matFields)
     selected[key] = +$(id).value
     refresh($('lockView').checked)
   }
+$('gravity').oninput = () => {
+  selected.gravity = +$('gravity').value
+  refresh($('lockView').checked)
+}
 let pendingAge
 function updateAge() {
   cancelAnimationFrame(pendingAge)
@@ -642,6 +663,11 @@ $('file').onchange = async (e) => {
   e.target.value = ''
 }
 setup()
+if (location.hash === '#pine') {
+  $('study').value = 'Open pine'
+  $('study').onchange()
+  inspect(state.base, '· Open pine')
+}
 if (location.hash === '#lichen') {
   $('study').value = 'Lichen mat'
   $('study').onchange()

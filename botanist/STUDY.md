@@ -24,6 +24,7 @@ The [site table](src/model.js) supplies one plausible set of assumptions per cod
 | `thermalEmissionWm2` | Average of 0.97 σ T⁴ over the twelve months, substituting air temperature in kelvin for surface temperature. This estimates upward emission only. [Stefan–Boltzmann constant](https://physics.nist.gov/cgi-bin/cuu/Value?sigma) |
 | `daylightPPFD` | Approximate daylight photon flux in µmol/m²/s. A 12-hour day and about 2 µmol per joule of incident sunlight give four times the daily mean flux. The shade forms receive 32% of that value. |
 | `soil`, `wetness`, `soilWaterFraction` | The classified site supplies substrate. Endpoint wetness interpolates, adjusted locally by 14 times the natural log of the rainfall ratio minus 0.45 per °C of warming. For land, clamp to 1–74 on the Plantae scale. Divide by 75 and multiply by an assumed water capacity of 0.22 for sand, 0.39 for loam, 0.47 for clay or 0.16 for rocky soil. Ice has no soil water value. |
+| `gravityG` | Surface gravity in Earth units. Reference sites use 1 g. Survey gravity passes into every plant. The reference pressure profile and climate are held fixed for a controlled comparison. See [height assumptions](../plantae/STUDY.md#how-tall-is-a-mature-plant). |
 | `co2Ppm`, `oxygenPercent` | Fixed Earth-like dry air with 420 ppm CO₂ and 21% oxygen by volume. |
 
 The moisture estimate is a scenario input in m³/m³. It omits drainage, rooting depth, snow storage, groundwater and evapotranspiration. The radiation estimates omit local slope and explicit cloud and canopy transfer.
