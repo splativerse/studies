@@ -16,7 +16,8 @@ export function litter(plant, years, decay = true, woodDecay = 1) {
   }))
   const parts = [[], [], []]
   for (const [i, l] of [...leaves, ...plant.shed.leaves].entries()) {
-    const volume = l.len * l.half * 1.35 * Math.min(0.001, l.len * 0.009)
+    const count = l.juvenile ? 1 : plant.foliage?.branches * plant.foliage?.leaves || 1
+    const volume = count * l.len * l.half * 1.35 * Math.min(0.001, l.len * 0.009)
     if (i < leaves.length) pools[0].input += volume * (0.9 - 0.62 * env.wood)
     else pools[0].initial += volume
     parts[0].push(l)

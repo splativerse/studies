@@ -48,8 +48,10 @@ export function applyCondition(plant, rng, fateRng) {
         height = Math.max(height, v.y)
       }
   for (const l of leaves) {
-    radius = Math.max(radius, Math.hypot(l.origin.x + l.dir.x * l.len, l.origin.z + l.dir.z * l.len))
-    height = Math.max(height, l.origin.y + l.len * (l.dir.y - l.bend))
+    const reach =
+      l.len + (l.juvenile ? 0 : ((plant.foliage?.twig ?? 0) * l.len) / (plant.foliage?.length ?? 1))
+    radius = Math.max(radius, Math.hypot(l.origin.x + l.dir.x * reach, l.origin.z + l.dir.z * reach))
+    height = Math.max(height, l.origin.y + reach * (l.dir.y - l.bend))
   }
   radius = Math.max(0.05 * env.reach, radius * 0.76)
   plant.crown = { radius, height, fullCount: leaves.length }

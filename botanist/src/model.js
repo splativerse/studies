@@ -40,15 +40,27 @@ export const sites = {
 export const forms = {
   canopy: ['Evergreen broadleaf', 'Rainforest canopy', { forks: 69 }],
   vine: ['Climbing liana', 'Twining vine', { stature: 8 }],
-  palm: ['Fan palm', null, { stature: 10, habit: 100, forks: 0, blade: 90, support: 85 }],
+  palm: [
+    'Fan palm',
+    null,
+    { foliage: 'Fan palm', stature: 10, habit: 100, forks: 0, blade: 90, support: 85 },
+  ],
   fern: ['Forest fern', 'Rhizome colony', { blade: 61, habit: 44, stature: 0.7 }],
-  bamboo: ['Clonal cane', 'Rhizome colony', { habit: 51, support: 82, stature: 5, forks: 25, blade: 26 }],
+  bamboo: [
+    'Clonal cane',
+    'Rhizome colony',
+    { foliage: 'Bamboo', habit: 51, support: 82, stature: 5, forks: 25, blade: 26 },
+  ],
   understory: ['Understory shrub', 'Fruit & nuts', { stature: 1.6, reproduction: 'Berries' }],
-  seasonal: ['Dry-season broadleaf', null, { stature: 17, deciduous: 88, support: 88, habit: 78 }],
+  seasonal: [
+    'Dry-season broadleaf',
+    null,
+    { foliage: 'Teak', stature: 17, deciduous: 88, support: 88, habit: 78 },
+  ],
   savanna: [
     'Flat-topped tree',
     null,
-    { stature: 7, habit: 68, forks: 75, spread: 96, support: 94, blade: 33 },
+    { foliage: 'Acacia', stature: 7, habit: 68, forks: 75, spread: 96, support: 94, blade: 33 },
   ],
   bottle: ['Water-storing tree', 'Grandidier’s baobab', {}],
   thorn: ['Thorn scrub', null, { habit: 48, forks: 60, blade: 17, support: 84, stature: 1.6 }],
@@ -64,14 +76,18 @@ export const forms = {
   oak: [
     'Hard-leaved oak',
     null,
-    { stature: 9, habit: 69, spread: 92, support: 93, blade: 67, reproduction: 'Nuts' },
+    { foliage: 'Oak', stature: 9, habit: 69, spread: 92, support: 93, blade: 67, reproduction: 'Nuts' },
   ],
-  laurel: ['Laurel forest tree', null, { stature: 18, habit: 84, blade: 83, support: 86 }],
+  laurel: ['Laurel forest tree', null, { foliage: 'Laurel', stature: 18, habit: 84, blade: 83, support: 86 }],
   hardwood: ['Deciduous canopy', 'Seasons & tilt', { stature: 21 }],
-  fir: ['Fir or spruce', 'Coastal conifers', { stature: 28, forks: 76 }],
-  pine: ['Open pine', 'Coastal conifers', { stature: 17, forks: 54, spread: 91 }],
-  larch: ['Deciduous conifer', 'Coastal conifers', { stature: 14, forks: 65, deciduous: 100 }],
-  birch: ['Birch form', 'Seasons & tilt', { stature: 10, habit: 86, blade: 57, forks: 56 }],
+  fir: ['Fir or spruce', 'Coastal conifers', { foliage: 'Fir', stature: 28, forks: 76 }],
+  pine: ['Open pine', 'Coastal conifers', { foliage: 'Pine', stature: 17, forks: 54, spread: 91 }],
+  larch: [
+    'Deciduous conifer',
+    'Coastal conifers',
+    { foliage: 'Larch', stature: 14, forks: 65, deciduous: 100 },
+  ],
+  birch: ['Birch form', 'Seasons & tilt', { foliage: 'Birch', stature: 10, habit: 86, blade: 57, forks: 56 }],
   forb: ['Flowering forb', 'Meadow blooms', {}],
   sedge: ['Sedge colony', 'Rhizome colony', { stature: 0.34 }],
   heath: [
@@ -79,7 +95,7 @@ export const forms = {
     null,
     { stature: 0.38, habit: 31, forks: 40, support: 60, blade: 48, reproduction: 'Berries' },
   ],
-  mat: ['Lichen or moss mat', 'Lichen mat', {}],
+  mat: ['Lichen mat', 'Lichen mat', {}],
   cushion: ['Cushion plant', null, { stature: 0.09, habit: 13, spread: 92, blade: 36, forks: 34 }],
 }
 
@@ -237,6 +253,7 @@ function lineage(s, id, env, offset = 0) {
   const parameters = {
     ...params,
     age: s.age,
+    extension: id === 'mat' && !['Rock', 'Ice'].includes(env.soil) ? 'Tree bark' : params.extension,
     latitude: env.latitudeDegN,
     pressure: env.pressureKPa,
     temp: Math.max(-5, Math.min(40, env.growingTemperatureC ?? env.warmestMonthC)),

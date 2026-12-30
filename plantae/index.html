@@ -75,7 +75,13 @@
           <button value="0">Sprout</button><button value="25">Young</button><button value="50">Mature</button><button value="76">Decline</button><button value="100">End</button>
         </div>
         <label class="row">Growth mode<select id="growthMode"></select></label>
-        <label id="fateRow" class="row">End of life<select id="fate"></select></label>
+        <div id="matControls" hidden>
+          <label class="row">Host<select id="matHost"><option>Rock outcrop</option><option>Tree bark</option></select></label>
+          <label>Surface spread <output id="matSpreadOut"></output><input id="matSpread" type="range" max="100"></label>
+          <label>Upright growth <output id="matHabitOut"></output><input id="matHabit" type="range" max="100"></label>
+          <label>Branching <output id="matForksOut"></output><input id="matForks" type="range" max="100"></label>
+        </div>
+        <label id="fateRow"  class="row">End of life<select id="fate"></select></label>
         <label for="keepBranches" class="row">Branch retention<output id="keepPercent"></output></label>
         <input id="keepBranches" type="range" min="0" max="100">
         <div class="row"><label><input type="checkbox" id="showDrops" checked> Show drops</label><label><input type="checkbox" id="lockView"> Lock view</label></div>
@@ -83,6 +89,7 @@
         <div id="fateNote"></div>
       </div>
       <div id="metrics"></div>
+      <div id="organScale"></div>
 <button id="sampleTextures">PBR textures for this sample</button>
       <div id="cycle">
         <div id="life"></div>

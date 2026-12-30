@@ -664,3 +664,7 @@ a {
 }
 
 #viewer section { overflow-anchor: none; }
+
+#organScale { margin-top: 8px; font-size: 12px; color: var(--muted); }
+#organScale:empty, #viewer [hidden] { display: none; }
+#matControls output { float: right; }

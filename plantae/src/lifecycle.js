@@ -123,11 +123,15 @@ export function develop(plant, life) {
   if (leader >= 0 && age < 26 && leaves.length) {
     const stem = axes[leader],
       node = stem.pts.length - 1
-    const len = env.reach * (0.034 + 0.087 * ramp(age, 0, 13)) * (1 - ramp(age, 12, 26))
+    const len =
+      Math.min(plant.foliage?.length ?? Infinity, env.reach * 0.12) *
+      (0.28 + 0.72 * ramp(age, 0, 13)) *
+      (1 - ramp(age, 12, 26))
     for (const sign of [-1, 1]) {
       const dir = new V(sign, 0.48, 0.1 * sign).normalize()
       blades.push({
         ...leaves[0],
+        juvenile: true,
         origin: stem.pts[node],
         parent: leader,
         node,

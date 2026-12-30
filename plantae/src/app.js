@@ -1,3 +1,4 @@
+import { hosts } from './lichen.js'
 import { zipSync } from './zip.js'
 import { materials } from '../../materials/ui.js'
 import { plantSurfaces } from './surfaces.js'
@@ -292,6 +293,18 @@ function inspect(params, id) {
     fate: 'fate',
   }))
     $(id).value = selected[key]
+  const mat = hosts.includes(selected.extension)
+  if (mat) {
+    showHost = true
+    mode = 'Solo'
+    $('age').value = 0
+  }
+  $('matControls').hidden = !mat
+  $('matHost').value = selected.extension
+  for (const id of ['community', 'floor', 'dropCounts']) $(id).hidden = mat
+  $('showDrops').parentElement.hidden = mat
+  $('keepBranches').hidden = mat
+  $('keepBranches').previousElementSibling.hidden = mat
   $('viewer').showModal()
   $('viewer').scrollTop = 0
   ui ??= viewer($('stage'))
@@ -329,11 +342,16 @@ function refresh(preserve = false) {
     model.add(group)
     if (!i) {
       focal = plant
-      const height = new Box3().setFromObject(group).getSize(new Vector3()).y
+      const dimensions = new Box3()
+        .setFromObject(plant.mat ? group.getObjectByName('Thallus') : group)
+        .getSize(new Vector3())
+      const height = plant.mat ? Math.max(...dimensions.toArray()) : dimensions.y
       $('metrics').innerHTML = [
-        [format('stature', height < 1 ? height : +height.toPrecision(3)), 'Height'],
-        [plant.axes.length, 'Shoots'],
-        [plant.leaves.length, 'Blades'],
+        [format('stature', height < 1 ? height : +height.toPrecision(3)), plant.mat ? 'Mat span' : 'Height'],
+        [plant.axes.length, plant.mat ? 'Branches' : 'Shoots'],
+        plant.mat
+          ? [plant.mat.discs.length, 'Discs']
+          : [plant.leaves.length, plant.foliage && plant.foliage.kind !== 'fan' ? 'Sprays' : 'Blades'],
       ]
         .map(([a, b]) => '<span><b>' + a + '</b>' + b + '</span>')
         .join('')
@@ -361,7 +379,7 @@ function refresh(preserve = false) {
   const event = focal.life
   const continuing = p.lifecycle === 'Continued growth'
   $('stageName').textContent = event.stage + ' · ' + p.age + '%'
-  $('fateRow').hidden = continuing
+  $('fateRow').hidden = continuing || !!focal.mat
   $('keepPercent').textContent = p.retention + '%'
   $('milestones').children[3].textContent = continuing ? 'Larger' : 'Decline'
   $('milestones').children[4].textContent = continuing ? 'Late' : 'End'
@@ -387,6 +405,37 @@ function refresh(preserve = false) {
         ' retention at decline.') +
     (years ? ' Showing accumulated detritus. Set years to zero for individual drops.' : '')
 
+  const f = focal.foliage
+  const dim = (m) => (m < 0.01 ? +(m * 1000).toFixed(1) + ' mm' : +(m * 100).toFixed(1) + ' cm')
+  const measures = []
+  if (f && focal.leaves.length) {
+    const label =
+      f.kind === 'needle'
+        ? 'Needle'
+        : f.kind === 'palmate'
+          ? 'Leaflet'
+          : f.kind === 'fan'
+            ? 'Fan blade'
+            : 'Leaf'
+    const lengths = focal.leaves.map((l) => l.len).sort((a, b) => a - b)
+    measures.push(label + ' ≈ ' + dim(lengths[Math.floor(lengths.length / 2)]))
+    if (f.kind === 'needle') measures.push('Finer sprays grouped')
+  }
+  if (focal.organs.length && p.reproduction === 'Nuts') {
+    const sizes = focal.organs.map((o) => o.size * 1.01)
+    measures.push('Nuts ' + dim(Math.min(...sizes)) + ' – ' + dim(Math.max(...sizes)))
+  }
+  $('organScale').textContent = measures.join(' · ')
+  model.userData.foliage = f ?? null
+  if (focal.mat) {
+    for (const [id, key] of matFields) {
+      $(id).value = p[key]
+      $(id + 'Out').textContent = p[key] + '%'
+    }
+    $('fateNote').textContent =
+      'A continuous thallus follows the host surface. Raise upright growth to extend the branching tufts. The host exports as a separate mesh.'
+    $('stageName').textContent = event.stage + ' · ' + p.age + '%'
+  }
   const { daylight, temp } = focal.env.season
   const { state: label, attached, dropped } = focal.condition
   $('phaseValue').textContent = p.orbit + '°'
@@ -453,11 +502,19 @@ function refresh(preserve = false) {
   ui.show(model, preserve === true)
 }
 function visibility() {
+  const mat = hosts.includes(selected.extension)
   model.traverse((o) => {
+    if (o.name === 'Substrate') o.visible = showHost
     if (o.name === 'Shed material' || o.name === 'Detritus') o.visible = $('showDrops').checked
     if (o.name === 'Blades' && o.parent.name !== 'Detritus') o.visible = blades
   })
-  $('skeleton').textContent = blades ? 'Hide blades' : 'Show blades'
+  $('skeleton').textContent = mat
+    ? showHost
+      ? 'Hide host'
+      : 'Show host'
+    : blades
+      ? 'Hide blades'
+      : 'Show blades'
 }
 for (const [id, key] of [
   ['growthMode', 'lifecycle'],
@@ -469,6 +526,22 @@ for (const [id, key] of [
     refresh($('lockView').checked)
   }
 }
+let showHost = true
+const matFields = [
+  ['matSpread', 'spread'],
+  ['matHabit', 'habit'],
+  ['matForks', 'forks'],
+]
+$('matHost').onchange = () => {
+  selected.extension = $('matHost').value
+  showHost = true
+  refresh()
+}
+for (const [id, key] of matFields)
+  $(id).oninput = () => {
+    selected[key] = +$(id).value
+    refresh($('lockView').checked)
+  }
 let pendingAge
 function updateAge() {
   cancelAnimationFrame(pendingAge)
@@ -501,7 +574,8 @@ $('phase').oninput = () => {
   refresh(true)
 }
 $('skeleton').onclick = () => {
-  blades = !blades
+  if (hosts.includes(selected.extension)) showHost = !showHost
+  else blades = !blades
   visibility()
   ui.draw()
 }
@@ -565,6 +639,11 @@ $('file').onchange = async (e) => {
   e.target.value = ''
 }
 setup()
+if (location.hash === '#lichen') {
+  $('study').value = 'Lichen mat'
+  $('study').onchange()
+  inspect(state.base, '· Lichen mat')
+}
 if (location.hash === '#lifecycle') {
   $('study').value = 'Plant lifecycles'
   $('study').onchange()

@@ -1,3 +1,4 @@
+import { foliage } from './foliage.js'
 import { season } from './season.js'
 // Local photon fractions in 400–500, 500–600, 600–700 and 700–750 nm.
 // Illustrative spectra at the organism, after atmosphere / water filtering.
@@ -42,11 +43,12 @@ export const genes = {
   spread: trait('Spread', 'Narrow forks → wide lateral growth'),
   support: trait('Rigidity', 'Flexible tissue → stiff woody axes'),
   blade: trait('Blade width', 'Bare tips → needles → broad blades'),
+  foliage: choice('Foliage', foliage, 'Physical leaf or needle size and shoot structure'),
   storage: trait('Stem storage', 'Slim axes → water-storing stems. Rigidity shapes the trunk and ribs'),
   extension: choice(
     'Extension',
-    { Upright: 0, Rhizome: 1, Runner: 2, Twining: 3 },
-    'Independent shoots, clonal spread or climbing around an implicit support',
+    { Upright: 0, Rhizome: 1, Runner: 2, Twining: 3, 'Rock outcrop': 4, 'Tree bark': 5 },
+    'Shoot extension or a lichen colony on a rock or bark surface',
   ),
   reproduction: choice(
     'Reproduction',
@@ -114,6 +116,7 @@ export const defaults = {
   co2: 420,
   light: 900,
   spectrum: 'Daylight',
+  foliage: 'Automatic',
   storage: 0,
   extension: 'Upright',
   reproduction: 'None',
@@ -179,14 +182,15 @@ export const studies = {
       temp: 9,
       soil: 'Rock',
       wetness: 48,
-      stature: 0.055,
-      habit: 4,
+      extension: 'Rock outcrop',
+      stature: 0.104,
+      habit: 38,
       forks: 86,
       spread: 77,
       support: 30,
       blade: 0,
     },
-    ['spread', 'forks', 'temp'],
+    ['spread', 'habit', 'forks'],
   ],
   'Desert rosette': [
     {
@@ -238,6 +242,7 @@ export const studies = {
   ],
   'Grandidier’s baobab': [
     {
+      foliage: 'Baobab',
       temp: 28,
       wetness: 37,
       stature: 28,
@@ -252,6 +257,7 @@ export const studies = {
   ],
   'Madagascar octopus tree': [
     {
+      foliage: 'Octopus tree',
       temp: 28,
       soil: 'Sand',
       wetness: 35,
@@ -291,15 +297,45 @@ export const studies = {
     ['blade', 'habit', 'extension'],
   ],
   'Rainforest canopy': [
-    { temp: 27, wetness: 67, stature: 36, habit: 80, forks: 83, spread: 85, support: 88, blade: 98 },
+    {
+      foliage: 'Tropical',
+      temp: 27,
+      wetness: 67,
+      stature: 36,
+      habit: 80,
+      forks: 83,
+      spread: 85,
+      support: 88,
+      blade: 98,
+    },
     ['habit', 'spread', 'forks'],
   ],
   'Giant sequoia': [
-    { temp: 18, wetness: 59, stature: 94, habit: 100, forks: 97, spread: 81, support: 99, blade: 22 },
+    {
+      foliage: 'Sequoia',
+      temp: 18,
+      wetness: 59,
+      stature: 94,
+      habit: 100,
+      forks: 97,
+      spread: 81,
+      support: 99,
+      blade: 22,
+    },
     ['forks', 'spread', 'wetness'],
   ],
   'Coastal conifers': [
-    { temp: 15, wetness: 64, stature: 52, habit: 98, forks: 97, spread: 72, support: 90, blade: 26 },
+    {
+      foliage: 'Douglas fir',
+      temp: 15,
+      wetness: 64,
+      stature: 52,
+      habit: 98,
+      forks: 97,
+      spread: 72,
+      support: 90,
+      blade: 26,
+    },
     ['wetness', 'light', 'temp'],
   ],
   'Prairie grass': [
@@ -342,7 +378,7 @@ export function validate(seed, p) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295)
     throw Error('Seed must be a 32-bit unsigned integer.')
   for (const [key, { items, min, max }] of Object.entries(fields)) {
-    const v = p[key]
+    const v = key === 'foliage' && p[key] === undefined ? 'Automatic' : p[key]
     if (items ? !items.includes(v) : !Number.isFinite(v) || v < min || v > max) throw Error('Invalid ' + key)
   }
 }

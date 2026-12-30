@@ -70,7 +70,7 @@ export function thumbnail(canvas, seed, p, scale) {
     model,
     canvas.width / canvas.height,
     scale,
-    scale ? 0.31 : 0.26 + 0.28 * (1 - plant.env.lift),
+    plant.mat ? (plant.mat.bark ? 0.18 : 1.15) : scale ? 0.31 : 0.26 + 0.28 * (1 - plant.env.lift),
     drops,
   )
   renderer.render(scene, camera)
@@ -95,7 +95,10 @@ export function viewer(stage) {
       h = stage.clientHeight
     if (!model || !w || !h) return
     renderer.setSize(w * Math.min(2, devicePixelRatio), h * Math.min(2, devicePixelRatio), false)
-    controls.target.copy(frame(camera, model, w / h))
+    const host = model.userData.parameters?.extension
+    controls.target.copy(
+      frame(camera, model, w / h, 0, host === 'Rock outcrop' ? 1.12 : host === 'Tree bark' ? 0.17 : 0.31),
+    )
     controls.update()
     draw()
   }
@@ -104,6 +107,7 @@ export function viewer(stage) {
     scene.remove(model)
     model.traverse((obj) => {
       if (obj.isMesh) {
+        if (obj.isInstancedMesh) obj.dispose()
         obj.geometry.dispose()
         obj.material.dispose()
       }

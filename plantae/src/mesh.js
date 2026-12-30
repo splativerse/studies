@@ -1,3 +1,5 @@
+import { matSurface } from './lichen.js'
+import { sprays } from './sprays.js'
 import {
   Color,
   BufferGeometry,
@@ -20,28 +22,39 @@ function surface(group, name) {
     colors.push(color.r * light, color.g * light, color.b * light)
     return positions.length / 3 - 1
   }
-  function finish() {
-    if (!indices.length) return
+  function geometry() {
     const geom = new BufferGeometry()
     geom.setAttribute('position', new Float32BufferAttribute(positions, 3))
     geom.setAttribute('color', new Float32BufferAttribute(colors, 3))
     geom.setIndex(indices)
     geom.computeVertexNormals()
+    return geom
+  }
+  function finish() {
+    if (!indices.length) return
     const mesh = new Mesh(
-      geom,
+      geometry(),
       new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: DoubleSide }),
     )
     mesh.name = name
     group.add(mesh)
   }
-  return { vertex, indices, finish }
+  return { vertex, indices, finish, geometry }
 }
 export function meshPlant(plant, preview = false) {
   const group = new Group()
   group.name = 'Plantae'
   group.userData = { version: 1, seed: plant.seed, parameters: plant.parameters }
   if (plant.condition) group.userData.condition = plant.condition
-  const stems = surface(group, 'Shoots')
+  if (plant.mat)
+    matSurface(
+      plant,
+      surface(group, 'Substrate'),
+      surface(group, 'Thallus'),
+      surface(group, 'Apothecia'),
+      preview,
+    )
+  const stems = surface(group, plant.mat ? 'Lichen branches' : 'Shoots')
   const retained = surface(group, 'Standing dead wood')
   const felled = surface(group, 'Downed stems')
   const blades = surface(group, 'Blades')
@@ -93,7 +106,9 @@ export function meshPlant(plant, preview = false) {
       prev = ring
     }
   }
+  if (plant.foliage) sprays(group, surface(group, 'Blades'), plant, preview)
   for (const leaf of plant.leaves) {
+    if (plant.foliage && !leaf.juvenile) continue
     const { color } = leaf
     const steps = preview ? 3 : plant.env.submerged ? 10 : 6
     const base = blades.vertex(leaf.origin, color, 0.53)
@@ -129,14 +144,21 @@ export function meshPlant(plant, preview = false) {
 // These are the released shoots themselves. Keep them distinct from the
 // long-term turnover sample, which represents many replacement plants.
 export function meshDrops(plant, preview = false) {
-  // An adult tree blade can stand for an entire spray. Show a single
-  // smaller blade when it lands, retaining the full volume in the ledger.
-  const leaves = plant.shed.leaves.map((l) => {
-    const scale = 1 - 0.65 * plant.env.wood * plant.env.habit
-    return { ...l, len: l.len * scale, half: l.half * scale }
-  })
+  const leaves = plant.foliage
+    ? plant.shed.leaves
+    : plant.shed.leaves.map((l) => {
+        const scale = 1 - 0.65 * plant.env.wood * plant.env.habit
+        return { ...l, len: l.len * scale, half: l.half * scale }
+      })
   const group = meshPlant(
-    { ...plant, axes: plant.shed.axes, leaves, organs: [], env: { ...plant.env, submerged: 0 } },
+    {
+      ...plant,
+      foliage: null,
+      axes: plant.shed.axes,
+      leaves,
+      organs: [],
+      env: { ...plant.env, submerged: 0 },
+    },
     preview,
   )
   group.name = 'Shed material'
@@ -146,6 +168,7 @@ export function meshDrops(plant, preview = false) {
 }
 export function dispose(group) {
   for (const mesh of group.children) {
+    if (mesh.isInstancedMesh) mesh.dispose()
     mesh.geometry.dispose()
     mesh.material.dispose()
   }

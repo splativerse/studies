@@ -1,3 +1,5 @@
+import { growMat, hosts } from './lichen.js'
+import { foliageModel } from './foliage.js'
 import { applyCondition } from './season.js'
 import { Color, Vector3 as V } from 'three'
 import { ageDefaults, clamp, express, mix, pigments, validate } from './model.js'
@@ -21,9 +23,10 @@ function around(dir, angle, azimuth) {
 // Coordinates in metres, Y up. A shoot is an ordered polyline with radii.
 // Child shoots and blades refer to an exact parent node, even at low detail.
 export function grow(seed, p, site = {}) {
-  p = { ...ageDefaults, ...p }
+  p = { ...ageDefaults, foliage: 'Automatic', ...p }
   validate(seed, p)
   const env = express(p, site.history ?? site)
+  if (hosts.includes(p.extension)) return growMat(seed, p, env, randomStream)
   const {
     storage,
     succulent,
@@ -40,6 +43,8 @@ export function grow(seed, p, site = {}) {
     potentialEnergy: energy,
     submerged,
   } = env
+  const foliage = foliageModel(p, env)
+  const bladeRandom = randomStream(seed ^ 0x1ea55)
   const rand = randomStream(seed)
   const phase = rand() * Math.PI * 2
   const axes = [],
@@ -59,7 +64,8 @@ export function grow(seed, p, site = {}) {
   const bark = green.clone().lerp(new Color(0x713f27), clamp(wood * 1.6 - 0.44))
   bark.lerp(new Color(0x35764b), clamp(succulent * 1.45)).lerp(new Color(0xb78a6b), bottle)
   const radiance = new Color(0xb7d934)
-  const maxOrder = branch < 0.09 ? 0 : branch < 0.32 ? 1 : branch < 0.59 ? 2 : 3
+  const largeCrown = foliage?.kind === 'broad' && reach > 10 && branch > 0.4
+  const maxOrder = largeCrown ? 3 : branch < 0.09 ? 0 : branch < 0.32 ? 1 : branch < 0.59 ? 2 : 3
 
   function shoot(parent, node, order, origin, direction, length, radius, id) {
     const rng = randomStream(id)
@@ -156,7 +162,7 @@ export function grow(seed, p, site = {}) {
           : 4
     for (let k = 0; k < amount; k++) {
       const f = mix(tip || succulent > 0.32 ? 0.13 : 0.69, 1, (k + 1) / amount)
-      const j = Math.ceil(f * count)
+      const j = foliage?.kind === 'fan' ? count : Math.ceil(f * count)
       const tangent = pts[j]
         .clone()
         .sub(pts[j - 1])
@@ -164,19 +170,28 @@ export function grow(seed, p, site = {}) {
       const leafDir = around(tangent, (1.46 - 0.94 * f) * (0.78 + 0.4 * rng()), turn + golden * k)
       leafDir.y = mix(Math.max(-0.38, leafDir.y), 0.75, submerged * 0.64)
       leafDir.normalize()
+      if (foliage?.kind === 'fan') {
+        const turn = k * golden + phase
+        leafDir.set(Math.cos(turn), 1.7 * f - 0.88, Math.sin(turn)).normalize()
+      }
       const side = new V()
         .crossVectors(leafDir, Math.abs(leafDir.y) > 0.98 ? new V(1, 0, 0) : up)
         .normalize()
         .applyAxisAngle(leafDir, (rng() - 0.5) * 1.48)
       const scale = (0.65 + 0.58 * rng()) * (1.24 - 0.5 * f)
-      // At large scale each terminal blade represents a spray of foliage.
-      // Preserve coverage as the same rule recurses into shorter twigs.
-      const spray = reach * (0.049 + 0.042 * energy) * (0.7 + 0.3 * wood)
+      // Tree height sets the reach of the carrier shoot, never the size of a leaf.
       const normalLen =
-        Math.max(spray, length * (0.32 + 0.36 * blade + 0.36 * submerged)) * scale * (tip ? 1 : 0.49)
-      const len = climbing
-        ? length * 0.097 * scale
-        : mix(normalLen, reach * 0.067 * scale, clamp(2.1 * succulent))
+        Math.max(
+          reach * (0.049 + 0.042 * energy) * (0.7 + 0.3 * wood),
+          length * (0.32 + 0.36 * blade + 0.36 * submerged),
+        ) *
+        scale *
+        (tip ? 1 : 0.49)
+      const len = foliage
+        ? foliage.length * (0.82 + 0.36 * bladeRandom())
+        : climbing
+          ? length * 0.097 * scale
+          : mix(normalLen, reach * 0.067 * scale, clamp(2.1 * succulent))
       const color = green.clone().multiplyScalar(0.28 + rng() * 0.73 + f * 0.24)
       if (p.pigment === 'Chlorophyll') color.lerp(radiance, 0.09 * f ** 3 * rng())
       leaves.push({
@@ -186,9 +201,11 @@ export function grow(seed, p, site = {}) {
         dir: leafDir,
         side,
         len,
-        half: len * (0.035 + 0.32 * width ** 1.54 + 0.085 * wood * habit) * (1 - 0.69 * submerged),
+        half: foliage
+          ? len * foliage.width * 0.58
+          : len * (0.035 + 0.32 * width ** 1.54 + 0.085 * wood * habit) * (1 - 0.69 * submerged),
         color,
-        bend: (0.18 + 0.39 * rng()) * (1 - wood * 0.7) * (1 - 1.55 * submerged),
+        bend: (foliage ? 0.36 : 1) * (0.18 + 0.39 * rng()) * (1 - wood * 0.7) * (1 - 1.55 * submerged),
         twist: rng() * 2 - 1,
       })
     }
@@ -232,7 +249,9 @@ export function grow(seed, p, site = {}) {
       clonal ? axes[0].pts[j] : new V(),
       dir,
       length,
-      length * radius,
+      length *
+        radius *
+        (bottle > 0.5 ? 0.71 : foliage && !['Sequoia', 'Fan palm'].includes(foliage.name) ? 0.68 : 1),
       rand() * 2 ** 32,
     )
   }
@@ -246,7 +265,8 @@ export function grow(seed, p, site = {}) {
       const index = buds[Math.floor(((i + pick()) * buds.length) / count)]
       const { pts } = axes[index]
       const dir = pts.at(-1).clone().sub(pts.at(-2)).normalize().lerp(up, 0.52).normalize()
-      const size = reach * (0.044 + 0.11 / Math.sqrt(count)) * (0.8 + 0.4 * pick())
+      const limit = p.reproduction === 'Nuts' ? 0.026 : p.reproduction === 'Berries' ? 0.009 : 0.036
+      const size = Math.min(limit, reach * (0.044 + 0.11 / Math.sqrt(count))) * (0.8 + 0.4 * pick())
       if (vine && !axes[index].order) {
         for (let node = 6; node < pts.length; node += 6) {
           const angle = (node * 6 * Math.PI) / (pts.length - 1)
@@ -256,7 +276,7 @@ export function grow(seed, p, site = {}) {
             node,
             origin: pts[node],
             dir: radial,
-            size: reach * 0.044,
+            size: Math.min(limit, reach * 0.044),
             turn: angle,
             type: p.reproduction,
           })
@@ -279,7 +299,7 @@ export function grow(seed, p, site = {}) {
     Object.assign(env, { water: now.water, usable: now.usable, energy: now.energy })
   }
   return applyCondition(
-    { seed, parameters: { ...p }, env, axes, leaves, organs },
+    { seed, parameters: { ...p }, env, axes, leaves, organs, foliage },
     randomStream(seed ^ 0x92353),
     randomStream(seed ^ 0x718af),
   )
