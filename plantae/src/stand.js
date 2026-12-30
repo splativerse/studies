@@ -11,7 +11,7 @@ function neighbor(p, rng, foliage) {
     size = rng()
   const vary = (v, x, range) => Math.round(100 * clamp((v + range * (2 * x - 1)) / 100))
   const stature = (ratio) => Math.max(0.025, Math.min(100, p.stature * ratio))
-  if (foliage === 'Fan palm')
+  if (foliage === 'Fan palm' || foliage === 'Coconut palm')
     return {
       ...p,
       foliage: 'Broadleaf',

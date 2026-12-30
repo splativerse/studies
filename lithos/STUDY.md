@@ -4,11 +4,12 @@ Start with the same water ice, seed and initial shape. Place it in a hydrocarbon
 
 ## First comparison
 
-The table reports mean sphericity over seeds 7, 199 and 1729. Each sample is 450 mm across its longest bounding-box dimension. The runs use each environment's suggested composition and formation, with the same controls for all other inputs. Reproduce the full 16-site table with `npm run study`.
+The table reports mean sphericity over seeds 7, 199 and 1729. Each sample is 450 mm across its longest bounding-box dimension. The runs use each environment's suggested composition and formation, with the same controls for all other inputs. Reproduce the full 17-site table with `npm run study`.
 
 | Setting | Initial fabric | Fresh | 33% | 67% | 100% |
 |---|---|---:|---:|---:|---:|
 | Earth river | Coarse igneous | .853 | .911 | .956 | .971 |
+| Earth volcanic | Contracted lava | .871 | .873 | .874 | .873 |
 | Earth desert | Bedded sediment | .836 | .822 | .784 | .758 |
 | Mercury | Impact-welded fragments | .825 | .809 | .781 | .748 |
 | Venus | Contracted lava | .871 | .873 | .874 | .874 |
@@ -52,3 +53,13 @@ All color palettes, world process weights and couplings are illustrative. A mate
 A deposit starts with 45 clasts. The reference stone stays at the origin. A separate random stream assigns secondary material to other stones. Earth river deposits using local material at gravel size and above default to a 35% chance of basalt. This is a visual scenario. Set the chance to zero for a single parent material. Sorting controls the size range. Gap fill tries up to 320 extra grains, with 45 placement attempts each. Raising the fill leaves the earlier positions intact. The minimum modeled long axis is 0.0625 mm.
 
 Each footprint has an enclosing disk. Rejection sampling leaves some open space. The [ground material](../materials/) fills the spaces with relief below the scale of the large clasts. The material follows projected area proxies and does not simulate sediment transport, particle settling or the measured distribution of any river.
+
+## Volcanic fields
+
+The [USGS description of Hawaiian flows](https://pubs.usgs.gov/gip/hawaii/page37.html) distinguishes two surfaces that can form from basalt. Pāhoehoe has a flexible, wrinkled skin. In the model, arcs fold across low lobes and align approximately with nearby lobes. ʻAʻā breaks into jagged clinker. Its fragments use irregular facets, cavities and shorter ridges. [Block flows](https://www.nps.gov/articles/000/block-flows.htm) can carry larger angular fragments with broad faces. The block preset uses andesite. These are static examples of cooled surfaces. There is no simulation of melt viscosity, transport or cooling time.
+
+A ground layer can record a previous event. [Tephra](https://pubs.usgs.gov/pp/p1563/introduction.html) is airborne ejecta. Ash is finer than 2 mm and lapilli are 2–64 mm across. The ash texture represents unresolved fines. A 1.2 m tile carries roughly 35–41 lapilli or cinder cells across. The larger meshes can be fragments brought in later. Clinker from flow breakup and ejected scoria can look similar while having different histories.
+
+**Field** keeps one center specimen and adds up to 24 large, 96 medium and 360 small stones. At minimum sorting their respective long axes span 55–98%, 14.5–41% and 2.2–10.5% of the reference. Higher sorting narrows the log ranges. The small band uses at most 5.6 m as its reference so individual sub-metre stones remain under the largest blocks. The general grain floor still applies. Large fragments use finer meshes. Each band has a separate seed stream. Changing only the number of small stones preserves all earlier positions.
+
+Eight projected axes bound the footprint of each rotated mesh. Candidate positions favor clusters near blocks and widen the search after failed attempts. Sizes, counts, probabilities and spacing are illustrative. This single layer omits stacking, burial and topographic sorting. JSON replays the recipe, GLB stores individual transform and geometry data in metres, and the material ZIP supplies the separately sampled ground.

@@ -60,6 +60,9 @@ function geology(seed, p) {
   const weld = origin === 'Impact welding',
     glass = origin === 'Quenching',
     tidal = origin === 'Tidal refreezing'
+  const ropes = origin === 'Rope folds',
+    clinker = origin === 'Clinker breakup',
+    block = origin === 'Block fracture'
   const vertical =
     2 ** ((form - 0.52) * 4.3) * (column ? 1.49 : fold ? 0.66 : origin === 'Sedimentation' ? 0.79 : 1)
   const depth = (0.54 + 0.38 * rng()) * (glass ? 0.56 : 1)
@@ -106,7 +109,7 @@ function geology(seed, p) {
   const c = new Color(),
     rust = new Color(0x9a5231),
     frost = new Color(0xcee2eb)
-  const planar = column || glass || salt
+  const planar = column || glass || salt || block
   const texture = planar ? 0.23 : 1
   function vertex({ x, y, z }, positions, colors) {
     let face = 0
@@ -191,7 +194,29 @@ function geology(seed, p) {
       if (t < 1.35) scar += h * (Math.max(0, 1 - t) * 2.8 - 0.56 * clamp(1 - Math.abs(t - 0.92) * 3))
     }
     radius = clamp(radius - scars * scar, 0.32, 1.65)
-    positions.push((x + 0.52 * skew * y) * radius, y * vertical * radius, depth * z * radius)
+    let crease = 0
+    if (clinker) {
+      const splinter = Math.abs(n(2.8 * x + 0.36 * medium, 1.55 * y, 3.1 * z)) ** 0.75
+      radius *= 1 + birth * (0.24 * (splinter - 0.45) + 0.084 * small + 0.028 * grit)
+      crease = 1 - splinter
+    }
+    if (block) radius = mix(radius, 1 / face, 0.49 * joint * birth)
+    let upper = 1
+    if (ropes) {
+      // Arcs transverse to flow. The compressed side of a fold has a
+      // pinched trough. Compress the underside of the cooled lobe.
+      radius = mix(radius, 1 + 0.21 * large + 0.047 * medium, 0.73)
+      const across = x * radius,
+        along = z * radius
+      const foldPhase =
+        phase +
+        (17 + 10 * frequency) *
+          (along + 0.29 * across ** 2 + 0.07 * Math.sin(5 * across + phase) + 0.06 * large + 0.023 * medium)
+      const crest = (0.5 + 0.5 * Math.cos(foldPhase + 0.36 * Math.sin(foldPhase))) ** 0.46
+      crease = (1 - crest) * clamp(y * 3)
+      upper = y > 0 ? 1 + birth * (0.52 * crest + 0.05 * Math.sin(3 * foldPhase) + 0.13 * medium) : 0.19
+    }
+    positions.push((x + 0.52 * skew * y) * radius, y * vertical * radius * upper, depth * z * radius)
 
     const crystal = n(19 * frequency * x, 19 * frequency * y, 19 * frequency * z)
     const grain =
@@ -224,6 +249,7 @@ function geology(seed, p) {
           1,
         ),
     )
+    if (ropes || clinker) c.multiplyScalar(1.18 - 0.69 * crease)
     colors.push(clamp(c.r), clamp(c.g), clamp(c.b))
   }
   return { vertex, e }
@@ -276,7 +302,13 @@ export function specimen(seed, p, level = 6) {
   const surface = new MeshStandardMaterial({
     vertexColors: true,
     metalness: e.material === 'Iron nickel' ? 0.64 : 0,
-    roughness: ['Water ice', 'Glass', 'Iron nickel'].includes(e.material) ? 0.4 : 0.91,
+    flatShading: ['Clinker breakup', 'Block fracture'].includes(e.origin),
+    roughness:
+      e.origin === 'Rope folds'
+        ? 0.57
+        : ['Water ice', 'Glass', 'Iron nickel'].includes(e.material)
+          ? 0.4
+          : 0.91,
   })
   const mesh = new Mesh(g, surface)
   mesh.name = e.material + ' · ' + grade(p.size)

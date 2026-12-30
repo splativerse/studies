@@ -27,7 +27,7 @@ export function compose(
 
 // Estimate the distribution once per tile. Uniform ranks make the requested
 // fractions stable across seeds. Blend only the two sides of a boundary.
-export function groundField(recipe, seed) {
+export function groundMask(recipe, seed) {
   const noise = noiseField(seed ^ 0x389f11)
   const w = recipe.patches
   const field = (x, y) =>
@@ -51,23 +51,36 @@ export function groundField(recipe, seed) {
         start,
         end,
         repeat: r.repeat ?? 1,
-        sample: surface(r, (seed + Math.imul(i, 0x531d9)) >>> 0),
+        recipe: r,
+        index: i,
         scale: r.depth / recipe.depth,
         ice: r.ice,
       }
     })
     .filter((a) => a.end > a.start)
+  const hit = {}
+  function locate(x, y) {
+    const u = bin(x, y),
+      j = Math.floor(u)
+    const rank = cdf[j] + (cdf[j + 1] - cdf[j]) * (u - j)
+    let k = 0
+    while (k < sources.length - 1 && rank > sources[k].end) k++
+    hit.rank = rank
+    hit.k = k
+    return hit
+  }
+  return { sources, locate, at: (x, y) => sources[locate(x, y).k].recipe }
+}
+export function groundField(recipe, seed) {
+  const { sources, locate } = groundMask(recipe, seed)
+  for (const s of sources) s.sample = surface(s.recipe, (seed + Math.imul(s.index, 0x531d9)) >>> 0)
   const temp = new Float32Array(5)
   function read(s, x, y, f, i) {
     s.sample(x * s.repeat, y * s.repeat, f, i)
     f[i + 3] = 0.5 + (f[i + 3] - 0.5) * s.scale
   }
   return (x, y, f, i) => {
-    const u = bin(x, y),
-      j = Math.floor(u)
-    const rank = cdf[j] + (cdf[j + 1] - cdf[j]) * (u - j)
-    let k = 0
-    while (k < sources.length - 1 && rank > sources[k].end) k++
+    const { rank, k } = locate(x, y)
     const a = sources[k]
     read(a, x, y, f, i)
     const d = rank - a.start < a.end - rank ? -1 : 1

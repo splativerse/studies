@@ -10,13 +10,13 @@ These tiles are reusable surface studies. The GLB exports retain their vertex co
 
 ## Ground under the sample
 
-Try [river cobbles](https://splativerse.github.io/studies/lithos/dist/lithos.html#cobbles). Close the material dialog to change the deposit. **Ground & PBR preview** reopens it over the new bed. Drag to orbit, scroll to zoom and click **Relight** to return to the flat tile. In Botanist, open **Compose PBR textures** and select **3D sample**. The preview uses shadows and all five maps on a separate plane. It limits displacement and gently varies the UVs on large repeats. The plane stays out of the GLB.
+Try [river cobbles](https://splativerse.github.io/studies/lithos/dist/lithos.html#cobbles). Close the material dialog to change the deposit. **Ground & PBR preview** reopens it over the new bed. Drag to orbit, scroll to zoom and click **Relight** to return to the flat tile. In Botanist, open **Compose PBR textures** and select **3D sample**. The preview uses shadows and all five maps on a separate plane. It limits displacement on undersampled ground and uses world-space sampling by default. The plane stays out of the GLB.
 
 **Ground mix** starts from the actual study inputs. A slider changes one share and redistributes the remainder proportionally. **Patch frequency** controls the number of broad noise features per tile. A periodic noise field ranked against a sampled histogram assigns the requested area fractions approximately. The two nearest materials blend at each transition. The generator adjusts their height ranges before calculating normals and occlusion.
 
-- Lithos uses the displayed clast materials and weights them by the square of the long axis. The bed includes fines and gravel at a nominal tile width of four reference stones. Sorting and fill change the gravel fraction.
+- Lithos uses the displayed clast materials and weights them by the square of the long axis. Local sediment uses a tile width of four reference stones up to 1.25 m. Volcanic fields have independent substrate sizes. Sorting and fill change the gravel fraction.
 - Plantae uses the selected members, their crown footprints and the ratio of surface stock to turnover. Lichen gets a separate host and thallus mix. The plant survey floor defaults to one metre.
-- Botanist uses the substrate frequencies of all 512 samples. Grass and leafy vegetation contribute thatch and humus. Lichen and leafless forms supply no blade litter. The preview places up to nine vegetated plots or 25 for grassland. Plot layout is illustrative.
+- Botanist uses the substrate frequencies of all 512 samples. Grass and leafy vegetation contribute thatch and humus. Lichen and leafless forms supply no blade litter. The preview samples up to nine vegetated plots or 25 for grassland. Planting positions use the dominant world-space material at the root.
 
 **3 matching ground tiles** writes three five-map folders plus one recipe. Keep orientation and UV scale consistent. The first seed supplies a shared strip on all four sides. After deformation, the other two fields blend toward that strip before normal and occlusion calculation. The shared strip can still make patterns visible over large areas.
 
@@ -58,3 +58,15 @@ function replay(manifest, index = 0) {
 ```
 
 From the repository root, install dependencies in Plantae, Botanist and Lithos. Run `node --test materials/materials.test.js`. After changing the shared generator, rebuild all three studies. The standalone pages include their own worker and the [fflate](https://github.com/101arrowz/fflate) ZIP writer supplied with Three.js.
+
+## Sampling over long distances
+
+Select **World blend** in a 3D sample to compare it with **Tile grid**. The switch changes the surface preview while the camera and specimen positions stay fixed. The raw maps and 2×2 view remain periodic. The left images below use a regular grid and the right images use world blending.
+
+![Identical palm and basalt compositions with grid and world sampling](world-comparison.webp)
+
+The [sampler](tiling.js) takes X and Z in metres, the tile width and an unsigned seed. Adjacent terrain patches must use the same world origin and seed. Following [Heitz and Neyret](https://eheitzresearch.wordpress.com/722-2/) and [Mikkelsen](https://raw.githubusercontent.com/mmikk/mmikk.github.io/master/papers3d/mm_hex_compressed.pdf), each triangle of a world-space lattice selects three translated regions of the same source tile. Fourth-power weights concentrate transitions near patch boundaries. All maps share offsets and weights. Translation preserves directional features and tangent directions. Explicit gradients keep mip selection independent of the offsets. A second, slower world-space field varies the albedo.
+
+This implementation uses three lookups per channel. It omits histogram matching. Sharp features may blend at patch edges. Large worlds should preserve integer lattice coordinates across origin rebasing and evaluate local fractions near the camera to avoid float precision loss. Renderers using only the exported PNGs will still see repeats. The ZIP identifies the world sampling convention and includes the seed and tile width. Use the companion function `patchSamples` to recover UVs and weights with a top-left image origin.
+
+Run `node --test materials/tiling.test.js` to check continuity and the correlation at one tile of displacement. Over a 1,024 m synthetic sinusoidal test signal, normalized similarity falls from 1.000 for regular repetition to 0.032 for this seed. This measures the sampling pattern on a test signal, not the appearance of every material.

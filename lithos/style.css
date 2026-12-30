@@ -573,3 +573,36 @@ a {
 [hidden] {
   display: none !important;
 }
+#fieldControls {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#fieldControls label,
+#pbr #fieldControls label {
+  margin: 0 0 8px;
+  display: block;
+}
+#fieldControls select {
+  display: block;
+  margin-top: 3px;
+  width: 100%;
+}
+#fieldControls input[type='range'],
+#pbr #fieldControls input[type='range'] {
+  margin: 4px 0;
+}
+#fieldControls output {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+#fieldSummary {
+  display: block;
+  line-height: 1.35;
+  color: var(--muted);
+}
+#sampleTextures {
+  width: 100%;
+  margin: 10px 0 0;
+}

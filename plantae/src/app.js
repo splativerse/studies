@@ -423,7 +423,9 @@ function refresh(preserve = false) {
   if (fans?.length) {
     const live = fans.filter((f) => !f.dry)
     const mid = (k) => live.map((f) => f[k]).sort((a, b) => a - b)[Math.floor(live.length / 2)]
-    if (live.length) measures.push('Fan span ' + dim(mid('span')), 'Petiole ' + dim(mid('petiole')))
+    if (live.length && f?.name === 'Coconut palm')
+      measures.push('Frond ' + dim(mid('length')), 'Span ' + dim(mid('span')))
+    else if (live.length) measures.push('Fan span ' + dim(mid('span')), 'Petiole ' + dim(mid('petiole')))
     measures.push(live.length + ' live · ' + (fans.length - live.length) + ' dry')
   } else if (focal.leaves.length) {
     const label =

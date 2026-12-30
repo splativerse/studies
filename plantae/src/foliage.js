@@ -20,6 +20,7 @@ export const foliage = {
   Sequoia: [0.45, 0.26, 2.9, 15, 4, 'needle'],
   'Douglas fir': [2.5, 0.06, 1.65, 13, 5, 'needle'],
   'Small leaf': [2, 0.32, 0.1, 3, 6],
+  'Coconut palm': [440, 0.28, 0, 0, 0, 'fan'],
 }
 
 export function foliageModel(p, env) {
@@ -36,7 +37,7 @@ export function foliageModel(p, env) {
           : 'Broadleaf'
         : null
       : p.foliage
-  if (!name || (name === 'Fan palm' && p.extension !== 'Upright')) return null
+  if (!name || (foliage[name]?.[5] === 'fan' && p.extension !== 'Upright')) return null
   const [cm, width, shoot, branches, leaves, kind = 'broad'] = foliage[name]
   const length = (cm / 100) * (0.87 + 0.13 * env.water)
   const twig = Math.min(shoot, env.reach * 0.09)

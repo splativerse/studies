@@ -1,10 +1,11 @@
 import { zipSync } from '../../plantae/src/zip.js'
 import { materials } from '../../materials/ui.js'
+import { cover, groundPlan } from './ground.js'
 import { arrangement, collection } from './surfaces.js'
 import { $, button, save, facts, fmt } from '../../atlas/ui.js'
 import { thumbnail } from '../../plantae/src/render.js'
 import { climates } from './climate.js'
-import { profileFile, habitats, initial, references, settings, survey, transect } from './model.js'
+import { profileFile, geology, habitats, initial, references, settings, survey, transect } from './model.js'
 
 const families = { A: 'Tropical', B: 'Dry', C: 'Temperate', D: 'Continental', E: 'Polar' }
 const colors = [
@@ -58,6 +59,14 @@ let state = { ...initial },
   key,
   revision = 0,
   timer
+for (const name of geology) $('geology').append(new Option(name, name))
+for (const k of ['geology', 'stones'])
+  $(k).onchange = () => {
+    state[k] = k === 'stones' ? +$(k).value : $(k).value
+    refresh()
+    if ($('pbr').open) openGround()
+  }
+$('stones').oninput = () => ($('stonesValue').textContent = $('stones').value + ' / 100')
 for (const h of habitats) $('habitat').append(new Option(h, h))
 $('habitat').onchange = () => {
   state.habitat = $('habitat').value
@@ -89,6 +98,8 @@ for (const [label, [from, to, position]] of Object.entries(paths)) {
         to,
         position,
         spread: 55,
+        geology: 'Site estimate',
+        stones: 50,
         habitat: label === 'Prairie' ? 'Grassland' : 'Reference',
       })
       refresh()
@@ -290,6 +301,18 @@ function refresh(defer = false) {
     key = next
   }
   result = survey(state)
+  const geo = cover(result)
+  $('geology').value = result.settings.geology
+  $('stones').value = result.settings.stones
+  $('stonesValue').textContent = result.settings.stones + ' / 100'
+  $('geologyNote').textContent =
+    geo.name +
+    ' · ' +
+    percent(geo.share) +
+    ' of the tile. ' +
+    (result.bare === 1
+      ? 'Permanent ice excludes rooted plants.'
+      : 'Changing these controls reloads the ground mix.')
   const e = result.environment
   $('title').textContent = families[e.code[0]] + ' · ' + name(e.code)
   $('left').textContent = state.from
@@ -349,6 +372,28 @@ if (location.hash === '#prairie') $('presets').firstElementChild.click()
 else refresh()
 
 const showTextures = materials(zipSync)
-$('textures').onclick = () =>
-  showTextures(collection(result), state.seed, (Group) => arrangement(result, Group))
+function openGround() {
+  showTextures(
+    collection(result),
+    state.seed,
+    (Group, bed) => arrangement(result, Group, bed),
+    $('geologyControls'),
+    (bed, seed) => groundPlan(result, bed, seed),
+  )
+}
+$('textures').onclick = openGround
+$('beach').onclick = () => {
+  Object.assign(state, {
+    from: 'Af',
+    to: 'Am',
+    position: 15,
+    spread: 18,
+    habitat: 'Palm grove',
+    geology: 'Black sand',
+    stones: 50,
+  })
+  refresh()
+  openGround()
+}
+if (location.hash === '#beach') $('beach').click()
 if (location.hash === '#textures') $('textures').click()

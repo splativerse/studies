@@ -53,7 +53,8 @@ export function grow(seed, p, site = {}) {
     leaves = []
   const grass =
     p.forks === 0 && p.support <= 25 && p.blade <= 30 && p.blade > 0 && !p.storage && submerged < 0.2
-  const palm = p.foliage === 'Fan palm' && p.extension === 'Upright'
+  const coconut = p.foliage === 'Coconut palm'
+  const palm = (coconut || p.foliage === 'Fan palm') && p.extension === 'Upright'
   const cane = foliage?.name === 'Bamboo'
   const umbrella = foliage?.name === 'Acacia'
   const special = specialForms.includes(p.extension)
@@ -110,6 +111,7 @@ export function grow(seed, p, site = {}) {
             : (0.055 + 0.21 * (1 - wood)) * (order ? 1 : 1 - habit * 0.73) * (1 - 0.92 * storage)
       dir = around(dir, rng() * wobble, rng() * 6.28)
       if (grass) dir.y += 0.13 * (1 - t)
+      if (coconut) dir.y += 0.05 * (t - 0.58)
       dir.y += order ? 0.045 * lift - 0.02 : 0.055 * (lift - 0.43) - 0.064 * t * (1 - wood)
       dir.x += submerged * 0.16 * Math.cos(t * 7 + wave)
       dir.z += submerged * 0.07 * Math.sin(t * 9 + wave)
@@ -312,7 +314,9 @@ export function grow(seed, p, site = {}) {
       : umbrella
         ? 0.07
         : palm
-          ? 0.045 * rand()
+          ? coconut
+            ? 0.1 + 0.32 * rand()
+            : 0.045 * rand()
           : (1 - lift) * (grass ? 0.32 + 0.73 * spread : clonal ? 0.4 : 1.56) * (0.56 + 0.58 * rand())
     const dir = new V(Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a))
     const length = reach * (i === 0 ? 1 : 0.53 + 0.49 * rand())
@@ -332,7 +336,9 @@ export function grow(seed, p, site = {}) {
       dir,
       length,
       palm
-        ? Math.min(0.445, env.earthReach * 0.024)
+        ? coconut
+          ? Math.min(0.29, env.earthReach * 0.017)
+          : Math.min(0.445, env.earthReach * 0.024)
         : length *
             (env.earthReach / reach) *
             radius *

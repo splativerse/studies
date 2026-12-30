@@ -1,3 +1,4 @@
+import { validateField } from './fields.js'
 import { keys, fields, validate, sample, origins, worlds } from './model.js'
 export function choices(axes) {
   if (axes.length === 8) return [2]
@@ -58,6 +59,10 @@ export function restore(data) {
   const { seed, params, base, axes, n, survey } = data
   if (params) {
     validate(seed, params)
+    if (data.composition !== undefined) {
+      if (data.deposit !== true) throw Error('Invalid field')
+      validateField(seed, params, data)
+    }
     if (
       data.sorting !== undefined &&
       (!Number.isFinite(data.sorting) || data.sorting < 0 || data.sorting > 100)

@@ -116,6 +116,24 @@ export function surface(recipe, seed) {
       h =
         0.54 + 0.21 * broad + 0.1 * detail + 0.16 * (c.id - 0.5) + 0.13 * fibre + 0.047 * grit - 0.39 * split
       rough = 0.18 * split + 0.21 * grit - 0.14 * fibre
+    } else if (kind === 'stone' && recipe.crust === 'rope') {
+      // Integer cycles and wrapped distortion keep the flow skin periodic.
+      const arc = y + 0.092 * noise(x, y, 4, 2) + 0.021 * noise(x, y, 9, 4) + 0.004 * detail
+      const angle = tau * (scale * arc + phase + 0.09 * noise(x, y, 6))
+      const rib = (0.5 + 0.5 * Math.cos(angle + 0.41 * Math.sin(angle))) ** 0.44
+      const split = seam * cracks
+      pigment = 0.39 * broad + 0.19 * grit + 0.28 * (rib - 0.58) - 0.33 * split + 0.15 * detail
+      h = 0.18 + 0.55 * rib + 0.095 * broad + 0.047 * grit + 0.044 * Math.sin(3 * angle) - 0.18 * split
+      rough = 0.21 * (1 - rib) + 0.11 * grit + 0.11 * split
+    } else if (kind === 'stone' && (recipe.crust === 'block' || recipe.crust === 'clinker')) {
+      const jagged = recipe.crust === 'clinker'
+      const ridge = smooth(clamp(c.edge * (jagged ? 4 : 8)))
+      const chip = jagged ? Math.abs(noise(u, v, 42)) + 0.5 * Math.abs(grit) : 0.04 * grit
+      const cavity = pores * smooth(clamp((0.25 - grain(u, v).radius) * 8))
+      pigment =
+        0.81 * (c.id - 0.5) + 0.29 * broad + 0.32 * grit + 0.49 * chip - 0.33 * cavity - 0.3 * (1 - ridge)
+      h = 0.13 + ridge * (0.28 + 0.32 * c.id + 0.47 * chip) + 0.075 * broad - 0.19 * cavity + 0.045 * grit
+      rough = 0.14 * (1 - ridge) + 0.23 * grit + 0.18 * cavity
     } else if (kind === 'gravel') {
       // A rounded crown over each grain. Cell edges truncate colliding grains.
       const size = 0.34 + 0.32 * c.id

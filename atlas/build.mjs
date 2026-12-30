@@ -13,6 +13,15 @@ const worker =
 const bundle = await build({
   define: { ...(id === 'botanist' ? await materialWorker(build) : {}), WORKER: JSON.stringify(worker) },
   entryPoints: ['src/app.js'],
+  // Lithos and Plantae both import Three. Resolve them to one copy
+  // when their meshes share a Botanist scene.
+  alias:
+    id === 'botanist'
+      ? {
+          'three/addons': process.cwd() + '/../plantae/node_modules/three/examples/jsm',
+          three: process.cwd() + '/../plantae/node_modules/three/build/three.module.js',
+        }
+      : {},
   nodePaths: id === 'botanist' ? [process.cwd() + '/../plantae/node_modules'] : [],
   bundle: true,
   write: false,

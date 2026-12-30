@@ -1,5 +1,7 @@
 # Botanist
 
+[Visit a black sand palm grove](https://splativerse.github.io/studies/botanist/dist/botanist.html#beach). Try changing **Geological setting** to clinker or ropy lava. **Site estimate** suggests a substrate from the climate and community. **Soil only** removes Lithos material and stones. The same controls appear beside the 3D preview. Changes regenerate the bed and survey. Export a custom material mix before switching sites.
+
 [Explore prairie](https://splativerse.github.io/studies/botanist/dist/botanist.html#prairie) from shortgrass through mixed-grass to tallgrass. Hold position and seed steady, then change **Plant community** to see other forms in the same climate. See the [tree scale audit](TREE_SCALE.md) for measurements.
 
 Select **Compose PBR textures** to combine litter from the sampled community with its substrate. Saved surveys include the initial material recipes. [Try the texture viewer](https://splativerse.github.io/studies/botanist/dist/botanist.html#textures) · [Wavelet controls and PBR exports](../materials/)
@@ -39,6 +41,7 @@ The bundled page runs offline. Keep the repository folders together to open a sp
 
 ```sh
 npm ci --prefix plantae
+npm ci --prefix lithos
 cd botanist
 npm ci
 npm test

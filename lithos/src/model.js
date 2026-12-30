@@ -180,6 +180,17 @@ export const worlds = {
     0x973b16,
     'Fictional volcanic world with porous ejecta and severe thermal shock.',
   ),
+  'Earth volcanic': site(
+    'Basalt',
+    0.08,
+    0.19,
+    0.58,
+    0.04,
+    0,
+    0.13,
+    0x9e6548,
+    'Cooled lava and loose ejecta. Cooling opens fractures and oxidation colors the exposed surfaces.',
+  ),
 }
 // Pale / base / dark colors describe local material, independent of site coatings.
 function rock(pale, base, dark, density, resistance, layers, voids, soluble, grain) {
@@ -199,6 +210,7 @@ export const rocks = {
   Salt: rock(0xfff9e6, 0xebbdb2, 0xad5350, 2150, 0.31, 0.42, 0.08, 1, 0.31),
   Glass: rock(0xa491b0, 0x3f3448, 0x17131c, 2400, 0.71, 0.12, 0.03, 0.02, 0.04),
   Scoria: rock(0xb65a3d, 0x6e332b, 0x201a19, 2600, 0.32, 0.02, 1, 0.13, 0.39),
+  Andesite: rock(0xbdb4a9, 0x716c69, 0x302d30, 2670, 0.74, 0.06, 0.09, 0.08, 0.56),
 }
 export const origins = {
   'Slow cooling': 'Melt cools slowly. Coarse interlocking crystals define the fresh surface.',
@@ -220,8 +232,15 @@ export const origins = {
     'Repeated deposition from vapor builds nested, uneven frost terraces on a cold substrate.',
   'Flow banding': 'Shear in moving melt stretches contrasting layers into lenses before solidification.',
   Quenching: 'Rapid cooling preserves glass and a curved shell-like fracture pattern.',
+  'Rope folds':
+    'The pliable skin of pāhoehoe buckles as slower crust meets moving lava. Fold spacing follows fabric scale.',
+  'Clinker breakup':
+    'The brittle skin of an ʻaʻā flow breaks into rough, jagged pieces as the flow advances.',
+  'Block fracture':
+    'A thick coherent crust fractures into angular blocks with broad faces. Andesitic flows can develop this surface.',
 }
 const typical = {
+  Andesite: 'Block fracture',
   Granite: 'Slow cooling',
   Basalt: 'Lava contraction',
   Sandstone: 'Sedimentation',
@@ -288,6 +307,17 @@ export const defaults = {
   stress: 54,
   solution: 77,
   impact: 55,
+}
+const volcanic = {
+  world: 'Earth volcanic',
+  material: 'Basalt',
+  transport: 0,
+  wind: 12,
+  exposure: 18,
+  bedding: 6,
+  solution: 24,
+  stress: 72,
+  impact: 10,
 }
 export const studies = {
   'World survey': [{ material: 'Local', size: 450, exposure: 85 }, ['world', 'exposure']],
@@ -356,6 +386,34 @@ export const studies = {
   ],
   'Glass desert': [{ world: 'Glass', size: 240, form: 33, exposure: 70 }, ['wind', 'form', 'fabric']],
   'Ember lava field': [{ world: 'Ember', size: 1500, pores: 90, exposure: 63 }, ['pores', 'impact', 'form']],
+  'Basalt over tephra': [
+    { ...volcanic, origin: 'Gas expansion', size: 2600, joints: 76, form: 42, pores: 62 },
+    ['size', 'pores', 'form'],
+  ],
+  'Pāhoehoe · rope folds': [
+    { ...volcanic, origin: 'Rope folds', size: 3600, form: 15, fabric: 64, pores: 17, joints: 18 },
+    ['fabric', 'form', 'exposure'],
+  ],
+  'ʻAʻā · clinker': [
+    { ...volcanic, origin: 'Clinker breakup', size: 1800, form: 50, joints: 86, pores: 78, fabric: 42 },
+    ['pores', 'form', 'fabric'],
+  ],
+  'Andesite · block flow': [
+    {
+      ...volcanic,
+      material: 'Andesite',
+      origin: 'Block fracture',
+      size: 8100,
+      form: 47,
+      joints: 97,
+      pores: 11,
+    },
+    ['form', 'joints', 'stress'],
+  ],
+  'Scoria · cinder bed': [
+    { ...volcanic, material: 'Scoria', origin: 'Gas expansion', size: 420, form: 46, pores: 99, joints: 56 },
+    ['pores', 'size', 'exposure'],
+  ],
 }
 export const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x))
 export const mix = (x, y, t) => x + (y - x) * t
@@ -412,7 +470,13 @@ export function derive(p) {
   )
   const scars = clamp((wear * w.impact * p.impact) / 100)
   const pores = clamp(
-    (((0.14 + 0.38 * r.voids + (origin === 'Gas expansion' ? 0.81 : origin === 'Dust accretion' ? 0.57 : 0)) *
+    (((0.14 +
+      0.38 * r.voids +
+      (['Gas expansion', 'Clinker breakup'].includes(origin)
+        ? 0.81
+        : origin === 'Dust accretion'
+          ? 0.57
+          : 0)) *
       p.pores) /
       100) *
       (0.5 + size) +

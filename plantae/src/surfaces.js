@@ -99,7 +99,7 @@ export function plantSurfaces(p, plant) {
           }
         : { label: 'Stem · fibres', kind: 'blade', base: stemColor, roughness: 0.54, depth: 0.02 }
   if (f?.kind === 'fan') {
-    blade.label = 'Fan · parallel pleats'
+    blade.label = f.name === 'Coconut palm' ? 'Pinna · parallel veins' : 'Fan · parallel pleats'
     stem.kind = 'palm'
     stem.label = 'Trunk · leaf scars'
     stem.depth = 0.029

@@ -4,6 +4,8 @@ import { bedSurfaces } from './surfaces.js'
 import { Vector3 } from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { defaults, derive, fields, format, grade, keys, origins, sample, studies } from './model.js'
+import { field } from './field.js'
+import { bands, beds, bandLimits, compositions, fieldPreset } from './fields.js'
 import { atlas, choices, recipe, restore } from './atlas.js'
 import { specimen, deposit, measure } from './rock.js'
 import { thumbnail, viewer } from './render.js'
@@ -254,11 +256,38 @@ let ui,
   model,
   selected,
   pile = false,
+  grouped = false,
+  original,
   fresh = false
 options($('secondary'), names(fields.material.items), 'Local')
+options($('composition'), names(Object.keys(compositions)), 'Mixed sizes')
+options($('bed'), names(beds), beds[0])
+for (const { key, label, limit } of bands) {
+  const el = document.createElement('label')
+  el.innerHTML =
+    label + ' <output id="' + key + 'Out"></output><input type="range" id="' + key + '" max="' + limit + '">'
+  $('populations').append(el)
+}
+function configure(settings) {
+  for (const k of [
+    'composition',
+    'bed',
+    'large',
+    'medium',
+    'small',
+    'spacing',
+    'sorting',
+    'secondary',
+    'fraction',
+  ])
+    $(k).value = settings[k]
+}
 function inspect(p, id, settings = {}) {
   $('tip').hidden = true
+  original = { ...p }
   selected = { ...p }
+  grouped = !!settings.composition
+  configure(grouped ? settings : fieldPreset('Mixed sizes', p))
   pile = !!settings.deposit
   fresh = false
   $('sorting').value = settings.sorting ?? 50
@@ -277,9 +306,21 @@ function update(keep = false) {
   const p = { ...selected, exposure: fresh ? 0 : selected.exposure }
   const seed = state.seed,
     sorting = +$('sorting').value
-  model = pile
-    ? deposit(seed, p, sorting, +$('fill').value, $('secondary').value, +$('fraction').value)
-    : specimen(seed, p)
+  model = grouped
+    ? field(seed, p, {
+        composition: $('composition').value,
+        bed: $('bed').value,
+        large: +$('large').value,
+        medium: +$('medium').value,
+        small: +$('small').value,
+        spacing: +$('spacing').value,
+        sorting,
+        secondary: $('secondary').value,
+        fraction: +$('fraction').value,
+      })
+    : pile
+      ? deposit(seed, p, sorting, +$('fill').value, $('secondary').value, +$('fraction').value)
+      : specimen(seed, p)
   const focus = pile ? model.children[0] : model
   const g = focus.geometry,
     stats = measure(g),
@@ -288,7 +329,24 @@ function update(keep = false) {
   $('name').textContent = e.material + ' · ' + grade(p.size).toLowerCase()
   $('source').textContent = p.world + '  /  ' + e.origin
   $('single').ariaPressed = String(!pile)
-  $('pile').ariaPressed = String(pile)
+  $('pile').ariaPressed = String(pile && !grouped)
+  $('field').ariaPressed = String(grouped)
+  $('fieldControls').hidden = !grouped
+  $('gapControl').hidden = grouped
+  if (grouped) {
+    $('anchor').value =
+      (1000 * Math.log(p.size / fields.size.min)) / Math.log(fields.size.max / fields.size.min)
+    $('spacingOut').textContent = $('spacing').value + '%'
+    $('centerSize').textContent = format('size', p.size)
+    for (const band of bands) {
+      const range = bandLimits(p.size, band, sorting)
+        .map((x) => format('size', x))
+        .join(' – ')
+      $(band.key + 'Out').textContent = $(band.key).value + ' · ' + range
+    }
+    $('fieldSummary').textContent =
+      model.children.length + ' stones · Seed ' + seed + ' · Field edits reload the ground mix.'
+  }
   $('fresh').ariaPressed = String(fresh)
   $('fresh').textContent = fresh ? 'Return to sample' : 'Fresh break'
   $('age').value = p.exposure
@@ -297,7 +355,7 @@ function update(keep = false) {
   $('depositControls').hidden = !pile
   $('fillOut').textContent = $('fill').value + '%'
   $('fractionOut').textContent = $('fraction').value + '%'
-  $('pile').textContent = pile ? 'Deposit · ' + model.children.length : 'Deposit'
+  $('pile').textContent = pile && !grouped ? 'Deposit · ' + model.children.length : 'Deposit'
   $('sortOut').textContent = sorting + '%'
   const mass = stats.volume * e.r.density
   const massText =
@@ -351,6 +409,7 @@ function update(keep = false) {
     row('Triangles', stats.triangles) +
     keys.map((k) => row(fields[k].label, format(k, p[k]))).join('')
   ui.show(model, keep)
+  if (grouped && $('pbr').open) previewSample()
 }
 $('age').oninput = () => {
   selected.exposure = +$('age').value
@@ -358,11 +417,42 @@ $('age').oninput = () => {
   update(true)
 }
 for (const k of ['sorting', 'fill', 'fraction', 'secondary']) $(k).oninput = () => update()
+$('composition').onchange = () => {
+  const settings = fieldPreset($('composition').value, original)
+  selected = settings.params
+  fresh = false
+  configure(settings)
+  update()
+}
+$('bed').onchange = () => update()
+// Rebuild on release while dragging. Other input (including keys)
+// immediately updates both the geometry and its downloadable recipe.
+for (const k of ['large', 'medium', 'small', 'spacing', 'anchor']) {
+  const el = $(k)
+  let changed = false
+  el.onpointerdown = (e) => el.setPointerCapture(e.pointerId)
+  el.oninput = () => {
+    if (k === 'anchor') selected.size = sample('size', +el.value / 1000)
+    if (!el.matches(':active')) return update()
+    changed = true
+    if (k === 'anchor') $('centerSize').textContent = format('size', selected.size)
+    else $(k + 'Out').textContent = el.value + (k === 'spacing' ? '%' : '')
+  }
+  el.onchange = el.onlostpointercapture = () => {
+    if (changed) update()
+    changed = false
+  }
+}
+$('field').onclick = () => {
+  grouped = pile = true
+  update()
+}
 $('single').onclick = () => {
-  pile = false
+  grouped = pile = false
   update()
 }
 $('pile').onclick = () => {
+  grouped = false
   pile = true
   update()
 }
@@ -371,7 +461,12 @@ $('fresh').onclick = () => {
   update(true)
 }
 $('reset').onclick = () => ui.fit()
-$('inspect').onclick = () => inspect(state.base)
+$('inspect').onclick = () => {
+  const name = $('study').value
+  if (Object.hasOwn(compositions, name)) {
+    inspect(state.base, 'Base', fieldPreset(name, state.base))
+  } else inspect(state.base)
+}
 $('guide').onclick = () => $('notes').showModal()
 $('promote').onclick = () => {
   state.base = { ...model.userData.params }
@@ -381,6 +476,8 @@ $('promote').onclick = () => {
 }
 for (const el of document.querySelectorAll('.close')) el.onclick = () => el.closest('dialog').close()
 $('modal').onclose = () => {
+  // A saved sample can be opened before the previous close event arrives.
+  if ($('modal').open) return
   ui.clear()
   model = null
 }
@@ -428,8 +525,31 @@ $('textures').onclick = () =>
     object: specimen(state.seed, state.base),
     owned: true,
   }))
-$('sampleTextures').onclick = () =>
-  showTextures(bedSurfaces(model.userData.params, pile ? model : null), state.seed, () => ({ object: model }))
+function previewSample() {
+  showTextures(
+    bedSurfaces(model.userData.params, pile ? model : null),
+    state.seed,
+    () => ({ object: model }),
+    grouped ? $('fieldControls') : null,
+  )
+}
+$('sampleTextures').onclick = previewSample
+function openField(name) {
+  const settings = fieldPreset(name, state.base)
+  inspect(settings.params, 'Field', settings)
+  previewSample()
+}
+$('lava').onclick = () => openField('Basalt over tephra')
+const links = new Map([
+  ['#lava', 'Basalt over tephra'],
+  ['#strand', 'Basalt strand'],
+  ['#pahoehoe', 'Pāhoehoe · rope folds'],
+  ['#aa', 'ʻAʻā · clinker'],
+  ['#blocks', 'Andesite · block flow'],
+  ['#scoria', 'Scoria · cinder bed'],
+  ['#boulders', 'River boulder bar'],
+])
+if (links.has(location.hash)) openField(links.get(location.hash))
 if (location.hash === '#cobbles') {
   $('study').value = 'River cobbles'
   choose('River cobbles')

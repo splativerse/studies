@@ -127,7 +127,27 @@ export const forms = {
 }
 
 // Local assemblages can vary without a change of climate code.
-export const habitats = ['Reference', 'Grassland', 'Woodland', 'Shrubland', 'Wet meadow']
+export const habitats = ['Reference', 'Grassland', 'Woodland', 'Shrubland', 'Wet meadow', 'Palm grove']
+export const geology = [
+  'Site estimate',
+  'Soil only',
+  'River gravel',
+  'Desert pavement',
+  'Frost scree',
+  'Woodland till',
+  'Basalt over tephra',
+  'Ropy lava',
+  'Clinker',
+  'Black sand',
+]
+function coastal(code, habitat) {
+  return habitat === 'Palm grove' && code.startsWith('A')
+}
+function substrate(code, habitat, layer) {
+  if (code === 'EF') return 'Ice'
+  if (layer === 'Black sand' || coastal(code, habitat)) return 'Sand'
+  return sites[code][3]
+}
 const prairie = {
   Shortgrass: 'grama buffalo tuft forb annual',
   'Mixed-grass': 'little wheat grama forb big',
@@ -140,6 +160,7 @@ function community(code, weather, habitat) {
     const mm = avg(weather.rain) * 12
     const tropical = code.startsWith('A') || code === 'BSh'
     const cool = /[cd]$/.test(code)
+    if (coastal(code, habitat)) return group('Palm grove', 'palm tuft understory forb')
     if (habitat === 'Grassland' && !code.startsWith('BW')) {
       if (tropical) return group('Savanna grassland', 'tallgrass tuft forb savanna annual')
       if (cool) return group('Upland grassland', 'tuft sedge heath cushion mat')
@@ -204,6 +225,10 @@ export function settings(input) {
     if (!habitats.includes(input.habitat)) throw Error('Invalid habitat')
     out.habitat = input.habitat
   }
+  out.geology = input.geology ?? 'Site estimate'
+  out.stones = input.stones ?? 50
+  if (!geology.includes(out.geology) || !Number.isInteger(out.stones) || out.stones < 0 || out.stones > 100)
+    throw Error('Invalid ground controls')
   return out
 }
 const mix = (a, b, t) => a + (b - a) * t
@@ -215,12 +240,12 @@ export function between(from, to, t) {
   const interpolate = (key) => a[key].map((v, i) => mix(v, b[key][i], t))
   return { temp: interpolate('temp'), rain: interpolate('rain') }
 }
-export function environment(weather, from, to, t, local = false, habitat = 'Reference') {
+export function environment(weather, from, to, t, local = false, habitat = 'Reference', layer) {
   const code = classify(weather)
   const value = (i) => mix(sites[from][i], sites[to][i], t)
-  const soil = sites[code][3]
+  const soil = substrate(code, habitat, layer)
   const { temp, rain } = weather
-  const altitude = value(1),
+  const altitude = coastal(code, habitat) ? 6 : value(1),
     solar = value(2)
   const baseline = local ? between(from, to, t) : weather
   const moistureShift = local
@@ -361,13 +386,21 @@ function lineage(s, id, env, offset = 0) {
     stature: Math.min(100, Math.max(0.025, round(params.stature * (0.86 + 0.28 * rand())))),
     spread: Math.round(100 * clamp((params.spread + 14 * rand() - 7) / 100)),
   }
+  if (id === 'palm' && env.habitat === 'Palm grove') {
+    Object.assign(parameters, {
+      foliage: 'Coconut palm',
+      retention: 12,
+      stature: round(parameters.stature * 1.25),
+    })
+    return { name: 'Coconut palm', id, version: 1, seed, parameters }
+  }
   return { name, id, version: 1, seed, parameters }
 }
 export function survey(input) {
   const s = settings(input),
     t = s.position / 100
   const weather = between(s.from, s.to, t)
-  const env = environment(weather, s.from, s.to, t, false, s.habitat)
+  const env = environment(weather, s.from, s.to, t, false, s.habitat, s.geology)
   const draws = anomalies(s.seed, s.spread)
   const weights = distribution(weather, draws)
   const samples = draws.map((d) => localWeather(weather, d))
@@ -381,11 +414,11 @@ export function survey(input) {
     if (!groups.has(key)) groups.set(key, { code, name, ids, places: [] })
     groups.get(key).places.push(sample)
     habitats[name] = (habitats[name] ?? 0) + 1 / samples.length
-    const soil = sites[code][3]
+    const soil = substrate(code, s.habitat, s.geology)
     soils[soil] = (soils[soil] ?? 0) + 1 / samples.length
   }
   function site(sample) {
-    const e = environment(sample, s.from, s.to, t, true, s.habitat)
+    const e = environment(sample, s.from, s.to, t, true, s.habitat, s.geology)
     e.gravityG = s.gravity
     e.habitat = community(e.code, sample, s.habitat).name
     return e

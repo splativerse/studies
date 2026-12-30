@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Botanist · Plant communities</title>
 <script src="../theme.js"></script>
-<style>/* STYLE */</style>
+<style>/* STYLE */#geologyControls{margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:9px}
+#geologyControls select{display:block;width:100%;margin:4px 0 10px}
+#geologyControls label{display:block;font-size:13px}
+#geologyNote{display:block;color:var(--muted);font-size:12px;margin:4px 0}
+#geologyControls output{float:right}
+#geologyControls input{width:100%}
+</style>
 <link rel="stylesheet" href="../theme.css">
 <style>
 :root{--accent:light-dark(#326546,#aedba1);--tint:light-dark(#e5ecdb,#233d2d)}
@@ -53,6 +59,12 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 @media(max-width:1140px){#gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:850px){#layout{grid-template-columns:1fr}#side{display:grid;grid-template-columns:1fr 1fr;gap:12px}#profile{margin:0}}
 @media(max-width:610px){#side{display:contents}#layout{gap:12px}#profile{grid-row:3}#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#gallery strong{font-size:17px}#gallery a{padding:8px}#title{margin-top:8px}#links{margin:8px 0}#chart{height:82px}}
+#geologyControls{margin:10px 0 16px;padding:12px;border:1px solid var(--line);border-radius:9px}
+#geologyControls select{display:block;width:100%;margin:4px 0 10px}
+#geologyControls label{display:block;font-size:13px}
+#geologyNote{display:block;color:var(--muted);font-size:12px;margin:4px 0}
+#geologyControls output{float:right}
+#geologyControls input{width:100%}
 </style>
 </head>
 <body>
@@ -100,7 +112,11 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 </div>
 <div class="pair"><h2>Field collection</h2><span id="total" class="mono"></span></div>
 <p class="summary">Select a plot mark or portrait to open it in Plantae. Marks show local climates. Cards compare plot counts with sampling weights. Portraits fit their frames. Heights are measured from preview geometry. Potential refers to shoot length at 1 g before environmental stress.</p>
-<button id="textures">Compose PBR textures</button>
+<div id="groundSlot"><div id="geologyControls">
+<label>Geological setting<select id="geology"></select></label>
+<label>Rock cover <output id="stonesValue"></output><input type="range" id="stones"></label>
+<small id="geologyNote"></small></div></div>
+<div class="row"><button id="textures">Compose PBR textures</button><button id="beach">Black sand palms ↗</button></div>
 <div id="draws" aria-label="32 sampled plots"></div>
 <div id="gallery"></div>
 </div>
@@ -117,6 +133,7 @@ td button{font:var(--mono);color:var(--accent);width:52px}
 <p>The <a href="https://bg.copernicus.org/articles/20/451/2023/">Köppen–Geiger rules</a> group climates by monthly temperature and rainfall. We interpolate synthetic northern-hemisphere normals between endpoints. The name is the class of the mean profile. Each colored band shows the fraction of local profiles in a class. Width along the chart measures progress between endpoints.</p>
 <p>At full variation, a seeded shift has a standard deviation of 4 °C in annual temperature and 2 °C in seasonal contrast. Rainfall varies by a lognormal factor with log standard deviation 0.55. At zero variation all sites match the mean. Intermediate classes can emerge anywhere along the gradient.</p>
 <p>The growth forms draw on <a href="https://science.nasa.gov/kids/earth/mission-biomes/">NASA Mission Biomes</a>. Class mixtures supply weighted pools of forms. The 32 plot marks are draws from that pool. An empty mark represents ice. These weights are illustrative, with no claim about species occurrence or observed abundance.</p>
+<p>Geological setting adds a possible parent material to the climate survey. Rock cover changes the area available to soil patches. The preview places rooted plants on loose material and avoids solid crust and ice. Rock lichens favor mineral patches. Each field edit rebuilds the ground. Black sand palms assumes fresh water behind the beach and leaves an open strip of sand.</p>
 <p>Latitude, soil, elevation, moisture and surface sunlight are scenario assumptions. Pressure uses a <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/earth-atmosphere-equation-metric/">standard atmosphere</a>. The thermal estimate averages monthly emission at emissivity 0.97. See the <a href="https://github.com/splativerse/studies/blob/main/botanist/STUDY.md">model notes</a> for units and limits.</p>
 </dialog>
 <script>/* APP */</script>

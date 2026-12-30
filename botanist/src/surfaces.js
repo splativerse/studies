@@ -1,12 +1,18 @@
 import { ground, plantSurfaces } from '../../plantae/src/surfaces.js'
-import { grow, randomStream } from '../../plantae/src/grow.js'
+import { cover, mineralLayers, groundPlan } from './ground.js'
+import { specimen } from '../../lithos/src/rock.js'
+import { grow } from '../../plantae/src/grow.js'
 import { meshPlant } from '../../plantae/src/mesh.js'
 import { compose } from '../../materials/ground.js'
 
 // Every local climate contributes substrate. Even a rare growth form
 // missed by the 32 plots can contribute to the potential litter.
-export function collection({ environment, plants, bare, settings, soils, habitats }) {
+export function collection(result) {
+  const { environment, plants, bare, settings, soils, habitats } = result
+  const geology = cover(result)
+  const strand = geology.name === 'Black sand'
   const soil = ground(environment)
+  if (strand) Object.assign(soil, { base: 0x3b3635, label: 'Weathered basalt sand', depth: 0.009 })
   if (!plants.length) return [soil]
   const members = []
   let total = 0,
@@ -24,7 +30,7 @@ export function collection({ environment, plants, bare, settings, soils, habitat
   const density = total * (0.37 + land.wetness / 90) * (0.55 + settings.age / 100)
   const organic = 0.36 * total
   const components = Object.entries(soils).map(([type, weight]) => ({
-    recipe: ground({ ...environment, soil: type }),
+    recipe: strand && type === 'Sand' ? soil : ground({ ...environment, soil: type }),
     weight: type === 'Ice' ? weight : weight * (1 - organic / Math.max(1e-8, 1 - bare)),
   }))
   const duff = { ...ground(land), base: 0x42342b, scale: 12, grain: 0.7, label: 'Humus' }
@@ -35,13 +41,32 @@ export function collection({ environment, plants, bare, settings, soils, habitat
       weight: 0.35 * grasses,
     },
   )
+  for (const c of components) if (!c.recipe.ice) c.weight *= 1 - geology.share / (1 - bare)
+  components.push(...mineralLayers(geology))
+  // Use a wider window on a strand so the deposits do not repeat every
+  // metre. Rescale the features and relative relief with the tile width.
+  const tileMeters = strand ? 3 : 1
+  if (strand)
+    for (const c of components) {
+      const r = c.recipe
+      c.recipe = {
+        ...r,
+        base: r.label === 'Grass thatch' ? 0x544431 : r.base,
+        tileMeters,
+        scale: Math.min(128, Math.round(r.scale * tileMeters)),
+        depth: r.depth / tileMeters,
+      }
+    }
   const mixed = compose(environment.code + ' · ' + environment.habitat + ' ground', components, {
-    count: Math.round(202 * density),
+    tileMeters,
+    count: Math.round((strand ? 134 : 202) * density * (1 - 0.89 * geology.share)),
+    geology,
     litter: members,
     settings,
     habitats,
     soils,
   })
+  mixed.layout = groundPlan(result, mixed, settings.seed)
   const featured = plants.slice(0, 3).flatMap((p) => {
     const pair = plantSurfaces(p.parameters, grow(p.seed, p.parameters)).slice(0, 2)
     return pair.map((surface) => ({
@@ -55,23 +80,23 @@ export function collection({ environment, plants, bare, settings, soils, habitat
 }
 
 // A compact quadrat drawn from actual plots. Keep plants at metric scale.
-export function arrangement(result, Group) {
+export function arrangement(result, Group, bed = collection(result)[0]) {
   const object = new Group()
-  const rand = randomStream(result.settings.seed ^ 0xa762)
-  const open = result.settings.habitat === 'Grassland'
-  const n = open ? 5 : 3
-  const selected = result.plots.filter((p) => p.plant).slice(0, n * n)
-  const plants = selected.map(({ plant: p }) => grow(p.seed, p.parameters))
-  const radii = plants.map((p) => p.crown.radius).sort((a, b) => a - b)
-  const step = Math.max(0.1, (radii[Math.floor(0.75 * radii.length)] ?? 0) * (open ? 0.78 : 1.38))
-  for (const [i, plant] of plants.entries()) {
-    const mesh = meshPlant(plant, true)
-    mesh.position.set(
-      ((i % n) - (n - 1) / 2 + 0.6 * (rand() - 0.5)) * step,
-      0,
-      (Math.floor(i / n) - (n - 1) / 2 + 0.6 * (rand() - 0.5)) * step,
-    )
-    mesh.rotation.y = rand() * Math.PI * 2
+  if (!bed.layout) return { object, owned: true }
+  const { side, roots, rocks } = bed.layout
+  object.userData.quadrat = side
+  object.userData.grove = result.environment.habitat === 'Palm grove'
+  for (const { x, z, turn, seed, params, level } of rocks) {
+    const rock = specimen(seed, params, level)
+    rock.position.set(x, 0, z)
+    rock.rotation.y = turn
+    object.add(rock)
+  }
+  for (const { plot, x, z, turn } of roots) {
+    const p = result.plots[plot].plant
+    const mesh = meshPlant(grow(p.seed, p.parameters), true)
+    mesh.position.set(x, 0, z)
+    mesh.rotation.y = turn
     object.add(mesh)
   }
   return { object, owned: true }

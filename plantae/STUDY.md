@@ -117,3 +117,7 @@ The model takes its general form from [Oregon State’s California fan palm desc
 The [lichen example](https://splativerse.github.io/studies/plantae/dist/plantae.html#lichen) grows a continuous thallus over a rock outcrop or a section of bark. Both use the same surface coordinates as the host. A clipped, lobed margin follows the relief and the upright shoots start on shared vertices. Age affects spread and dieback. Hide the substrate to check the attachments. The GLB retains separate meshes for substrate, thallus, branches and fruiting discs where present.
 
 The [Australian National Botanic Gardens introduction](https://anbg.gov.au/lichen/what-is-lichen.html) describes the variety of growth forms. Here a continuous control blends visual features. A lichen is a symbiosis, with no attempt here to simulate partner metabolism or colonization of arbitrary meshes.
+
+## Coconut palm
+
+The [Botanist beach](https://splativerse.github.io/studies/botanist/dist/botanist.html#beach) uses a second palm profile. A single leaning stem carries a spiral of arching fronds. Pairs of narrow leaflets attach along each curved midrib. The detailed mesh uses 82 steps along the frond and the preview groups leaflets into 24 steps. The [University of Florida reference](https://apirs.plants.ifas.ufl.edu/site/assets/files/380407/380407.pdf#page=142) informed the target length and proportions. The crown is a growth-form approximation. Fruit clusters are outside this model.

@@ -1,4 +1,6 @@
+import { worldTiling } from './tiling.js'
 import {
+  ShaderChunk,
   Box3,
   DataTexture,
   DirectionalLight,
@@ -37,6 +39,7 @@ export function studio(canvas) {
   sun.shadow.bias = -0.00035
   scene.add(new HemisphereLight(0xe8f4ff, 0xffddc2, 1.75), sun, sun.target)
   const floor = new Mesh(new PlaneGeometry(1, 1, 160, 160), new MeshStandardMaterial())
+  const configureTiling = worldTiling(floor.material, ShaderChunk)
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
   scene.add(floor)
@@ -81,7 +84,8 @@ export function studio(canvas) {
     const size = bounds.getSize(new Vector3())
     span = bounds.isEmpty() ? 1 : Math.max(size.x, size.y, size.z, 0.0001)
     const center = bounds.getCenter(new Vector3())
-    const side = 1.35 * span
+    if (model.userData.quadrat) center.x = center.z = 0
+    const side = model.userData.quadrat ? Math.max(1.45 * span, model.userData.quadrat * 1.17) : 1.35 * span
     floor.scale.set(side, side, 1)
     floor.position.set(center.x, -0.0003 * span, center.z)
     sun.target.position.copy(center)
@@ -97,7 +101,7 @@ export function studio(canvas) {
     sun.shadow.camera.updateProjectionMatrix()
     // Fit the actual arrangement. Project member bounds individually so a
     // tall plant near the front does not get cropped at ground level.
-    const forward = new Vector3(0.8, 2.1, 2.5).normalize()
+    const forward = new Vector3(0.8, model.userData.grove ? 1.16 : 2.1, 2.5).normalize()
     const right = new Vector3().crossVectors(camera.up, forward).normalize()
     const up = new Vector3().crossVectors(forward, right)
     let r = 0.535 * span
@@ -121,28 +125,19 @@ export function studio(canvas) {
       far: 10 * span,
       zoom: 1,
     })
-    camera.position.set(0.8, 2.1, 2.5).multiplyScalar(span).add(center)
+    camera.position
+      .copy(forward)
+      .multiplyScalar(3.36 * span)
+      .add(center)
     camera.updateProjectionMatrix()
     controls.target.copy(center)
     controls.update()
     controls.saveState()
   }
-  function paint(maps, recipe, relief) {
-    const repeat = floor.scale.x / (recipe.tileMeters ?? 1)
-    // Bend the UVs slowly across wide fields, keeping all maps registered.
-    // The flat tile view always shows the original, unwarped repeat.
-    const { position, uv } = floor.geometry.attributes
-    const amp = 0.026 * Math.min(1, Math.max(0, repeat - 2) / 4)
-    for (let i = 0; i < uv.count; i++) {
-      const x = position.getX(i),
-        y = position.getY(i)
-      uv.setXY(
-        i,
-        0.5 + x + amp * (Math.sin(9 * x + 7 * y) + 0.45 * Math.sin(17 * y - 12 * x)),
-        0.5 + y + amp * (Math.cos(6 * x - 11 * y) + 0.37 * Math.cos(21 * x + 10 * y)),
-      )
-    }
-    uv.needsUpdate = true
+  function paint(maps, recipe, relief, seed, useWorld) {
+    const meters = recipe.tileMeters ?? 1
+    const repeat = floor.scale.x / meters
+    configureTiling(seed, meters, useWorld)
     for (const [k, channel] of Object.entries(slots)) {
       const a = maps[channel]
       const n = Math.sqrt(a.length / 4)
@@ -153,6 +148,11 @@ export function studio(canvas) {
       tex.magFilter = LinearFilter
       tex.wrapS = tex.wrapT = RepeatWrapping
       tex.repeat.set(repeat, repeat)
+      // Keep texture coordinates tied to the world when the plane is recentered.
+      tex.offset.set(
+        0.5 - 0.5 * repeat + floor.position.x / meters,
+        0.5 - 0.5 * repeat - floor.position.z / meters,
+      )
       tex.anisotropy = 4
       if (k === 'map') tex.colorSpace = SRGBColorSpace
       tex.needsUpdate = true
@@ -161,10 +161,13 @@ export function studio(canvas) {
     }
     // Keep displacement shallow below the resting plane. The normal map
     // supplies the unresolved relief when many tiles fit in the scene.
-    floor.material.displacementScale = Math.min(
-      0.013 * span,
-      (recipe.depth * (recipe.tileMeters ?? 1) * relief) / 100,
-    )
+    // The preview has 160 subdivisions. Undersampling a dense height map
+    // creates a regular false ridge pattern beneath large rock fields.
+    const samplesPerTile = floor.geometry.parameters.widthSegments / repeat
+    const resolved =
+      recipe.source?.composition || model.userData.quadrat ? Math.min(1, (samplesPerTile / 36) ** 2) : 1
+    floor.material.displacementScale =
+      resolved * Math.min(0.013 * span, (recipe.depth * (recipe.tileMeters ?? 1) * relief) / 100)
     floor.material.displacementBias = -0.53 * floor.material.displacementScale
     floor.material.metalness = recipe.metalness ?? 0
     floor.material.needsUpdate = true

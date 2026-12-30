@@ -28,6 +28,7 @@
 <select id="study"></select>
 <div class="line seed"><label for="seed">Seed</label><input type="number" id="seed" min="0" max="4294967295" step="1"><button id="roll" aria-label="New random seed" title="New random seed"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h3c5 0 7 14 12 14h3m-3-3 3 3-3 3M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg></button></div>
 <button id="inspect">Inspect base sample ↗</button>
+<button id="lava" class="primary">Volcanic fields ↗</button>
 <button id="textures">PBR textures</button>
 </div>
 <div class="block"><div class="cap">Sweep axes</div><div id="axes"></div>
@@ -56,15 +57,23 @@
 <section>
 <div class="line"><div class="cap" id="sample"></div><button class="close" aria-label="Close inspector">×</button></div>
 <h2 id="name"></h2><div id="source"></div>
-<div class="switch"><button id="single" aria-pressed="true">Single</button><button id="pile" aria-pressed="false">Deposit</button></div>
+<div class="switch"><button id="single" aria-pressed="true">Single</button><button id="pile" aria-pressed="false">Deposit</button><button id="field" aria-pressed="false">Field</button></div>
+<div id="fieldSlot"><div id="fieldControls" hidden>
+<label>Composition<select id="composition"></select></label>
+<label>Ground layer<select id="bed"></select></label>
+<label>Center stone <output id="centerSize"></output><input type="range" id="anchor" min="0" max="1000"></label>
+<div id="populations"></div>
+<label>Spacing <output id="spacingOut"></output><input type="range" id="spacing"></label>
+<small id="fieldSummary"></small>
+</div></div>
+<button id="sampleTextures">Ground &amp; PBR preview</button>
 <div id="depositControls" hidden>
-<label>Gap fill <output id="fillOut"></output><input type="range" id="fill"></label>
+<label id="gapControl">Gap fill <output id="fillOut"></output><input type="range" id="fill"></label>
 <label>Second material <select id="secondary"></select></label>
 <label>Mix chance <output id="fractionOut"></output><input type="range" id="fraction"></label>
 </div>
 <label id="sortBox" hidden>Sorting <output id="sortOut"></output><input id="sorting" type="range" value="50"></label>
 <div id="stats"></div>
-<button id="sampleTextures">Ground &amp; PBR preview</button>
 <label>Exposure <output id="ageOut"></output><input type="range" id="age"></label>
 <div id="process"></div>
 <div class="line exports"><button id="glb" class="primary">Export GLB ↓</button><button id="json">Save JSON</button></div>
@@ -84,6 +93,7 @@
 <p>The geographic references are starting points. The erosion coefficients, colors, sizes, small-scale imitations of landscape features and all cross-world combinations are inventions. Brine, Glass and Ember are imagined worlds. The metal asteroid is hypothetical.</p>
 <h3>Measuring a sample</h3>
 <p>Long axis means the longest dimension of the axis-aligned bounding box. Grain classes use this as a size proxy. Sphericity compares an equal-volume sphere's area with mesh area. Rough details affect this number. Estimated mass uses a nominal bulk density.</p>
+<p><b>Field</b> keeps a center stone and lets you choose counts of large, medium and small companions. Sorting narrows each size range. Mixed sizes uses the current specimen. Named compositions load a reference setting and a matching ground layer. Use Volcanic fields for direct access to the 3D ground preview. Changing the field reloads its materials.</p>
 <p>The samples keep their requested final size so you can compare shapes. Exposure describes cumulative alteration without a timescale. Deposit starts with 45 grains. Gap fill packs smaller stones into open spaces. Choose a second material and adjust its chance per stone. Open Ground &amp; PBR preview to orbit the deposit over its sediment. Sorting controls their size spread. The central grain supplies the measurements. The GLB includes all visible grains in metres.</p>
 <p><a href="https://science.nasa.gov/saturn/moons/titan/facts/" target="_blank" rel="noopener">Titan</a> · <a href="https://science.nasa.gov/dwarf-planets/pluto/facts/" target="_blank" rel="noopener">Pluto</a> · <a href="https://science.nasa.gov/photojournal/mercury-and-the-deathly-hollows/" target="_blank" rel="noopener">Mercury</a> · <a href="https://www.nps.gov/articles/000/weathering-erosion.htm" target="_blank" rel="noopener">Weathering</a></p>
 </dialog>

@@ -43,19 +43,22 @@ const css = `
 #pbr #p-mix{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
 #pbr #p-mix input{margin:1px 0 6px}
 #pbr #p-mix summary{cursor:pointer;font-size:14px;margin-bottom:5px}
+#pbr #p-world{flex-shrink:0;padding-inline:9px}
 #pbr #p-tools{max-height:82dvh;overflow:auto;padding:3px}
-@media(max-width:760px){#pbr #p-tools{max-height:none;overflow:visible}}
+@media(max-width:760px){#pbr #p-world{flex-shrink:0;padding-inline:9px}
+#pbr #p-tools{max-height:none;overflow:visible}}
 @media(max-width:760px){#pbr{padding:12px}#pbr .p-grid{grid-template-columns:minmax(0,1fr);gap:8px}#pbr #p-tabs button{font-size:10px;padding:2px 0}#pbr #p-tabs{gap:3px}#pbr h2{font-size:22px}}
 `
 const html = `
 <div class="p-row"><h2>Seamless materials</h2><button id="p-close" aria-label="Close materials">Close</button></div>
 <div class="p-grid"><div>
-<div class="p-row"><select id="p-kind" aria-label="Material"></select><button id="p-repeat" aria-pressed="false">2×2</button></div>
+<div class="p-row"><select id="p-kind" aria-label="Material"></select><button id="p-world" aria-pressed="true" title="Compare world-space patch blending with a repeating grid">World blend</button><button id="p-repeat" aria-pressed="false">2×2</button></div>
 <canvas id="p-scene" hidden aria-label="Orbit the sample with its ground material"></canvas>
 <canvas id="p-view" width="512" height="512" aria-label="Material preview"></canvas>
 <div id="p-tabs">${channels.map((c) => '<button data-map="' + c + '"><canvas width="90" height="90"></canvas>' + labels[c] + '</button>').join('')}</div>
 <div class="p-row"><button id="p-arrange" aria-pressed="false">3D sample</button><button id="p-lit" aria-pressed="true">Relight</button><small id="p-info">Drag on the tile to move the light.</small></div>
 </div><div id="p-tools">
+<div id="p-settings"></div>
 <div class="p-row"><label for="p-seed">Tile seed</label><input id="p-seed" type="number" min="0" max="4294967295" required><button id="p-roll">Shuffle</button></div>
 <details id="p-mix" open><summary>Ground mix</summary><div id="p-parts"></div>
 <button id="p-blend">Mix in ground…</button><input id="p-file" type="file" accept=".json" hidden>
@@ -155,22 +158,24 @@ export function materials(zipSync) {
     timer,
     revision = 0
   let recipes, initialSeed, seed, seeds, active, controls, preview, map, repeat, busy, light
-  let create, world, arranged, started, original
+  let useWorld = true
+  let create, world, arranged, started, original, plan, layoutKey
   function viewMode(enabled) {
     arranged = enabled
     $('scene').hidden = !enabled
     view.hidden = enabled
     $('arrange').ariaPressed = String(enabled)
     if (enabled) $('lit').ariaPressed = 'false'
+    $('world').hidden = !enabled
     $('repeat').hidden = enabled
     if (enabled) {
       world ??= studio($('scene'))
       if (!started) {
-        world.set(create)
+        world.set((Group) => create(Group, active))
         started = true
       }
       $('info').textContent = 'Drag to orbit · scroll to zoom'
-      if (preview) world.paint(preview, active, controls.relief)
+      if (preview) world.paint(preview, active, controls.relief, seed, useWorld)
     }
   }
   function mixture() {
@@ -291,7 +296,15 @@ export function materials(zipSync) {
         preview = result
         for (const b of buttons)
           b.firstChild.getContext('2d').drawImage(bitmap(result[b.dataset.map], 512), 0, 0, 90, 90)
-        if (arranged) world.paint(preview, active, controls.relief)
+        if (plan && active.geology) {
+          const key = JSON.stringify([seed, active.patches, active.mix.map((c) => c.weight)])
+          if (key !== layoutKey) {
+            active.layout = plan(active, seed)
+            layoutKey = key
+            if (started) world.set((Group) => create(Group, active))
+          }
+        }
+        if (arranged) world.paint(preview, active, controls.relief, seed, useWorld)
         else paint()
         $('status').textContent = '512 px preview'
         lock(false)
@@ -314,6 +327,7 @@ export function materials(zipSync) {
     const files = {},
       manifest = {
         version: 1,
+        groundSampling: 'world',
         size: n,
         controls,
         channels,
@@ -325,6 +339,7 @@ export function materials(zipSync) {
     try {
       for (const [index, recipe] of entries.entries()) {
         const tileSeed = seeds.get(recipe) ?? recipe.seed ?? initialSeed
+        if (plan && recipe.geology) recipe.layout = plan(recipe, tileSeed)
         const name = recipe.kind + '-' + tileSeed
         $('status').textContent = 'Preparing ' + (index + 1) + ' of ' + entries.length + '…'
         const data = n === 512 && recipe === active ? preview : await render(recipe, n, tileSeed)
@@ -368,6 +383,13 @@ export function materials(zipSync) {
     if (next) viewMode(true)
   }
   $('lit').onclick = () => select(null)
+  $('world').onclick = () => {
+    useWorld = !useWorld
+    $('world').ariaPressed = String(useWorld)
+    $('world').textContent = useWorld ? 'World blend' : 'Tile grid'
+    // Comparison only. Keep camera and specimen transforms fixed.
+    if (preview) world.paint(preview, active, controls.relief, seed, useWorld)
+  }
   $('repeat').onclick = () => {
     repeat = !repeat
     $('repeat').ariaPressed = String(repeat)
@@ -375,7 +397,10 @@ export function materials(zipSync) {
   }
   $('close').onclick = () => dialog.close()
   dialog.onclose = () => {
+    if (dialog.open) return
     revision++
+    if (home) home.append(...$('settings').children)
+    home = null
     world?.clear()
     started = false
     stop()
@@ -398,7 +423,12 @@ export function materials(zipSync) {
       if (file.size > 2000000) throw Error('Choose a recipe smaller than 2 MB.')
       const manifest = JSON.parse(await file.text())
       if (revision !== rev) return
-      replaceRecipe(blendGround(active, manifest))
+      const next = blendGround(active, manifest)
+      if (active.geology) {
+        next.geology = active.geology
+        layoutKey = null
+      }
+      replaceRecipe(next)
       mixture()
       update()
     } catch (err) {
@@ -446,7 +476,28 @@ export function materials(zipSync) {
   view.onpointermove = (e) => {
     if (!busy && view.hasPointerCapture(e.pointerId)) move(e)
   }
-  return (list, inputSeed, makeScene) => {
+  // The study can lend the preview its arrangement controls. Keeping the
+  // same DOM nodes gives both inspectors a single source of settings.
+  let home
+  return (list, inputSeed, makeScene, settings, makePlan) => {
+    plan = makePlan
+    if (!dialog.open) {
+      useWorld = true
+      $('world').ariaPressed = 'true'
+      $('world').textContent = 'World blend'
+    }
+    layoutKey =
+      makePlan && list[0].layout
+        ? JSON.stringify([inputSeed, list[0].patches, list[0].mix.map((c) => c.weight)])
+        : null
+    if (settings && !home) {
+      home = settings.parentNode
+      $('settings').append(settings)
+    }
+    if (dialog.open) {
+      started = false
+      preview = null
+    }
     create = makeScene
     viewMode(false)
     recipes = structuredClone(list)
@@ -467,9 +518,15 @@ export function materials(zipSync) {
     for (const c of dialog.querySelectorAll('canvas:not(#p-scene)'))
       c.getContext('2d').clearRect(0, 0, c.width, c.height)
     select(null)
-    dialog.showModal()
-    dialog.scrollTop = $('tools').scrollTop = 0
-    if (create && active.kind === 'ground' && document.querySelector('#modal[open],#viewer[open]'))
+    if (!dialog.open) {
+      dialog.showModal()
+      dialog.scrollTop = $('tools').scrollTop = 0
+    }
+    if (
+      create &&
+      active.kind === 'ground' &&
+      (settings || document.querySelector('#modal[open],#viewer[open]'))
+    )
       viewMode(true)
     update()
   }

@@ -1,5 +1,9 @@
 # Lithos
 
+[Open a volcanic field](https://splativerse.github.io/studies/lithos/dist/lithos.html#lava). Change **Composition** to compare [pāhoehoe](https://splativerse.github.io/studies/lithos/dist/lithos.html#pahoehoe), [ʻaʻā](https://splativerse.github.io/studies/lithos/dist/lithos.html#aa), [andesite blocks](https://splativerse.github.io/studies/lithos/dist/lithos.html#blocks), [scoria](https://splativerse.github.io/studies/lithos/dist/lithos.html#scoria) and a [basalt strand](https://splativerse.github.io/studies/lithos/dist/lithos.html#strand). Change the ground independently. **World blend** switches to a repeating grid for comparison.
+
+For any existing sample, choose **Field** to keep the center stone and vary three populations around it. The numbers are counts and long-axis ranges. The spacing control changes the area searched for free positions. Close the material viewer to edit sorting, mix another material or save geometry. Field edits regenerate the default materials, so export any custom mix first.
+
 [Orbit a river deposit](https://splativerse.github.io/studies/lithos/dist/lithos.html#cobbles). Close the material viewer, adjust **Gap fill**, **Sorting** or the second material, then reopen **Ground & PBR preview**. [Try the texture viewer](https://splativerse.github.io/studies/lithos/dist/lithos.html#textures) · [Wavelet controls and PBR exports](../materials/)
 
 [Open the self-contained rock atlas](https://splativerse.github.io/studies/lithos/dist/lithos.html) in a WebGL 2 browser. It works offline. [Research notes](STUDY.md) describe the geological references and the limits of the model.
@@ -16,7 +20,7 @@
 
 **Inspect base sample** opens exactly the control values. Each sweep replaces the selected fields with samples from their full ranges. Switching an axis frees its old value for direct control. In surveys the first axis selects every world or every origin. Other layouts pair X and Y, then use Z panels or further pairs of axes to encode larger blocks of rows and columns. The 6D view supports 729 combinations and the 8D view supports 256.
 
-**Save array** writes the recipe and row-major matrix as JSON. **Save JSON** in the inspector writes the displayed single sample or deposit. **Open** accepts either. **Export GLB** includes vertex colors, normals, material and recipe metadata. The camera, scale bar and preview shadows stay outside the export.
+**Save array** writes the recipe and row-major matrix as JSON. **Save JSON** in the inspector writes the displayed single sample, deposit or field. **Open** accepts either. **Export GLB** includes vertex colors, normals, material and recipe metadata. The camera, scale bar and preview shadows stay outside the export.
 
 [Example Titan deposit](examples/titan.glb) · [Matching recipe](examples/titan.json)
 
