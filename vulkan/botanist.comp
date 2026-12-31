@@ -1,0 +1,34 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+layout(local_size_x = 64) in;
+// Plan view. Inputs use metres and include the original root of each repeat.
+void main() {
+    int i = int(gl_GlobalInvocationID.x), w = int(x[0]);
+    if (i >= w * w)
+        return;
+    vec2 p = ((vec2(i % w, i / w) + .5) / w - .5) * x[1];
+    float minimum = .7 * x[1] / 240.;
+    vec3 rgb = vec3(.06);
+    int first = 5 + 3 * int(x[2]);
+    for (int j = 5; j < first; j += 3) {
+        if (distance(p, xyz(j).xy) <= max(minimum, x[j + 2]))
+            rgb = mix(rgb, vec3(149, 139, 133) / 255., .72);
+    }
+    for (int layer = 0; layer < 2; layer++)
+        for (int j = first; j < x.length(); j += 9) {
+            vec3 color = xyz(j + 6) / 255.;
+            float d = distance(p, xyz(j).xy);
+            if (layer == 0) {
+                float shade = .52 * x[j + 4];
+                if (x[4] < .45 * x[j + 3] && shade * 240. >= 3. * x[1] && d <= shade)
+                    rgb = mix(rgb, color, .065);
+            } else {
+                if (d <= max(minimum, x[j + 5]))
+                    rgb = mix(rgb, color, .17);
+                if (d <= max(minimum, x[j + 2]))
+                    rgb = color;
+            }
+        }
+    storeRGB(i, rgb);
+}

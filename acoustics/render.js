@@ -52,7 +52,7 @@ function propagate(c, target, event) {
     }
   }
 }
-function prepare(events, p) {
+export function prepare(events, p) {
   const c = channel(p)
   let duration = DURATION
   const paths = events.map((e) => {

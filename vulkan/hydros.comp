@@ -1,0 +1,23 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+layout(local_size_x = 64) in;
+// Reconstruct height, foam and ice from oriented Gaussian tangent patches.
+void main() {
+    int k = int(gl_GlobalInvocationID.x), w = int(x[0]);
+    if (k >= w * w)
+        return;
+    vec2 p = (vec2(k % w, k / w) / float(w - 1) - .5) * x[1];
+    vec4 sum = vec4(0);
+    for (int i = 2; i < x.length(); i += 12) {
+        vec2 d = p - vec2(x[i], x[i + 2]);
+        float c = x[i + 5], s = x[i + 6];
+        vec2 t = mat2(c, -s, s, c) * d / vec2(x[i + 7], x[i + 8]);
+        float q = dot(t, t);
+        if (q > 12.25)
+            continue;
+        float h = x[i + 1] + dot(d, vec2(x[i + 3], x[i + 4]));
+        sum += vec4(h, x[i + 10], x[i + 11], 1.) * x[i + 9] * exp(-.5 * q);
+    }
+    storeRGB(k, sum.xyz / sum.w);
+}

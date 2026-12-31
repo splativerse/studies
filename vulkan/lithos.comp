@@ -1,0 +1,51 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+layout(local_size_x = 64) in;
+// Finite Gaussian discs. Intersect the orthographic ray with the actual
+// tangent plane, then normalize contributions near the foremost hit.
+vec3 project(vec3 p) { return vec3(dot(xyz(3), p), dot(xyz(6), p), dot(xyz(9), p)); }
+void main() {
+    int i = int(gl_GlobalInvocationID.x), w = int(x[0]);
+    float pixel = x[1] / w, sigma = x[2];
+    if (pass == 2) {
+        if (i >= w * w)
+            return;
+        int k = 6 * i;
+        float coverage = min(1., readAt(k + 5) / 1.75);
+        y[3 * w * w + i] = coverage;
+        storeRGB(i,
+                 coverage * vec3(readAt(k + 2), readAt(k + 3), readAt(k + 4)) / max(1.e-10, readAt(k + 1)));
+        return;
+    }
+    int j = 12 + 12 * i;
+    if (j >= x.length())
+        return;
+    vec3 normal = project(xyz(j + 3));
+    if (normal.z <= .001)
+        return;
+    vec3 center = project(xyz(j));
+    vec2 uv = center.xy / pixel + .5 * w - .5;
+    float r = 1.85 * sigma / pixel;
+    ivec2 lo = ivec2(max(vec2(0), ceil(uv - r))), hi = ivec2(min(vec2(w), ceil(uv + r)));
+    float light = .18 + .82 * max(0., dot(xyz(j + 6), vec3(-.48, .8, .36)));
+    vec3 color = sqrt(xyz(j + 9) * light);
+    for (int b = lo.y; b < hi.y; b++)
+        for (int a = lo.x; a < hi.x; a++) {
+            vec2 d = (vec2(a, b) - uv) * pixel;
+            float dz = -dot(d, normal.xy) / normal.z, q = (dot(d, d) + dz * dz) / (sigma * sigma);
+            if (q > 1.85 * 1.85)
+                continue;
+            int k = 6 * (b * w + a);
+            float depth = center.z + dz - .45 * sigma * q + 8. * x[1];
+            if (pass == 0) {
+                atomicMax(tmp[k], floatBitsToUint(depth));
+                add(k + 5, exp(-.5 * q));
+            } else if (depth >= readAt(k) - .5 * sigma) {
+                float g = exp(-.5 * q);
+                add(k + 1, g);
+                for (int c = 0; c < 3; c++)
+                    add(k + 2 + c, g * color[c]);
+            }
+        }
+}

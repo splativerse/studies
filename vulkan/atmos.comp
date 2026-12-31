@@ -1,0 +1,106 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+layout(local_size_x = 64) in;
+// Extinction in m^-1. Each Gaussian stores integrated extinction in m^2.
+// Accumulate on the physical grid before transport so near matter occludes far matter.
+int n, N;
+vec3 stepM;
+int addr(ivec3 a) { return a.x + n * (a.y + n * a.z); }
+void deposit(int k) {
+    int j = 24 + 10 * k;
+    vec3 origin = xyz(2);
+    vec3 center = (xyz(j) - origin) / stepM - .5;
+    mat3 C = mat3(xyz(j + 3), x[j + 4], x[j + 6], x[j + 7], x[j + 5], x[j + 7], x[j + 8]);
+    mat3 invC = inverse(C);
+    vec3 r = 3.5 * sqrt(vec3(C[0].x, C[1].y, C[2].z)) / stepM;
+    ivec3 lo = ivec3(max(ceil(center - r), 0.)), hi = ivec3(min(floor(center + r), float(n - 1)));
+    float sum = 0.;
+    for (int sweep = 0; sweep < 2; sweep++) {
+        for (int c = lo.z; c <= hi.z; c++)
+            for (int b = lo.y; b <= hi.y; b++)
+                for (int a = lo.x; a <= hi.x; a++) {
+                    ivec3 pos = ivec3(a, b, c);
+                    vec3 d = (vec3(pos) - center) * stepM;
+                    float q = dot(d, invC * d);
+                    if (q > 12.25)
+                        continue;
+                    float weight = exp(-.5 * q);
+                    if (sweep == 0)
+                        sum += weight;
+                    else
+                        add(addr(pos), weight * sum);
+                }
+        if (sweep == 0)
+            sum = x[j + 9] / (max(sum, 1e-30) * stepM.x * stepM.y * stepM.z);
+    }
+}
+// Short characteristics in each vertical plane. Track overhead sky separately.
+void illuminate(int z) {
+    vec2 ray = vec2(-cos(x[8]), sin(x[8])) / stepM.xy;
+    float ds = 1. / max(-ray.x, ray.y);
+    ray *= ds;
+    for (int b = n - 1; b >= 0; b--)
+        for (int a = 0; a < n; a++) {
+            int i = addr(ivec3(a, b, z));
+            float pre = 0.;
+            if (a > 0 && b < n - 1)
+                pre = ray.y > .999999 ? mix(readAt(N + i + n), readAt(N + i + n - 1), -ray.x)
+                                      : mix(readAt(N + i - 1), readAt(N + i + n - 1), ray.y);
+            float sigma = readAt(i), sky = b == n - 1 ? 0. : readAt(2 * N + i + n);
+            tmp[N + i] = floatBitsToUint(pre + sigma * ds);
+            tmp[2 * N + i] = floatBitsToUint(sky + sigma * stepM.y);
+            float t = pre + .5 * sigma * ds;
+            tmp[3 * N + i] = floatBitsToUint(.095 + .14 * b / n + .18 * exp(-.11 * sky) + .29 * exp(-t) +
+                                             .21 * exp(-.32 * t) + .14 * exp(-.1024 * t) +
+                                             .10 * exp(-.032768 * t) + .07 * exp(-.010486 * t));
+        }
+}
+float interp(int i, vec3 t) {
+    int j = i + n * n;
+    return mix(mix(mix(readAt(i), readAt(i + 1), t.x), mix(readAt(i + n), readAt(i + n + 1), t.x), t.y),
+               mix(mix(readAt(j), readAt(j + 1), t.x), mix(readAt(j + n), readAt(j + n + 1), t.x), t.y), t.z);
+}
+vec3 raymarch(int k, int w) {
+    vec2 uv = (vec2(k % w, k / w) + .5 - w * .5) * vec2(1, -1) * x[10] / w;
+    vec3 o = (xyz(11) - xyz(2)) / stepM - .5, d = (xyz(14) * uv.x + xyz(17) * uv.y - xyz(20)) / stepM;
+    d = mix(d, vec3(1e-16), equal(d, vec3(0)));
+    vec3 a = -o / d, b = (float(n) - 1.00001 - o) / d, lo = min(a, b), hi = max(a, b);
+    float start = max(0., max(max(lo.x, lo.y), lo.z)), end = min(min(hi.x, hi.y), hi.z);
+    if (end <= start)
+        return vec3(0);
+    float count = ceil((end - start) * max(abs(d.x), max(abs(d.y), abs(d.z))));
+    float dt = (end - start) / count, ds = dt * length(vec3(uv, 1));
+    float trans = 1., sum = 0.;
+    for (int j = 0; j < int(count) && trans > .002; j++) {
+        vec3 pt = clamp(o + d * (start + dt * (j + .5)), vec3(0), vec3(n - 1.00001));
+        int i = addr(ivec3(pt));
+        float alpha = 1. - exp(-interp(i, fract(pt)) * ds);
+        sum += trans * alpha * interp(3 * N + i, fract(pt));
+        trans *= 1. - alpha;
+    }
+    if (trans > .999999)
+        return vec3(0);
+    float mu = dot(vec2(-cos(x[8]), sin(x[8])), (d * stepM).xy) / length(vec3(uv, 1));
+    float phase = .94 + .06 * min(7., .5775 / pow(1.4225 - 1.3 * mu, 1.5));
+    float L = sum / (1. - trans) * x[9] * phase, bright = 1.25 * L / (1. + .25 * L);
+    vec3 c =
+        bright * (1. + vec3(-.37, -.17, .28) * clamp(1. - bright, 0., 1.) + vec3(.12, -.43, -.73) * x[23]);
+    return (1. - trans) * clamp(mix(1.055 * pow(max(vec3(0), c), vec3(1. / 2.4)) - .055, 12.92 * c,
+                                    lessThanEqual(c, vec3(.0031308))),
+                                0., 1.);
+}
+void main() {
+    int i = int(gl_GlobalInvocationID.x), w = int(x[0]);
+    n = int(x[1]);
+    N = n * n * n;
+    stepM = xyz(5);
+    if (pass == 0) {
+        if (24 + 10 * i < x.length())
+            deposit(i);
+    } else if (pass == 1) {
+        if (i < n)
+            illuminate(i);
+    } else if (i < w * w)
+        storeRGB(i, raymarch(i, w));
+}

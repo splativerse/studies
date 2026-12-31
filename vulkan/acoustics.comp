@@ -1,0 +1,63 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+// One 1024-sample window per group, with 50% overlap. The header holds
+// the output length, band count and 513 absorption coefficients in dB/m.
+layout(local_size_x = 256) in;
+shared vec2 bins[1024], spectrum[1024];
+const float PI = 3.14159265359;
+float windowAt(int i) { return sin(PI * (i + .5) / 1024.); }
+uint reverseIndex(int i) { return bitfieldReverse(uint(i)) >> 22; }
+void fft(float direction) {
+    barrier();
+    for (int halfWidth = 1; halfWidth < 1024; halfWidth *= 2) {
+        for (int j = int(gl_LocalInvocationID.x); j < 512; j += 256) {
+            int i = 2 * halfWidth * (j / halfWidth) + j % halfWidth;
+            float angle = direction * PI * (j % halfWidth) / halfWidth;
+            float c = cos(angle), s = sin(angle);
+            vec2 a = bins[i], b = mat2(c, s, -s, c) * bins[i + halfWidth];
+            bins[i] = a + b;
+            bins[i + halfWidth] = a - b;
+        }
+        barrier();
+    }
+}
+void main() {
+    int n = int(x[0]);
+    if (pass == 1) {
+        int j = int(gl_GlobalInvocationID.x);
+        if (j < 2 * n)
+            y[j] = readAt(j);
+        return;
+    }
+    int f = 515 + 8 * int(gl_WorkGroupID.x), base = int(x[f]), start = int(x[f + 1]), count = int(x[f + 2]);
+    int lane = int(gl_LocalInvocationID.x);
+    for (int i = lane; i < 1024; i += 256) {
+        int k = base + i;
+        float v = k >= 0 && k < count ? x[start + k] : 0.;
+        bins[reverseIndex(i)] = vec2(v * windowAt(i), 0.);
+    }
+    fft(-1.);
+    for (int i = lane; i < 1024; i += 256) {
+        int bin = min(i, 1024 - i);
+        spectrum[i] = bins[i] * pow(10., -x[2 + bin] * (x[f + 3] - 1.) / 20.);
+    }
+    barrier();
+    int bands = int(x[1]);
+    for (int band = 0; band < bands; band++) {
+        for (int i = lane; i < 1024; i += 256) {
+            int which = bands == 2 && min(i, 1024 - i) * 24000 >= 240 * 1024 ? 1 : 0;
+            bins[reverseIndex(i)] = which == band ? spectrum[i] : vec2(0.);
+        }
+        fft(1.);
+        for (int i = lane; i < 1024; i += 256) {
+            int k = base + i, j = k + int(x[f + 4 + band]);
+            if (k < 0 || k >= count || j < 0 || j >= n)
+                continue;
+            float v = bins[i].x * windowAt(i) / 1024.;
+            add(j, x[f + 6] * v);
+            add(j + n, x[f + 7] * v);
+        }
+        barrier();
+    }
+}

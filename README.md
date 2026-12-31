@@ -1,6 +1,6 @@
 # Splativerse planetary and cosmic studies
 
-**[Open the interactive studies](https://splativerse.github.io/studies/)** · **[CLI guide](cli/README.md)**
+**[Open the interactive studies](https://splativerse.github.io/studies/)** · **[CLI guide](cli/README.md)** · **[Compare JavaScript and Vulkan locally](vulkan/README.md)**
 
 Explore eleven scales and processes, from the growth of a leaf to the filaments between galaxies. Each study lets you change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
 

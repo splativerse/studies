@@ -1,0 +1,101 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+layout(local_size_x = 64) in;
+// Shared by all four atlases. The first 24 words contain the view and lights.
+// Three quadrature tables (21 x 10 floats) precede the 36-float source rows.
+int w;
+vec3 right, down, eye;
+float scale;
+void splat(int j, vec3 center, mat3 C, float weight) {
+    int kind = int(x[j + 13]);
+    float depth = dot(center, eye), radius = x[8], visible = 1.;
+    if (x[6] < 1.99 && abs(depth) > x[6])
+        return;
+    if (radius > 0.) {
+        if (kind == 1)
+            visible = depth <= 0. ? 0. : .26 + 1.35 * depth / max(length(center), .00001);
+        else if (depth < 0. && dot(center, center) - depth * depth < radius * radius)
+            return;
+    }
+    vec3 tint = xyz(j + 10);
+    if (kind == 2)
+        tint *= x[4];
+    if (kind == 0 && x[9] > 0.) {
+        vec3 light = vec3(.085);
+        for (int i = 0; i < int(x[9]); i++)
+            light += xyz(12 + 3 * i) * x[4] * x[j + 14 + i] * exp(-x[5] * x[j + 18 + i]);
+        tint *= light;
+    }
+    vec2 mu = .5 * w + scale * vec2(dot(right, center), dot(down, center));
+    float s = scale * scale;
+    float vx = s * dot(right, C * right) + .38, vy = s * dot(down, C * down) + .38;
+    float slope = s * dot(right, C * down) / vy, varX = max(.38, vx - slope * slope * vy);
+    float gain = visible * weight * s / (6.283185307 * sqrt(vy * varX));
+    float r = 3.3 * sqrt(vy);
+    int bottom = min(w, int(ceil(mu.y + r - .5)));
+    for (int row = max(0, int(ceil(mu.y - r - .5))); row < bottom; row++) {
+        float dy = row + .5 - mu.y, base = dy * dy / vy;
+        float mid = mu.x + slope * dy - .5, dx = sqrt(max(0., (10.89 - base) * varX));
+        int end = min(w, int(ceil(mid + dx)));
+        for (int col = max(0, int(ceil(mid - dx))); col < end; col++) {
+            float t = col - mid, q = t * t / varX + base;
+            float a = gain * exp(-.5 * q);
+            int pixel = 4 * (row * w + col);
+            if (kind == 3 && x[7] >= 0.)
+                add(pixel + 3, a * x[7]);
+            else
+                for (int k = 0; k < 3; k++)
+                    add(pixel + k, tint[k] * a * x[3]);
+        }
+    }
+}
+// One ordinary splat or a Gaussian swept along a cubic segment. The center
+// and tangent moment of each piece use the same stencils as atlas/bezier.js.
+void source(int j) {
+    float sigma = x[j + 22];
+    if (sigma == 0.) {
+        mat3 C = mat3(xyz(j + 3), x[j + 4], x[j + 6], x[j + 7], x[j + 5], x[j + 7], x[j + 8]);
+        splat(j, xyz(j), C, x[j + 9]);
+        return;
+    }
+    mat4x3 P = mat4x3(xyz(j + 23), xyz(j + 26), xyz(j + 29), xyz(j + 32));
+    float arc = distance(P[0], P[1]) + distance(P[1], P[2]) + distance(P[2], P[3]);
+    int n = arc > 26. * sigma ? 12 : arc > 10. * sigma ? 6 : 3;
+    for (int i = 0; i < n; i++) {
+        int q = 24 + 10 * (n - 3 + i);
+        vec3 center = P * vec4(xyz(q), x[q + 3]);
+        vec3 axis = P * vec4(xyz(q + 4), x[q + 7]);
+        splat(j, center, mat3(sigma * sigma) + outerProduct(axis, axis),
+              x[j + 9] * x[q + 8] * (1. + x[q + 9] * x[j + 35]));
+    }
+}
+void main() {
+    int i = int(gl_GlobalInvocationID.x);
+    w = int(x[0]);
+    if (pass == 0) {
+        if (i >= int(x[10]))
+            return;
+        float ca = cos(x[1]), sa = sin(x[1]), cb = cos(x[2]), sb = sin(x[2]);
+        right = vec3(ca, 0, sa);
+        down = vec3(-sa * sb, -cb, ca * sb);
+        eye = vec3(-sa * cb, sb, ca * cb);
+        scale = .49 * w * x[11];
+        source(234 + i * 36);
+    } else if (i < w * w) {
+        vec3 c = vec3(readAt(i * 4), readAt(i * 4 + 1), readAt(i * 4 + 2));
+        vec3 depth = vec3(.55, 1., 1.6) * readAt(i * 4 + 3);
+        if (depth.x > 0.)
+            c *= mix((1. - exp(-depth)) / depth, vec3(1.), lessThan(depth, vec3(.0001)));
+        int sheet = 234 + int(x[10]) * 36;
+        vec3 light;
+        if (sheet < x.length()) {
+            int size = int(x[sheet]);
+            vec2 uv = (vec2(i % w, i / w) + .5 - .5 * w) / (3. * w * x[11]) + .5;
+            ivec2 px = clamp(ivec2(uv * size), ivec2(0), ivec2(size - 1));
+            light = x[sheet + 1] * xyz(sheet + 2 + 3 * (px.x + size * px.y)) * exp(-3. * c);
+        } else
+            light = pow(1. - exp(-c), vec3(.65));
+        storeRGB(i, clamp(vec3(5, 7, 14) / 255. + light, 0., 1.));
+    }
+}
