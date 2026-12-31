@@ -2,10 +2,10 @@ import { experiment, preset, worlds } from '../planet/src/model.js'
 import { width, height, stride, seconds, gridPoint } from '../atmos/src/flow.js'
 import { weather } from '../atmos/src/weather.js'
 
-export const catalogs = { mundus: Object.keys(worlds) }
+export const catalogs = { planet: Object.keys(worlds) }
 export const params = (_, name) => preset(name)
 
-export function mundus(name, _, p) {
+export function planet(name, _, p) {
   const { field } = experiment(p).frame()[1]
   const count = width * height
   const data = new Float32Array(5 + count * 9)

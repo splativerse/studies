@@ -16,7 +16,7 @@ from terrain_diffusion.inference.world_pipeline import WorldPipeline
 from weights import load_weights
 
 
-class MundusPipeline(WorldPipeline):
+class PlanetPipeline(WorldPipeline):
     def _init_conditioning(self):
         # Skip the synthetic Earth maps. All five channels come from our grid.
         if len(self.custom_conditioning_imports) != 5:
@@ -28,7 +28,7 @@ class MundusPipeline(WorldPipeline):
         i, j = self.custom_conditioning_import_origins[0]
         h, w = self.custom_conditioning_imports[0].shape
         if ci0 < i or cj0 < j or ci1 > i + h or cj1 > j + w:
-            raise ValueError("Insufficient Mundus context")
+            raise ValueError("Insufficient Planet Lab context")
         return np.zeros((5, ci1 - ci0, cj1 - cj0), dtype=np.float32)
 
 
@@ -60,8 +60,8 @@ def main(model, path, output, mode="full"):
     torch.set_num_threads(8)
     torch.manual_seed(config["seed"])
     start = time.perf_counter()
-    settings, models = load_weights(model, MundusPipeline)
-    world = MundusPipeline(
+    settings, models = load_weights(model, PlanetPipeline)
+    world = PlanetPipeline(
         **settings,
         seed=config["seed"],
         latents_batch_size=1,

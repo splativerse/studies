@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { deflateSync } from 'node:zlib'
+import { readPlanet } from '../src/format.js'
 import { preset } from '../src/model.js'
 import { families } from '../src/surface.js'
 import { tileSource, overview } from '../src/tiles.js'
@@ -44,8 +45,7 @@ export async function buildTiles(args) {
   if (!values.input || !values.out || (!values.tile && !values.heights && !values.geology))
     throw Error('Use --input planet.json --out directory with --tile face,x,z,level, --geology or --heights')
   if (values.surface && !values.tile) throw Error('--surface needs at least one --tile')
-  const saved = JSON.parse(await readFile(values.input, 'utf8'))
-  if (saved.tool !== 'Mundus' || saved.version !== 1) throw Error('Expected a v1 planet')
+  const saved = readPlanet(JSON.parse(await readFile(values.input, 'utf8')))
   const params = { ...preset(saved.params.world), ...saved.params }
   const source = tileSource(params)
   const json = (key, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v)

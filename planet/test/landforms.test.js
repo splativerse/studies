@@ -156,7 +156,7 @@ test('local wear and its seed alter relief without relocating features or changi
 
 test('new fields are identical at a rotated edge and old recipes preserve their terrain keys', () => {
   const w = tileSource({ ...p, ...landformDefaults })
-  assert.equal(w.terrainId, 'mundus-volcanic-v1/27/6371/44/5/coast')
+  assert.equal(w.terrainId, 'planet-volcanic-v1/27/6371/44/5/coast')
   for (let j = 0; j <= 64; j++) {
     const a = direction(2, 64, j, 64),
       b = direction(0, 64 - j, 0, 64)

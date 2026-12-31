@@ -86,7 +86,6 @@ export function command(run) {
       .option('--export <button=file>', 'Run a native download (repeatable)', repeat)
       .showHelpAfterError('Run study ' + name + ' --help for examples.')
       .action((v) => run(name, v, events))
-    if (name === 'planet') cmd.alias('mundus')
     if (mod.ground)
       cmd
         .optionsGroup('Materials')

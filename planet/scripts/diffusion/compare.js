@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
 import { fileURLToPath } from 'node:url'
+import { terrainKey } from '../../src/format.js'
 import { parameters } from './scenario.js'
 import { tileSource } from '../../src/tiles.js'
 import { windowFor, review } from '../../src/review.js'
@@ -13,7 +14,7 @@ const [, , guidePath, rawPath, cubePath, cubeData, out] = process.argv
 const cubeConfig = JSON.parse(readFileSync(cubePath))
 const cube = readFileSync(cubeData)
 const config = JSON.parse(readFileSync(guidePath))
-if (cubeConfig.terrainId !== config.terrainId || cubeConfig.seed !== config.seed)
+if (terrainKey(cubeConfig.terrainId) !== terrainKey(config.terrainId) || cubeConfig.seed !== config.seed)
   throw Error('Guides belong to different planets')
 const bytes = readFileSync(rawPath)
 if (bytes.length !== 1024 * 1024 * 4) throw Error('Expected a 1024 × 1024 float32 grid')
@@ -48,7 +49,7 @@ const stats = {
   target: config.target,
   signedEdges: signed.edgeError,
   signedParent: signed.parentError,
-  terrainId: config.terrainId,
+  terrainId: terrainKey(config.terrainId),
   seed: config.seed,
   cubeId: 'coarse-v1/' + createHash('sha256').update(cube).digest('hex'),
   vertices: data.length,

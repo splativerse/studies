@@ -1,3 +1,4 @@
+import { terrainKey } from './format.js'
 import { geologicMap } from './geologic-map.js'
 import { landformDefaults, landformControls, impactControls } from './landforms.js'
 import { surfaceFields } from './surface.js'
@@ -34,10 +35,10 @@ export function tileSource(params, patch = null) {
   const detailed = p.detailPct && p.peakKm && model.terrain.layers && mask !== 'flat'
   const baseId = [
     p.geology === 'volcanic'
-      ? 'mundus-volcanic-v1'
+      ? 'planet-volcanic-v1'
       : model.terrain.layers
-        ? 'mundus-plates-v1'
-        : 'mundus-ground-v1',
+        ? 'planet-plates-v1'
+        : 'planet-ground-v1',
     p.landSeed,
     p.radiusKm,
     p.medium === 'none' ? 0 : p.coverage,
@@ -56,7 +57,7 @@ export function tileSource(params, patch = null) {
       : []),
     ...(detailed ? ['relief-v1', p.detailPct] : []),
   ].join('/')
-  if (patch && patch.terrainId !== baseId) throw Error('Patch belongs to a different terrain')
+  if (patch && terrainKey(patch.terrainId) !== baseId) throw Error('Patch belongs to a different terrain')
   const terrainId = patch ? baseId + '/' + patch.id : baseId
   // One continuous point field. A request never chooses the seed, noise
   // scale or waterline. All levels agree at coincident vertices.

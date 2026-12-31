@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from generate import MundusPipeline
+from generate import PlanetPipeline
 from weights import load_weights
 
 
@@ -17,12 +17,12 @@ def main(model, path, output):
     maps = np.asarray(guide["values"], np.float32).reshape(6, 160, 160)
     torch.set_num_threads(2)
     start = time.perf_counter()
-    settings, models = load_weights(model, MundusPipeline, coarse_only=True)
+    settings, models = load_weights(model, PlanetPipeline, coarse_only=True)
     if settings["native_resolution"] != 90:
         raise ValueError("Use the 90 m checkpoint")
     results = []
     for face, height in enumerate(maps):
-        world = MundusPipeline(**settings, seed=guide["seed"] + face, caching_strategy="direct")
+        world = PlanetPipeline(**settings, seed=guide["seed"] + face, caching_strategy="direct")
         world.coarse_model = models["coarse_model"]
         world.set_cond_snr([0.04, 0.4, 1.0, 0.4, 1.0])
         fields = [height, 12 - 0.006 * np.maximum(0, height), 500, 1100, 40]

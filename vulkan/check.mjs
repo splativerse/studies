@@ -9,7 +9,7 @@ const here = fileURLToPath(new URL('.', import.meta.url))
 const run = (name, ...args) => execFileSync(process.execPath, [join(here, 'compare.mjs'), name, ...args])
 for (const [name, preset, max] of [
   ['atmos', 'Towering cumulus', 0.003],
-  ['mundus', 'Mixed coast', 0.0001],
+  ['planet', 'Mixed coast', 0.0001],
   ['hydros', 'Swell over a shelf', 0.0001],
   ['botanist', 'Prairie', 0.002],
   ['lithos', 'Sandstone ledges', 0.003],

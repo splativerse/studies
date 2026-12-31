@@ -1,3 +1,4 @@
+import { readPlanet } from '../../src/format.js'
 import { preset } from '../../src/model.js'
 import { pages } from '../../src/cube.js'
 
@@ -9,8 +10,8 @@ export function parameters(guide) {
   return params
 }
 
-export function scenario(saved, seed) {
-  if (saved.tool !== 'Mundus' || saved.version !== 1) throw Error('Expected a v1 Planet Lab save')
+export function scenario(input, seed) {
+  const saved = readPlanet(input)
   const p = { ...preset(saved.params.world), ...saved.params, detailPct: 0 }
   if (seed !== undefined) {
     if (!/^\d+$/.test(seed) || Number(seed) > 0xffffffff) throw Error('Use an unsigned 32-bit land seed')

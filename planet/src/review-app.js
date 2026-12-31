@@ -1,3 +1,4 @@
+import { readPlanet } from './format.js'
 import { landmarks } from './landmarks.js'
 import { showMap } from './map-view.js'
 import { landformDefaults, landformControls, landformLimit } from './landforms.js'
@@ -893,8 +894,7 @@ export function mountReview(scope, changed, patchFor) {
   $('load').onclick = () => $('file').click()
   $('file').onchange = async (e) => {
     try {
-      const data = JSON.parse(await e.target.files[0].text())
-      if (data.tool !== 'Mundus' || data.version !== 1) throw Error('Choose a v1 planet.')
+      const data = readPlanet(JSON.parse(await e.target.files[0].text()))
       start({ ...preset(data.params.world), ...data.params })
     } catch (err) {
       $('error').textContent = err.message

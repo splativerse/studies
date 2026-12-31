@@ -32,7 +32,7 @@ Open the [plate terrain review](https://splativerse.github.io/studies/planet/dis
 4. Shared vertex averages and interpolation carry the signed change onto the continuous surface. Samples add finer hills in body coordinates. The [weather grid](src/inputs.js) samples this geography before tile detail. The existing 64 × 64 per-face survey graph then routes over final ground for tile references. Its IDs and receiver paths are independent of the finer bedrock graph.
 5. Optional [Terrain Diffusion](scripts/diffusion/README.md#plates-and-drainage) receives the revised signed elevations. The six-face guide modulates procedural detail. The two local predictions are independent fixed windows. Their local catchments cannot recover upstream flow outside the window.
 
-Use `geology: "plates"` with `tileSource` or [the saved example](examples/plates.json). Cache keys start with `mundus-plates-v1`. The original default retains `mundus-ground-v1`. The plate model does not require any checkpoint.
+Use `geology: "plates"` with `tileSource` or [the saved example](examples/plates.json). Cache keys start with `planet-plates-v1`. Orbis uses `planet-ground-v1` and volcanic terrain uses `planet-volcanic-v1`. The plate model does not require any checkpoint.
 
 ## Seeded landforms and vector geology
 
@@ -150,7 +150,7 @@ Add `provinceM` for regional deposits and `shieldM` for shield bases to the loca
 
 All grids have 65 × 65 vertices with x fastest and row zero at minimum z. RGBA uses 16,900 bytes. Shared edges rotate with the cube chart. Descending one level doubles the sample density and preserves inherited vertices. For arbitrary body directions, acquire `source.sampler(tick)` once and call it with unit vectors. Passing null for tick skips seasonal and prescribed ice. The annual water guide remains available.
 
-Curve and vent lists are conservative neighbourhood queries. The same feature can appear on both sides of a seam even when its centre lies elsewhere. Clip to the tile and deduplicate by feature type and ID within the planet revision. Treat feature records as read-only. Keep the full planet settings, terrain and surface revisions, tick and address in a surface cache key. Ground identity alone cannot distinguish precipitation or snow. The optional postprocess uses `mundus-volcanic-v1` and the surface fields use `mundus-surface-v1`.
+Curve and vent lists are conservative neighbourhood queries. The same feature can appear on both sides of a seam even when its centre lies elsewhere. Clip to the tile and deduplicate by feature type and ID within the planet revision. Treat feature records as read-only. Keep the full planet settings, terrain and surface revisions, tick and address in a surface cache key. Ground identity alone cannot distinguish precipitation or snow. The optional postprocess uses `planet-volcanic-v1` and the surface fields use `planet-surface-v1`.
 
 ### How the layers interact
 

@@ -121,7 +121,7 @@ export function surfaceFields(p, model, terrainId, ground, surfaceWater, feature
     )
     return {
       terrainId,
-      revision: 'mundus-surface-v1',
+      revision: 'planet-surface-v1',
       home: [face, x, z],
       level,
       tick,

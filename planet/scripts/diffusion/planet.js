@@ -4,6 +4,7 @@ import { basename, dirname, relative, join } from 'node:path'
 import { deflateSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { terrainKey } from '../../src/format.js'
 import { weather } from '../../../atmos/src/weather.js'
 import { noiseField, clamp } from '../../../atlas/paint.js'
 import { experiment } from '../../src/model.js'
@@ -26,7 +27,7 @@ const original = tileSource(p),
   guided = tileSource(p, cube)
 const sites = [coast, seam].map((path, i) => {
   const { site, target, terrainId, level = 6 } = JSON.parse(readFileSync(path))
-  if (terrainId !== original.terrainId) throw Error('Location belongs to a different planet')
+  if (terrainKey(terrainId) !== original.terrainId) throw Error('Location belongs to a different planet')
   if (site !== ['coast', 'seam'][i]) throw Error('Supply coast then seam guide JSON')
   const page = join(dirname(path), basename(path, '.json') + '.html')
   const href = relative(dirname(output), page).split('/').map(encodeURIComponent).join('/')

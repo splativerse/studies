@@ -80,7 +80,7 @@ export function splatPacket(planet, p) {
     parts[name] = stats
   }
   const manifest = {
-    tool: 'Mundus splats',
+    tool: 'Planet Lab splats',
     version: 1,
     params: p,
     id: site.id,

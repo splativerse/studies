@@ -89,7 +89,7 @@ Open **Geologist** to inspect surface B. Select [a single crater](https://splati
 
 [Turn the moon](https://splativerse.github.io/studies/planet/dist/planet.html#moon) · [Saved planet](examples/moon.json) · [Both hemispheres](examples/moon.png) · [Data model and limits](TILES.md#surface-history)
 
-The former mundus CLI command remains an alias. Old standalone links redirect here. The v1 planet format keeps its original identifier for existing readers.
+Older v1 saves still open. New v1 exports use `Planet Lab`, `Planet Lab field` and `Planet Lab splats` as their tool identifiers. Regenerate terrain caches under the `planet-` keys. Existing standalone bookmarks redirect to the current pages.
 
 ```sh
 ./study planet --preset "Lunar highlands" --set impactDensity=500 --set craterletsPct=500 --preview out/dense.png
@@ -220,9 +220,9 @@ node planet/scripts/measure.js
 The small transparent PNG uses the right planet and the same weather renderer as the gallery. The ZIP contains physical grids, site IDs and local Atmos recipes for both sides. Generate a native upper-layer test with the [Vulkan workflow](../vulkan/ENGINE.md).
 
 ```sh
-node vulkan/compare.mjs mundus --seed 1729 --js-only --out vulkan/build/mundus-js
-node vulkan/compare.mjs mundus --target vulkan/build/mundus-js --out vulkan/build/mundus-gpu
-node vulkan/engine.mjs mundus --seed 1729 --check
+node vulkan/compare.mjs planet --seed 1729 --js-only --out vulkan/build/planet-js
+node vulkan/compare.mjs planet --target vulkan/build/planet-js --out vulkan/build/planet-gpu
+node vulkan/engine.mjs planet --seed 1729 --check
 ```
 
 ## Watch swell arrive in calm air

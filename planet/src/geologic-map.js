@@ -260,7 +260,7 @@ export function geologicMap(layers, terrainId, radiusM, ground) {
     }
     return {
       type: 'FeatureCollection',
-      revision: 'mundus-geology-v1',
+      revision: 'planet-geology-v1',
       terrainId,
       radiusM,
       resolution,

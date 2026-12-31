@@ -15,7 +15,7 @@ test: all
 	$(MAKE) -C ../plantae/vulkan test
 .PHONY: test
 
-engine: build/kernel $(addprefix build/,$(addsuffix .comp.spv,claims surface volume hydros mundus field acoustics))
+engine: build/kernel $(addprefix build/,$(addsuffix .comp.spv,claims surface volume hydros planet field acoustics))
 	$(MAKE) -C ../plantae/vulkan compute
 engine-test: engine
 	node engine.mjs --check

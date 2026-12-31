@@ -1,3 +1,4 @@
+import { planetTool, readPlanet } from './format.js'
 import { unzlibSync } from 'three/addons/libs/fflate.module.js'
 import { labPreset } from './catalogue.js'
 import { lab } from './lab.js'
@@ -936,7 +937,7 @@ function save(name, data) {
 }
 $('save').onclick = () =>
   save('planet.json', {
-    tool: 'Mundus',
+    tool: planetTool,
     version: 1,
     params: p,
     zoom: +zoom.value === 1 ? undefined : +zoom.value,
@@ -955,8 +956,7 @@ $('picture').onclick = () => {
 $('load').onclick = () => $('file').click()
 $('file').onchange = async (e) => {
   try {
-    const { tool, version, params, zoom: scale, review } = JSON.parse(await e.target.files[0].text())
-    if (tool !== 'Mundus' || version !== 1) throw Error('Expected a v1 planet file')
+    const { params, zoom: scale, review } = readPlanet(JSON.parse(await e.target.files[0].text()))
     const next = { ...preset(params.world), ...planetDefaults(params.medium), detailPct: 0 }
     // Saves from before persistent storms keep the original forcing.
     if (params.ovalChance === undefined) next.ovalChance = 0

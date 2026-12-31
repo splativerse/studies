@@ -7,13 +7,13 @@ from pathlib import Path
 import torch
 from safetensors.torch import load_file
 
-from generate import MundusPipeline
+from generate import PlanetPipeline
 from weights import load_weights
 
 
 def check(directory, path):
     torch.set_num_threads(2)
-    config, networks = load_weights(path, MundusPipeline)
+    config, networks = load_weights(path, PlanetPipeline)
     if config != json.loads((directory / "config.json").read_text()):
         raise ValueError("Pipeline settings differ")
     for name, network in networks.items():

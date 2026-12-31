@@ -63,7 +63,7 @@ export function packet(params, pair, source) {
   })
   files['manifest.json'] = strToU8(
     JSON.stringify({
-      tool: 'Mundus field',
+      tool: 'Planet Lab field',
       version: 1,
       params,
       width,

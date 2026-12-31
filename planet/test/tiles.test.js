@@ -115,7 +115,7 @@ test('weather changes independently of tile identity, restart and visit order', 
     assert.throws(() => source.tile(...address))
 })
 test('the Standpoint heights stream and requests sample the same signed field', async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'mundus-tiles-')),
+  const folder = mkdtempSync(join(tmpdir(), 'planet-tiles-')),
     out = join(folder, 'fixture')
   try {
     await buildTiles([

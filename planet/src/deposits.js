@@ -40,7 +40,7 @@ export function validateDeposits(p) {
 }
 
 // Thermal departures in the common lower-air coordinate. Methane uses
-// 0.18 K per degree of this proxy, just like the Mundus parcel adapter.
+// 0.18 K per degree of this proxy, just like the Planet Lab parcel adapter.
 export function seasonAt(p, tick) {
   const day = (tick % period(p)) * (seconds / 86400)
   const year = day / p.yearDays
