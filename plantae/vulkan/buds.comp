@@ -1,0 +1,33 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "emit.glsl"
+#include "organs.glsl"
+
+// Each sample selects a quantile of the actual terminal axes. Word counts
+// skip empty branches without a global sort or a CPU readback.
+void main() {
+    uint k = gl_GlobalInvocationID.x, i = k % 56;
+    if (k / 56 >= members())
+        return;
+    selectPlant(k / 56);
+    uint total = h.crown[plant].w, count = min(total, 56u);
+    if (i >= count)
+        return;
+    uint seed = budSeed(i), s = seed;
+    uint rank = min(total - 1, uint((i + rnd(s)) * total / count));
+    for (uint j = 0; j < BUDS / 32; j++) {
+        uint word = mask[plant * (BUDS / 32) + j];
+        uint n = bitCount(word);
+        if (rank >= n) {
+            rank -= n;
+            continue;
+        }
+        for (uint t = 0; t < rank; t++)
+            word &= word - 1;
+        uint slot = plant * BUDS + j * 32 + findLSB(word);
+        Job job = queue[links[slot]];
+        organ(job.base.xyz, job.axis.xyz, seed, job.base.w, count);
+        return;
+    }
+    atomicOr(h.stats.x, 4);
+}

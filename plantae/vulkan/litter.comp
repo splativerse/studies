@@ -1,0 +1,58 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "emit.glsl"
+
+// Three pools from litter.js, in cubic metres of dry-volume proxy. Decorative
+// grass poses never create new inputs. Draw a sample at the mean part length.
+void main() {
+    uint k = gl_GlobalInvocationID.x;
+    if (k >= 3)
+        return;
+    groundStock = true;
+    float flood = sat((p.world.y - 60.) / 23.), burial = .003 + .11 * flood;
+    vec4 result = vec4(0);
+    float loss = 0.;
+    for (uint i = 0; i < members(); i++) {
+        selectPlant(i);
+        vec4 item = uintBitsToFloat(h.stock[3 * i + k]);
+        if (item.w == 0.)
+            continue;
+        float activity = p.plot.y * f.env.w * (.08 + .92 * f.env.y) * (1. - .96 * flood) *
+                         mix(sat(p.air.y / 21.), 1., f.env.x);
+        float rate = activity * (k == 0 ? .76 : (k == 1 ? .27 : .065) * p.plot.z);
+        float surface = item.y, buried = 0.;
+        for (uint year = 0; year < p.options.w; year++) {
+            surface += item.x;
+            loss += rate * surface;
+            surface *= 1. - rate;
+            buried += surface * burial;
+            surface *= 1. - burial;
+        }
+        result += vec4(item.xy, surface, buried);
+        if (p.view.z == 0.)
+            continue;
+        float ratio = surface / max(1e-24, item.x + item.y * .12);
+        int count = int(round(min(k == 0   ? 100.
+                                  : k == 1 ? 24.
+                                           : 3.,
+                                  ratio * (k == 0   ? 9.
+                                           : k == 1 ? 2.
+                                                    : .045))));
+        uint s = f.id.x ^ 0xa0beu ^ k;
+        for (int j = 0; j < count; j++) {
+            float a = TAU * rnd(s), radius = sqrt(rnd(s)) * f.size.x * (.93 - .46 * f.genes.y);
+            vec3 dir = radial(TAU * rnd(s)), o = radial(a) * radius;
+            float len = item.z / item.w * (.63 + .74 * rnd(s));
+            vec3 color = rgb(k == 0 ? 0xa96924 : 0x76533b) * (.6 + .6 * rnd(s));
+            if (k == 0) {
+                float width = len * (f.id.y == 0 ? .03 + .2 * f.size.w : .5 * p.profiles[f.id.y].y);
+                blade(o + .002 * f.size.x * Y, dir, cross(dir, Y), len, width, 0., 0., color, 0.);
+            } else {
+                float r = len * (k == 1 ? .014 : .026);
+                stem(o + r * Y, o + dir * len + .22 * r * Y, r, .22 * r, color);
+            }
+        }
+    }
+    h.pools[k] = result;
+    h.decayed[k] = loss;
+}

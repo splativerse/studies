@@ -1,5 +1,7 @@
 # Plantae
 
+[Compare a plant with its Vulkan shaders](vulkan/README.md) · [Development workflow](../vulkan/README.md)
+
 Choose **Prairie grass**, set **Reproduction** to **Seed heads**, then inspect a mature **Stand**. The terminal spikes share the age and survival of the shoots carrying them. [Render the stand or compare a mixed prairie](../cli/README.md#prairie-in-bloom).
 
 Open **Ground & PBR preview** in a specimen or mixed stand. Drag to orbit, then select a map to inspect the tile.

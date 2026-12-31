@@ -1,0 +1,117 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "emit.glsl"
+
+vec3 link(int i) {
+    float stepSize = grass(f) ? .061 : f.id.y == 10 ? .113 : .37;
+    float width = grass(f) ? .028 : f.id.y == 10 ? .08 : .14;
+    return vec3(i < 0 ? -.27 : (i - (f.id.z - 1) * .5) * stepSize, p.form.x == 1 ? -.03 : .012,
+                i < 0 ? 0. : width * sin(f.site.w + 1.4 * i)) *
+           f.size.x;
+}
+// Repeat the nearest founder in a jittered grid. Skip ahead in the integer
+// stream to give each cell its own invocation without changing its draws.
+bool repeatGrass(uint k) {
+    if (members() == 1 || p.plot.x == 0 || p.tissue.w != 0 || !grass(plants[0]) || p.form.x > 2)
+        return false;
+    float area = 0., water = 0.;
+    for (int j = 0; j < 9; j++) {
+        area += sq(plants[j].size.x);
+        water += plants[j].env.y;
+    }
+    float side = h.resources[0].z * 2.6;
+    uint cells = min(28u, uint(ceil(sqrt(180. * side * side / area))));
+    if (k >= cells * cells)
+        return false;
+    uint s = (p.options.x ^ 0x764a3bu) + k * 6u * 0x6d2b79f5u;
+    float u = (k / cells + rnd(s)) / cells, v = (k % cells + rnd(s)) / cells;
+    float turn = rnd(s) * TAU;
+    float openness = .78 + .22 * cos(17. * u + sin(18. * v)) * sin(12. * v);
+    if (rnd(s) >= p.plot.x / 150. * sat(water / 9. * 2.8) * openness)
+        return false;
+    vec2 pos = side * (vec2(u, v) - .5);
+    float dx = rnd(s), dz = rnd(s);
+    vec2 at = pos + .16 * side * (vec2(dx, dz) - .5);
+    float best = 1e20;
+    uint source = 0;
+    for (uint j = 0; j < 9; j++) {
+        float d = distance(at, plants[j].site.xy);
+        if (d < best) {
+            best = d;
+            source = j;
+        }
+    }
+    if (share()) {
+        uint index = atomicAdd(h.copies[source].x, 1);
+        poses[source * POSES + index] = vec4(pos, turn, 0);
+        atomicAdd(h.stats.y, 1);
+        return false;
+    }
+    f = plants[source];
+    f.site.xyz = vec3(pos, turn);
+    plants[plant] = f;
+    return true;
+}
+void generate() {
+    plant = gl_GlobalInvocationID.x;
+    if (pass.step == 1) {
+        if (plant < members())
+            poses[plant * POSES] = plants[plant].site;
+        else if (plant >= 9)
+            repeatGrass(plant - 9);
+        return;
+    }
+    if (plant >= members() && (pass.pilot != 0 || plant < 9 || share() || !repeatGrass(plant - 9)))
+        return;
+    if (plant < members())
+        selectPlant(plant);
+    atomicAdd(h.stats.y, 1);
+    if (p.form.x >= 4)
+        return;
+    uint rng = f.id.x, kind = f.id.y;
+    draw(rng);
+    bool cane = kind == 10, lawn = grass(f), clone = p.form.x == 1 || p.form.x == 2;
+    float lift = mix(.05 + .95 * f.genes.y, .9, f.env.x);
+    float barrel = pow(f.wood.z, 10.) * (1. - .84 * sat((log2(f.genes.x) / log2(10.) + 1.6) / 3.6));
+    float base = cane            ? .011
+                 : lawn          ? .0028
+                 : p.form.x == 3 ? min(.006, .011 / f.size.y)
+                                 : .006 + .019 * f.wood.x + .018 * (1. - f.green.w) * (1. - f.wood.x) +
+                                       .085 * sq(f.wood.y) + .21 * barrel;
+    if (clone)
+        atomicAdd(h.stats.z, 1);
+    for (int i = 0; i < int(f.id.z); i++) {
+        float angle = f.site.w + GOLD * i;
+        float tilt = cane         ? .04 + .16 * rnd(rng)
+                     : kind == 7  ? .07
+                     : palm(kind) ? (kind == 18 ? .1 + .32 * rnd(rng) : .045 * rnd(rng))
+                                  : (1. - lift) *
+                                        (lawn    ? .32 + .73 * f.genes.w
+                                         : clone ? .4
+                                                 : 1.56) *
+                                        (.56 + .58 * rnd(rng));
+        vec3 dir = radial(angle) * sin(tilt) + Y * cos(tilt);
+        float ratio = i == 0 ? 1. : .53 + .49 * rnd(rng);
+        float radius = palm(kind) ? (kind == 18 ? min(.29, f.size.y * .017) : min(.445, f.size.y * .024))
+                                  : f.size.y * ratio * base *
+                                        (kind == 13                ? .5
+                                         : f.wood.w > .5           ? .71
+                                         : kind != 0 && kind != 15 ? .68
+                                                                   : 1.);
+        vec3 o = clone ? link(i) : vec3(0);
+        float g = progress(-10., 0);
+        if (clone && (i > 0 || f.id.z == 1)) {
+            float r = (lawn ? .004 : cane ? .009 : .018) * f.size.x * girth(g);
+            stem(link(i - 1) * extent(g), o * extent(g), r, r,
+                 mix(f.green.xyz, rgb(0x713f27), sat(f.wood.x * 1.6 - .44)));
+        }
+        float birth = i == 0 ? -1.25 : 1. + min(17., (i + 1) * 1.5);
+        enqueue(0, Job(vec4(o * extent(g), radius), vec4(dir, f.size.x * ratio),
+                       uvec4(plant, draw(rng), i, 0), vec4(birth, 1., o.y, 0)));
+    }
+}
+void main() {
+    generate();
+    if (lowCorner.x <= highCorner.x)
+        flushBox();
+}

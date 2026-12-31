@@ -1,0 +1,263 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "emit.glsl"
+#include "organs.glsl"
+
+// One invocation per axis, with a barrier between branch orders. The
+// mature displacement and the current pose stay separate through pruning.
+uint start;
+vec4 node(int j) { return path[start + 2 * j]; }
+vec3 pose(int j) { return path[start + 2 * j + 1].xyz; }
+vec3 tangent(int j) { return unit(node(j).xyz - node(j - 1).xyz); }
+void generate() {
+    uint order = pass.step, id = gl_GlobalInvocationID.x;
+    if (id >= h.jobs[order])
+        return;
+    Job job = queue[order * JOBS + id];
+    selectPlant(job.id.x);
+    start = id * NODES * 2;
+    uint kind = f.id.y, rng = job.id.y, condition = rng ^ 0x92353u;
+    bool primary = order == 0, cane = kind == 10, pine = kind == 13, umbrella = kind == 7;
+    bool lawn = grass(f), vine = p.form.x == 3, climbing = primary && vine;
+    float wood = f.wood.x, store = f.wood.y, succ = f.wood.z, bottle = f.wood.w;
+    float sub = f.env.x, energy = f.env.z, habit = f.genes.y, spread = f.genes.w;
+    float reach = f.size.x, bladeWidth = f.green.w, lift = mix(.05 + .95 * habit, .9, sub);
+    float len = job.axis.w, radius = job.base.w;
+    float birth = job.state.x, level = job.state.y;
+    float g = progress(birth, order);
+    if (g <= 0.)
+        return;
+    float threshold = primary      ? 1.
+                      : order == 1 ? .68 * level + .32 * rnd(condition)
+                                   : .55 + .45 * rnd(condition);
+    bool dead = job.id.w != 0 || f.fate.x >= threshold ||
+                (pine && order == 1 && level < .26 && age() >= 24. + 75. * level);
+    bool lost = job.state.w > 0. || (!primary && dead && pow(rnd(condition), 1. / float(order)) >= f.fate.y);
+    bool hidden = lost && (p.view.z == 0. || p.options.w != 0);
+    if (lost)
+        atomicAdd(h.leaves.z, 1);
+    else if (dead)
+        atomicAdd(h.leaves.w, 1);
+    atomicAdd(h.stats.z, 1);
+    float wave = rnd(rng) * 6.28, turn = wave + f.site.w;
+    int count = palm(kind) ? 96 : climbing ? 56 : primary ? 18 : order == 1 ? 10 : 5;
+    float wobble = cane && primary ? .012
+                   : palm(kind)
+                       ? .006
+                       : (.055 + .21 * (1. - wood)) * (primary ? 1. - habit * .73 : 1.) * (1. - .92 * store);
+    float barrel = pow(succ, 10.) * (1. - .84 * sat((log2(f.genes.x) / log2(10.) + 1.6) / 3.6));
+    vec3 bark = mix(f.green.xyz, rgb(0x713f27), sat(wood * 1.6 - .44));
+    vec3 color = mix(bark, f.green.xyz, sat(order * .24 + (1. - wood) * .44));
+    if (palm(kind))
+        color = rgb(0x89745a);
+    if (dead)
+        color = rgb(lost ? 0x775338 : primary ? 0x776859 : 0x88745e);
+    vec3 dir = job.axis.xyz, center = job.base.xyz;
+    vec3 prev = vec3(0);
+    float r = radius * girth(g);
+    if (lost && job.state.w == 0.) {
+        center += radial(wave) * reach * .07;
+        center.y = r;
+    }
+    path[start] = vec4(prev, radius);
+    path[start + 1] = vec4(center, r);
+    float volume = 0.;
+    vec3 fallAxis = cross(Y, radial(f.fate.w));
+    for (int i = 1; i <= count; i++) {
+        float t = float(i) / count;
+        float a = rnd(rng) * wobble, b = rnd(rng) * 6.28;
+        dir = around(dir, a, b);
+        if (lawn)
+            dir.y += .13 * (1. - t);
+        if (kind == 18)
+            dir.y += .05 * (t - .58);
+        dir.y += primary ? .055 * (lift - .43) - .064 * t * (1. - wood) : .045 * lift - .02;
+        dir.x += sub * .16 * cos(t * 7. + wave);
+        dir.z += sub * .07 * sin(t * 9. + wave);
+        if (order == 1)
+            dir.y += succ * (i < 3 ? .025 : .54);
+        dir = unit(dir);
+        vec3 next = prev + dir * (len / count);
+        next.y = max(next.y, min(radius * (1. - .9 * t), .5 * len / count) - job.state.z);
+        if (umbrella && !primary && next.y + job.state.z > .91 * reach)
+            next.y = mix(prev.y, next.y, .22);
+        if (climbing)
+            next = len * (.044 * (radial(6. * PI * t) - X) + .67 * t * Y);
+        float taper = (.07 + .93 * pow(max(0., 1. - t), .79)) * (i == 1 && primary ? 1.09 : 1.);
+        float tubeShape = 1. - .08 * t - .88 * pow(t, 14.) + barrel * .8 * sin(PI * t);
+        float q = radius * (cane && primary ? 1. - .7 * t * t * t
+                            : palm(kind)    ? .79 + .21 * exp(-13. * t) + .04 * cos(PI * i)
+                            : order > 1     ? taper
+                                            : mix(mix(taper, tubeShape, sat(1.6 * succ)),
+                                                  1. - .21 * t - .75 * pow(t, 10.), primary ? bottle : 0.));
+        float s = q * girth(g);
+        vec3 delta = (next - prev) * extent(g);
+        if (lost)
+            delta = unit(vec3(delta.x, 0, delta.z) + radial(wave) * length(delta) * .7) * length(delta);
+        else if (f.fate.z > 0.)
+            delta = rotate(delta, fallAxis, f.fate.z * (PI * .5 - .015 - .11 * f.fate.y));
+        vec3 tip = center + delta;
+        if (lost || f.fate.z > 0.)
+            tip.y = max(tip.y, s);
+        volume += (PI / 3.) * (r * r + r * s + s * s) * distance(center, tip);
+        if (pass.pilot != 0)
+            crown(tip);
+        if (!hidden) {
+
+            if (cane && primary && i < count)
+                stem(tip, tip + dir * .47 * s, s * 1.14, s, color);
+            if (succ > .28 && order < 2 && i < count) {
+                float spine = min(.036 * reach, .9 * s);
+                for (int k = 0; k < 6; k++) {
+                    vec3 v = rotate(across(dir), dir, k * PI / 3.);
+                    stem(tip + s * v, tip + (s + spine) * v, .12 * spine, 0., rgb(0xb48647));
+                }
+            }
+        }
+        path[start + 2 * i] = vec4(next, q);
+        path[start + 2 * i + 1] = vec4(tip, s);
+        center = tip;
+        prev = next;
+        r = s;
+    }
+    // Adjacent rings share a tangent, including around the climbing helix.
+    if (!hidden && pass.pilot == 0) {
+        vec3 axis = unit(pose(1) - pose(0));
+        for (int i = 1; i <= count; i++) {
+            vec3 next = unit(pose(min(i + 1, count)) - pose(i - 1));
+            vec4 a = path[start + 2 * i - 1], b = path[start + 2 * i + 1];
+            bound(a.xyz, a.w);
+            bound(b.xyz, b.w);
+            a.xyz = world(a.xyz);
+            b.xyz = world(b.xyz);
+            float ribs = order < 2 ? succ : 0.;
+            vec4 normals = vec4(octEncode(rotate(axis, Y, f.site.z)), octEncode(rotate(next, Y, f.site.z)));
+            emit(ribs > .28 ? RIB : TUBE,
+                 Record(a, b, vec4(color * (.55 + .53 * float(i) / count), ribs), normals));
+            axis = next;
+        }
+        if (primary) {
+            float base = path[start + 1].w;
+            stem(pose(0), pose(0) - unit(pose(1) - pose(0)) * base * .01, base, 0., color * .55);
+            stem(center, center + axis * r * .01, r, 0., color);
+        }
+    }
+    if (!dead || lost || f.fate.z > 0.)
+        woodVolume(primary ? 2 : 1, volume, len * extent(g), lost || f.fate.z > 0.);
+    if (primary && job.id.z == 0)
+        juvenile(center);
+    if (palm(kind)) {
+        if (!dead)
+            organ(center, Y, f.id.x, g, 1);
+        return;
+    }
+    float capacity = !primary   ? (order == 1 ? 6. : 3.2)
+                     : cane     ? 34.
+                     : umbrella ? 13.
+                     : pine     ? 60.
+                                : (7. + 24. * habit * habit) / sqrt(float(f.id.z));
+    float limit = !primary && kind == 8 ? 1. : 1. - .64 * bottle;
+    int n = order < f.id.w ? int(floor(capacity * f.size.z * limit * (1. - .5 * succ) + rnd(rng) + .72)) : 0;
+    float low = !primary   ? .13
+                : cane     ? .41
+                : umbrella ? .47
+                : pine     ? .14
+                           : mix(.06 + .32 * wood * habit, .84, bottle);
+    for (int i = 0; i < n; i++) {
+        float u = (i + .3 + .38 * rnd(rng)) / n;
+        int j = clamp(int(floor(.5 + count * mix(low, primary ? .96 - .37 * succ : .96, u))), 1, count - 1);
+        float angle = (.23 + spread * 1.34) * (.85 + .32 * rnd(rng)) * (1. - .29 * u);
+        vec3 child = around(tangent(j), angle, turn + i * GOLD + .39 * rnd(rng));
+        child.y = mix(max(child.y, -.22), .12 + .2 * u, primary ? bottle : 0.);
+        if (umbrella && primary)
+            child.y = .75 - .64 * u;
+        float cone = pine ? .73 : sat((habit - .72) * 3.58);
+        float envelope = pine && primary ? .97 - .84 * pow(u, 2.5)
+                                         : mix(.5 + .53 * sin(u * 2.7 + .24), 1.01 - .86 * u, cone);
+        float roll = rnd(rng);
+        float ratio = !primary ? .32 + .23 * roll
+                      : cane   ? .17 + .09 * roll
+                      : pine   ? .116 + .071 * roll
+                               : (.77 - .54 * habit * habit * habit) * (.77 + .46 * roll);
+        float size = len * (umbrella && primary ? (.91 - .6 * u) * (.9 + .2 * rnd(rng))
+                            : primary           ? mix(mix(ratio * envelope, .44, bottle), .9 - .47 * u, succ)
+                                                : ratio * envelope);
+        float arm = mix(min(node(j).w * .59, size * (.019 + .008 * wood)), node(j).w * (.66 - .45 * bottle),
+                        primary ? store : 0.);
+        float at = float(j) / count;
+        uint radix = order == 0 ? 64 : order == 1 ? 8 : 5;
+        enqueue(order + 1,
+                Job(vec4(pose(j), arm), vec4(unit(child), size),
+                    uvec4(plant, draw(rng), job.id.z * radix + i, dead),
+                    vec4(max(birth + 3., 4. + order * 3. + at * 6.), at, job.state.z + node(j).y, lost)));
+    }
+    if (n == 0 && pass.pilot == 0 && p.form.y != 0) {
+        vec3 d = unit(mix(tangent(count), Y, .52));
+        if (climbing && p.form.y != 4) {
+            if (!dead)
+                for (int j = 6; j <= count; j += 6)
+                    organ(pose(j), unit(radial(j * 6. * PI / count) + .12 * Y), job.id.y + j, g, 1);
+        } else if (p.genes.z == 0.) {
+            if (!dead)
+                organ(center, d, budSeed(job.id.z), g, f.id.z);
+        } else {
+            // Encode depth-first order without depending on workgroup order.
+            // Only terminal paths set bits, so prefixes cannot collide.
+            uint stride = order == 0 ? 64 * 8 * 5 : order == 1 ? 8 * 5 : order == 2 ? 5 : 1;
+            uint slot = plant * BUDS + job.id.z * stride;
+            if (plant >= FOUNDERS || job.id.z * stride >= BUDS) {
+                atomicOr(h.stats.x, 4);
+                return;
+            }
+            uint key = order * JOBS + id;
+            queue[key].base = vec4(center, dead ? 0. : g);
+            queue[key].axis.xyz = d;
+            links[slot] = key;
+            atomicOr(mask[slot / 32], 1u << (slot % 32));
+            atomicAdd(h.crown[plant].w, 1);
+        }
+    }
+    if (bladeWidth == 0. || (n > 2 && order + 1 < f.id.w))
+        return;
+    int amount = climbing     ? count
+                 : succ > .32 ? count * 2
+                 : n == 0     ? int(round((5. + energy * 8.) * (1.37 - .52 * bladeWidth)))
+                              : 4;
+    uint sizes = job.id.y ^ 0x1ea55u;
+    for (int k = 0; k < amount; k++) {
+        float at = float(k + 1) / amount;
+        float t = lawn ? .02 + .85 * pow(at, 1.65) : mix(n == 0 || succ > .32 ? .13 : .69, 1., at);
+        int j = clamp(int(ceil(t * count)), 1, count);
+        vec3 d = around(tangent(j), (1.46 - .94 * t) * (.78 + .4 * rnd(rng)), turn + (lawn ? PI : GOLD) * k);
+        d.y = mix(max(-.38, d.y), .75, sub * .64);
+        d = unit(d);
+        if (lawn)
+            d.y = max(.96 - .76 * spread, d.y);
+        d = unit(d);
+        vec3 side = rotate(unit(cross(d, abs(d.y) > .98 ? X : Y)), d, (rnd(rng) - .5) * 1.48);
+        float scale = (.65 + .58 * rnd(rng)) * (1.24 - .5 * t);
+        float base = max(reach * (.049 + .042 * energy) * (.7 + .3 * wood),
+                         len * (.32 + .36 * bladeWidth + .36 * sub)) *
+                     scale * (n == 0 ? 1. : .49);
+        float size = kind != 0 ? p.profiles[kind].x * (.87 + .13 * f.env.y) * (.82 + .36 * rnd(sizes))
+                     : vine    ? min(.125, len * .097) * scale
+                               : mix(base, reach * .067 * scale, sat(2.1 * succ));
+        vec3 green = f.green.xyz * (.28 + rnd(rng) * .73 + t * .24);
+        if (p.form.z == 0)
+            green = mix(green, rgb(0xb7d934), .09 * t * t * t * rnd(rng));
+        float w = lawn ? min(.002 + bladeWidth * .019, size * (.008 + .056 * bladeWidth))
+                  : kind != 0
+                      ? size * p.profiles[kind].y * .58
+                      : size * (.035 + .32 * pow(f.size.w, 1.54) + .085 * wood * habit) * (1. - .69 * sub);
+        float bend = (kind != 0 ? .36 : 1.) * (.18 + .39 * rnd(rng)) * (1. - wood * .7) * (1. - 1.55 * sub);
+        float twist = rnd(rng) * 2. - 1., open = expansion(g, float(j) / count);
+        leaf(pose(j), d, side, size * open, w * pow(open, 1.25), bend, twist, green, kind, 0., rnd(condition),
+             dead, primary);
+    }
+}
+void main() {
+    generate();
+    commitStock();
+    if (lowCorner.x <= highCorner.x)
+        flushBox();
+}

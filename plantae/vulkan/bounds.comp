@@ -1,0 +1,36 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "emit.glsl"
+// One box per founder in local metres. Project it once per pose, independent
+// of the number of blades. The baseline uses exactly the same framing.
+void main() {
+    uint k = gl_GlobalInvocationID.x;
+    if (!localBox() || k >= FOUNDERS + POSES - 1)
+        return;
+    uint index = k;
+    vec4 site;
+    if (share()) {
+        if (k >= h.stats.y)
+            return;
+        index = 0;
+        while (index < FOUNDERS && k >= h.copies[index].x) {
+            k -= h.copies[index].x;
+            index++;
+        }
+        if (index >= FOUNDERS)
+            return;
+        site = poses[index * POSES + k];
+    } else {
+        if (h.boxes[index * 2].x == 2147483647)
+            return;
+        site = plants[index].site;
+    }
+    ivec3 a = h.boxes[index * 2].xyz, b = h.boxes[index * 2 + 1].xyz;
+    if (a.x > b.x)
+        return;
+    for (int j = 0; j < 8; j++) {
+        vec3 q = vec3(coord((j & 1) == 0 ? a.x : b.x), coord((j & 2) == 0 ? a.y : b.y),
+                      coord((j & 4) == 0 ? a.z : b.z));
+        projectBound(place(q, site), 0.);
+    }
+}

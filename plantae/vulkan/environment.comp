@@ -1,0 +1,197 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x = 64) in;
+
+// One synchronous resource update from the pilot crowns (stand.js).
+vec2 competition(uint i, float spacing) {
+    vec2 here = plants[i].site.xy;
+    float hits = 0., shade = 0., cover = 0., demand = 0.;
+    for (uint j = 0; j < 9; j++)
+        if (j != i)
+            demand += max(0., 1. - distance(here, plants[j].site.xy) / (1.65 * spacing));
+    for (int k = 0; k < 48 * 48; k++) {
+        vec2 pos = 3. * spacing * ((vec2(k % 48, k / 48) + .5) / 48. - .5);
+        if (distance(pos, here) >= max(.05 * plants[i].size.x, uintBitsToFloat(h.crown[i].x)))
+            continue;
+        float trans = 1., allLight = 1.;
+        for (uint j = 0; j < 9; j++) {
+            if (j == i || distance(pos, plants[j].site.xy) >=
+                              max(.05 * plants[j].size.x, uintBitsToFloat(h.crown[j].x)))
+                continue;
+            float opacity =
+                .16 + .6 * sat(log2(float(h.crown[j].z) + 1.) / 9.96578) * (.5 + .5 * plants[j].green.w);
+            allLight *= 1. - opacity;
+            if (h.crown[j].y > h.crown[i].y || (h.crown[j].y == h.crown[i].y && j < i))
+                trans *= 1. - opacity;
+        }
+        hits++;
+        shade += 1. - trans;
+        cover += 1. - allLight;
+    }
+    float water = plants[i].env.y;
+    float saving = .51 * float(p.options.z) * cover / max(1., hits) * (1. - water) * sat(p.world.y / 10.);
+    return vec2(1. - shade / max(1., hits), saving - .086 * demand * water);
+}
+uint profile(vec4 genes, float width, uint choice, float immersion) {
+    if (p.form.x >= 4 || width == 0. || immersion > .5)
+        return 0;
+    if (choice != 0)
+        return palm(choice) && p.form.x != 0 ? 0u : choice;
+    if (p.form.x != 0 || p.tissue.x < .55 || genes.x < 1.)
+        return 0;
+    return width < .3 ? (genes.y >= .75 ? 12u : 17u) : 1u;
+}
+vec4 seasons() {
+    vec3 a = radians(p.season.xyz);
+    float lat = sin(a.y), decl = sin(a.x) * sin(a.z);
+    float x = lat * decl, y = cos(a.y) * sqrt(max(0., 1. - decl * decl));
+    float day = y < 1e-6 ? (abs(x) < 1e-6 ? 12.
+                            : x > 0.      ? 24.
+                                          : 0.)
+                         : 24. / PI * acos(clamp(-x / y, -1., 1.));
+    float amplitude = abs(lat) * sin(a.x);
+    float temp = p.world.z - 32. * (amplitude - x);
+    float rest = max(sat((11.75 - day) / 3.), sat((9. - temp) / 8.));
+    bool autumn = cos(a.z) * lat < 0.;
+    float change = sat(amplitude * 4.) * sat(1. - abs(day - 12.) / 3.5);
+    return vec4(rest, p.season.w * max(rest, change * (autumn ? .29 : .52)), change * p.season.w,
+                float(autumn));
+}
+vec4 life(uint seed, vec4 wood) {
+    uint s = seed ^ 0x718afu;
+    float outcome = rnd(s), crown = rnd(s), angle = rnd(s) * TAU;
+    float fate = p.life.y, keep = p.life.w;
+    if (fate == 0.)
+        fate = outcome > .92 * wood.x + .08 * wood.w ? 5. : rnd(s) < .48 ? 1. : 2.;
+    if (fate == 2. && keep > 0. && keep < 1.)
+        keep = crown < .18 ? 0. : crown > .85 ? 1. : sat(keep + .8 * (crown - .5));
+    if (fate == 3.)
+        keep = 0.;
+    if (fate == 4.)
+        keep = 1.;
+    if (p.life.x == 1.)
+        keep = p.life.w;
+    return vec4(max(p.life.z, sat((age() - 57.) * (p.life.x == 1 ? .15 : 1.) / 36.)), keep,
+                p.life.x == 0 && fate != 1. ? smoothstep(95., 100., age()) : 0., angle);
+}
+Plant express(uint seed, vec4 g, float blade, uint choice, vec2 site, vec2 location) {
+    Plant f;
+    float soil[4] = float[](.41, .57, 1., .79);
+    float sub = sat((p.world.y - 75.) / 25.);
+    float water = mix(sat(sat(p.world.y / 55. * soil[int(p.world.w)]) + site.y), 1., sub);
+    float warmth = exp(-sq((p.world.z - mix(23., 15., sub)) / 20.));
+    float oxygen = p.air.x * p.air.y / 100.;
+    float carbon = max(0., p.air.x * p.air.z / 1000. - .21 * oxygen * exp(.04 * (p.world.z - 25.)));
+    float gas = mix(carbon / (carbon + 17. + .65 * oxygen) * oxygen / (oxygen + 1.5), .54, sub);
+    float usable = p.pigment.w * p.air.w * site.x, light = usable / (usable + 310.);
+    float energy = sat(1.57 * sqrt(gas * light * warmth) * (.17 + .83 * water));
+    float earth = g.x * (.12 + .88 * energy) * (1. - .18 * sub);
+    float load = 1. + (p.world.x - 1.) * (1. - sub) * (p.form.x == 3 ? .18 : 1.);
+    float reach = mat() || sub == 1. ? earth
+                                     : min(earth * min(1.35, pow(load, -1. / 3.)),
+                                           (.45 + .85 * water) / (.00980665 * p.world.x));
+    float store = p.tissue.z * (1. - sub);
+    f.genes = g;
+    f.env = vec4(sub, water, energy, warmth);
+    f.size = vec4(reach, earth, g.z * (.38 + .62 * energy) * (1. - .45 * sub),
+                  blade * (.47 + .53 * water) * (1.17 - .29 * light));
+    f.wood = vec4(p.tissue.x * (1. - sub), store, store * sat((.8 - p.tissue.x) * 2.),
+                  store * sat((p.tissue.x - .52) * 2.5));
+    f.cycle = seasons();
+    f.fate = life(seed, f.wood);
+    f.green = vec4(p.pigment.rgb, blade);
+    bool lawn = grass(f);
+    uint kind = profile(g, blade, choice, sub);
+    uint roots = palm(kind) || kind == 7 ? 1u
+                 : kind == 10            ? 3u + uint(round(7. * (1. - g.y)))
+                                         : 1u + uint(round((lawn ? 31. : 12.) * sq(1. - g.y)));
+    float b = f.size.z;
+    uint order = kind > 0 && p.profiles[kind].w == 0 && reach > 10. && b > .4 ? 3u
+                 : b < .09                                                    ? 0u
+                 : b < .32                                                    ? 1u
+                 : b < .59                                                    ? 2u
+                                                                              : 3u;
+    f.id = uvec4(seed, kind, roots, order);
+    uint rng = seed;
+    f.site = vec4(location, 0., rnd(rng) * 6.28);
+    vec3 green = f.green.xyz;
+    if (p.form.z == 0) {
+        green = mix(green, rgb(0x185744), sat((.48 - blade) * 2. + sub * .8));
+        green = mix(green, rgb(0x879c76), sat((1. - warmth) * .65 + (1. - g.y) * .35));
+    }
+    float dry = (1. - water) * (1. - sub);
+    green = mix(green, rgb(0xbd8435), .68 * (lawn && p.form.z == 0 ? dry * dry * dry : dry));
+    if (p.form.x == 6 && p.form.z == 0)
+        green = mix(green, rgb(0x50866e), .78);
+    if (p.form.x == 9 && p.form.z == 1)
+        green = mix(green, rgb(0x655914), .72);
+    f.green.xyz = green;
+    return f;
+}
+float spacing() {
+    if (p.form.x >= 6)
+        return 1.48 * max(.05 * plants[0].size.x, uintBitsToFloat(h.crown[0].x));
+    return plants[0].size.x * (.35 + 1.24 * (1. - p.genes.y) + .21 * p.genes.w);
+}
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= members())
+        return;
+    if (pass.step == 1) {
+        h.resources[i] = vec4(competition(i, spacing()), spacing(), 0);
+        return;
+    }
+    if (pass.step == 2) {
+        Plant f = plants[i];
+        plants[i] = express(f.id.x, f.genes, f.green.w, f.id.y, h.resources[i].xy, f.site.xy);
+        return;
+    }
+    if (pass.step == 3) {
+        if (i == 0)
+            return;
+        uint s = p.options.x;
+        for (uint j = 1; j <= i; j++) {
+            if (p.options.y == 2 && j % 2 == 1)
+                s += 4u * 0x6d2b79f5u;
+            float d = spacing() * (.89 + .32 * rnd(s));
+            draw(s);
+            if (i == j)
+                plants[i].site.xy = radial((j - 1) * PI / 4.).xz * d;
+        }
+        return;
+    }
+    uint seed = p.options.x, s = seed, kind = uint(p.tissue.w);
+    vec4 g = p.genes;
+    float width = p.tissue.y;
+    for (uint j = 1; j <= i; j++) {
+        if (p.options.y == 2 && j % 2 == 1) {
+            float a = rnd(s), b = rnd(s), w = rnd(s), size = rnd(s);
+            if (j == i) {
+                kind = profile(g, width, kind, sat((p.world.y - 75.) / 25.));
+                if (palm(kind)) {
+                    kind = 1;
+                    g.y = .3 + round(30. * a) * .01;
+                    g.z = .4 + round(35. * b) * .01;
+                    width = .4 + round(40. * w) * .01;
+                    g.x *= .08 + .23 * size;
+                } else {
+                    bool tree = p.form.x == 0 && ((p.tissue.x >= .55 && g.x >= 1.) || p.tissue.z >= .55);
+                    float lo = tree && g.y >= .8 ? .8 : 0.;
+                    g.y = max(lo, round(100. * sat(g.y + (2. * a - 1.) * (tree ? .06 : .12))) * .01);
+                    if (g.z > 0.)
+                        g.z = max(.01, round(100. * sat(g.z + min(.18, .4 * g.z) * (2. * b - 1.))) * .01);
+                    if (width > 0.)
+                        width = width <= .3
+                                    ? clamp(round(width * 100. + 6. * (2. * w - 1.)), 1., 30.) * .01
+                                    : clamp(round(width * 100. + 12. * (2. * w - 1.)), 31., 100.) * .01;
+                    g.x *= .64 + .58 * size;
+                }
+                g.x = clamp(g.x, .025, 100.);
+            }
+        }
+        draw(s);
+        seed = draw(s);
+    }
+    plants[i] = express(seed, g, width, kind, vec2(1, 0), vec2(0));
+}

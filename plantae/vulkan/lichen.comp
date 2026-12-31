@@ -1,0 +1,152 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "emit.glsl"
+
+bool bark;
+float phase, radius, damage, maturity;
+vec3 base;
+float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7)) + phase) * 43758.5453) - .5; }
+float noiseAt(vec2 q) {
+    vec2 i = floor(q), t = smoothstep(vec2(0), vec2(1), fract(q));
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), t.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), t.x), t.y);
+}
+struct Point {
+    vec3 bed;
+    vec3 top;
+    vec3 normal;
+    float light;
+    float tone;
+    float edge;
+};
+Point chart(ivec2 grid) {
+    float u = grid.x / 40., v = grid.y / 40.;
+    if (bark && abs(grid.x) == 83)
+        u = sign(u) * PI / 1.52;
+    float a = u * 1.52, x = bark ? sin(a) : u, z = bark ? cos(a) : v;
+    float coarse = noiseAt(vec2(3. * x + 2. * z, 3. * v)), grit = noiseAt(vec2(54. * x, 48. * v + 19. * z));
+    Point q;
+    if (bark) {
+        float wave = a * 19. + phase + 1.1 * coarse + .4 * sin(7. * v + a * 3.);
+        float groove = sq(sq(.5 + .5 * cos(wave))), grain = noiseAt(vec2(x * 34. + 10. * z, 3.4 * v));
+        float r = .68 + .052 * grain + .033 * coarse - .044 * groove + .012 * grit - .027 * v;
+        q.bed = vec3(r * x, (1. + v) * 1.09, r * z);
+        q.tone = .88 + .69 * grain - .57 * groove + .43 * grit;
+    } else {
+        float skew = .22 * sin(phase), along = u + skew * v, acrossV = v - .11 * u;
+        float face = min(min(.69 + .21 * cos(phase * 3.) * u - skew * v, 1.38 - 1.08 * abs(along + .28 * v)),
+                         min(1.21 - .94 * abs(acrossV - .35 * u), 1.08 - .89 * abs(.61 * along + acrossV)));
+        float crack = max(0., 1. - 15. * abs(along - .48 * acrossV + .17 * coarse + .53 * cos(phase)));
+        float bed =
+            max(.04, face + .28 * coarse + .082 * noiseAt(vec2(8. * u, 11. * v)) + .044 * grit - .08 * crack);
+        float edge = .88 + .12 * coarse + .024 * grit;
+        q.bed = vec3(along * edge * (1. - .23 * v * v), bed,
+                     -acrossV * edge * (.77 + .15 * cos(phase) - .17 * u * u));
+        q.tone = .87 + .51 * coarse + .95 * grit + .16 * sin(33. * bed + phase + 4. * u) - .38 * crack;
+    }
+    q.bed *= f.genes.x;
+    float angle = grid == ivec2(0) ? 0. : atan(v, u);
+    float lobes = cos(13. * angle + phase + 1.8 * coarse) + .6 * sin(27. * angle + phase);
+    q.edge = radius * (.84 + .075 * lobes + .14 * coarse + .108 * noiseAt(vec2(u, v) * 14.) + .048 * grit) -
+             length(vec2(u, v));
+    float rim = sat(1. - q.edge / (.165 * radius));
+    float ridge = 1. - abs(sin(22. * u + phase + 4. * noiseAt(vec2(6. * u, 5. * v))) * sin(25. * v + phase));
+    q.normal = bark ? vec3(x, 0, z) : Y;
+    q.top = q.bed + q.normal * f.genes.x *
+                        (.008 + .005 * grit + .013 * ridge + f.genes.y * rim * (.028 + .015 * lobes));
+    q.light = .62 + .28 * ridge + .19 * coarse + .51 * grit + .35 * rim;
+    return q;
+}
+vec4 point(Point q, bool top) {
+    vec3 pos = world(top ? q.top : q.bed);
+    vec3 c = top ? base * q.light : rgb(bark ? 0x845938 : 0x77716b) * max(.08, q.tone);
+    float clip = top ? sat(.5 + q.edge * 8.) : 1.;
+    projectBound(pos, 0.);
+    // RGB and signed margin, kept as integers to avoid NaN payloads.
+    return vec4(pos, uintBitsToFloat(packUnorm4x8(vec4(sqrt(max(c, vec3(0))), clip * .49))));
+}
+void branch(Point q, ivec2 ij) {
+    uint s = f.id.x ^ (uint(43 * ij.y + ij.x + 1973) * 0x9417u);
+    float pick = rnd(s), disc = rnd(s), scale = f.genes.x;
+    if (disc < .084 * maturity * (1. - damage)) {
+        float r = scale * (.01 + .019 * pick);
+        vec3 end = q.top + q.normal * r * .55;
+        stem(q.top, end, .65 * r, r, rgb(0xd78034));
+        stem(end, end - .16 * r * q.normal, r, 0., rgb(0x853916));
+        atomicAdd(h.stats.w, 1);
+    }
+    if (pick >= f.genes.z * (.05 + f.genes.y * .23) * maturity * (1. - damage))
+        return;
+    vec3 o[15], d[15];
+    float len[15];
+    o[0] = q.top;
+    float a = rnd(s), b = rnd(s), c = rnd(s);
+    d[0] = unit(q.normal + .98 * (vec3(a, b, c) - .5));
+    len[0] = min(1.35, pow(p.world.x, -1. / 3.)) * scale * f.genes.y * (.13 + .22 * rnd(s)) *
+             sat(q.edge / .2) * maturity;
+    if (len[0] <= .004 * scale)
+        return;
+    int n = 1;
+    for (int i = 0; i < n; i++) {
+        int level = findMSB(i + 1);
+        float r = scale * (.006 + .009 * f.genes.y) * pow(.64, float(level));
+        vec3 end = o[i] + len[i] * d[i];
+        stem(o[i], end, r, r * .56, base * (.79 + .16 * level));
+        atomicAdd(h.stats.z, 1);
+        if (level >= 1 + int(2.6 * f.genes.z) || rnd(s) > f.genes.z + .2 || n > 13)
+            continue;
+        vec3 side = rotate(across(d[i]), d[i], TAU * rnd(s));
+        for (int signum = -1; signum <= 1; signum += 2) {
+            o[n] = end;
+            d[n] = unit(d[i] + side * signum * (.32 + .66 * rnd(s)));
+            len[n] = len[i] * (.54 + .33 * rnd(s));
+            n++;
+        }
+    }
+}
+void main() {
+    if (!mat())
+        return;
+    bark = p.form.x == 5;
+    int w = bark ? 83 : 40, k = int(gl_GlobalInvocationID.x), cells = w * 160;
+    if (k / cells >= members())
+        return;
+    selectPlant(uint(k / cells));
+    phase = f.site.w * TAU / 6.28;
+    maturity = sat(age() / 50.);
+    damage = max(p.life.z, sat((age() - 57.) / (p.life.x == 1 ? 300. : 40.)));
+    radius = .08 + (.25 + .74 * f.genes.w) * (.58 + .42 * f.env.z) * maturity * (1. - .22 * damage) *
+                       (1. + p.life.x * .002 * max(0., age() - 50.));
+    if (pass.pilot != 0) {
+        if (k % cells == 0)
+            crown(f.genes.x * vec3(radius / .76, .62 * f.genes.y, 0));
+        return;
+    }
+    base = mix(rgb(0xcbc591), rgb(0x73a77b), f.env.y);
+    if (p.form.z != 0)
+        base = rgb(p.form.z == 1 ? 0xe7a440 : p.form.z == 2 ? 0x976470 : 0x544e48);
+    base = mix(base, rgb(0x796752), damage);
+    ivec2 ij = ivec2(k % (2 * w) - w, (k % cells) / (2 * w) - 40);
+    Point a = chart(ij), b = chart(ij + ivec2(1, 0)), c = chart(ij + ivec2(0, 1)), d = chart(ij + 1);
+    if (p.view.w != 0) {
+        Record bed = Record(point(a, false), point(b, false), point(c, false), point(d, false));
+        emit(PATCH, bed);
+        for (int side = 0; side < 4; side++) {
+            if (!(side == 0 && ij.y == -40 || side == 1 && ij.y == 39 ||
+                  !bark && (side == 2 && ij.x == -40 || side == 3 && ij.x == 39)))
+                continue;
+            vec4 u = side == 1   ? bed.c
+                     : side == 3 ? bed.b
+                                 : bed.a,
+                 v = side == 0   ? bed.b
+                     : side == 2 ? bed.c
+                                 : bed.d;
+            vec3 x = world(vec3(0, u.y, 0));
+            emit(PATCH, Record(u, v, vec4(bark ? x : u.xyz * vec3(1, 0, 1), u.w),
+                               vec4(bark ? x : v.xyz * vec3(1, 0, 1), v.w)));
+        }
+    }
+    if (max(max(a.edge, b.edge), max(c.edge, d.edge)) >= 0.)
+        emit(PATCH, Record(point(a, true), point(b, true), point(c, true), point(d, true)));
+    if (a.edge >= .018 && all(equal(ij % 2, ivec2(0))) && all(lessThan(abs(ij), ivec2(40))))
+        branch(a, ij / 2);
+}

@@ -1,0 +1,127 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "emit.glsl"
+#include "organs.glsl"
+
+float g;
+uint rng, condition;
+bool dead;
+void segment(vec3 a, vec3 b, float r, float t, float u) {
+    if (pass.pilot != 0)
+        crown(b);
+    float x = r * (1. - .73 * t), y = r * (1. - .73 * u);
+    if (!dead)
+        woodVolume(2, PI / 3. * (x * x + x * y + y * y) * distance(a, b), distance(a, b), false);
+    stem(a, b, x, y, f.green.xyz * .65);
+}
+void frond(vec3 o, vec3 d, float at, float len, float w, float bend) {
+    if (f.green.w == 0.)
+        return;
+    float t = expansion(g, at);
+    float twist = (rnd(rng) - .5) * .8;
+    vec3 c = f.green.xyz * (.56 + .68 * rnd(rng));
+    leaf(o, unit(d), across(unit(d)), len * t, w * pow(t, 1.25), bend, twist, c, 0,
+         p.form.x == 6   ? 1.
+         : p.form.x == 9 ? 2.
+                         : 0.,
+         rnd(condition), dead, true);
+}
+void main() {
+    uint k = gl_GlobalInvocationID.x, i = k % 144;
+    if (k / 144 >= members() || p.form.x < 6)
+        return;
+    selectPlant(k / 144);
+    int form = int(p.form.x);
+    float energy = f.env.z, spread = f.genes.w, bladeWidth = f.green.w;
+    uint count = form == 6 ? 1u
+                           : uint(round(form == 7   ? 7. + 8. * energy
+                                        : form == 8 ? 66. + 70. * energy
+                                                    : 4. + 7. * (1. - f.genes.y)));
+    if (i >= count)
+        return;
+    rng = f.id.x + 0x6d2b79f5u * (1u + i * (form == 7 ? 91u : form == 8 ? 37u : 125u));
+    condition = rng ^ 0x92353u;
+    g = progress(i == 0 ? -1.25 : 1. + min(17., (i + 1) * 1.5), 0);
+    if (g == 0.)
+        return;
+    if (form == 9 || (form == 7 && i == 0))
+        atomicAdd(h.stats.z, 1);
+    dead = f.fate.x >= 1.;
+    atomicAdd(h.stats.z, 1);
+    if (dead)
+        atomicAdd(h.leaves.w, 1);
+    float r = f.size.y * girth(g), reach = f.size.x, scale = reach * extent(g);
+    float a = f.site.w + i * GOLD;
+    vec3 v = radial(a), tip = vec3(0);
+    if (form == 6) {
+        tip = .108 * scale * Y;
+        segment(vec3(0), tip, .062 * r, 0., 1.);
+        int n = int(round(22. + 20. * energy));
+        for (int j = 0; j < n; j++) {
+            float t = float(j) / (n - 1), angle = (1. - t) * (.64 + spread * .96) + .05 + .065 * rnd(rng);
+            float len = reach * (.97 - .35 * t) * (.9 + .2 * rnd(rng));
+            float at = (1. + round(5. * t)) / 6.;
+            frond(tip * at, radial(a + j * GOLD) * sin(angle) + Y * cos(angle), at, len,
+                  len * (.04 + .103 * bladeWidth), .13 * (1. - t));
+        }
+    } else if (form == 7) {
+        float lean = spread * i / count, len = reach * (.69 + .4 * rnd(rng));
+        tip = vec3((float(i) / count - .5) * .12, -.025, .025 * sin(float(i))) * scale;
+        if (i > 0) {
+            vec3 prev = vec3((float(i - 1) / count - .5) * .12, -.025, .025 * sin(float(i - 1))) * scale;
+            segment(prev, tip, .018 * r, float(i - 1) / count, float(i) / count);
+        }
+        for (int j = 1; j <= 19; j++) {
+            float at = j / 19., angle = .08 + .87 * lean + (.62 + 1.35 * lean) * at;
+            vec3 d = v * sin(angle) + Y * cos(angle), next = tip + d * (len * extent(g) / 19.);
+            segment(tip, next, .005 * r, (j - 1) / 19., at);
+            tip = next;
+            if (j < 5)
+                continue;
+            float t = (j - 5) / 14., l = len * (.035 + .14 * (1. - t * t) * (.84 + .2 * sin(5. * t)));
+            for (int signum = -1; signum <= 1; signum += 2)
+                frond(tip, cross(v, Y) * signum + d * (.32 + t * .5) + Y * (.08 * rnd(rng)), at, l,
+                      l * (.055 + .17 * bladeWidth), .14);
+        }
+    } else if (form == 8) {
+        float t = sqrt(float(i) / count);
+        tip = (v * (.8 + 1.12 * spread) * t + Y * (.83 * sqrt(1. - .94 * t * t) + .1 * rnd(rng))) * scale;
+        vec3 mid = tip * vec3(.7, .35, .7);
+        segment(vec3(0), mid, .021 * r, 0., .5);
+        segment(mid, tip, .021 * r, .5, 1.);
+        for (int j = 0; j < 12; j++) {
+            float len = reach * (.18 + .14 * rnd(rng));
+            frond(j < 3 ? mid : tip, radial(f.site.w + j * GOLD + i) + Y * (.15 + j * .17), j < 3 ? .5 : 1.,
+                  len, len * (.09 + .25 * bladeWidth), .1);
+        }
+    } else {
+        float len = scale * (i == 0 ? 1. : .58 + .45 * rnd(rng));
+        float sub = f.env.x;
+        for (int j = 1; j <= 34; j++) {
+            float t = j / 34.;
+            vec3 next = (v * .32 * spread * sin(t * 2.) + t * Y +
+                         X * sub * (.24 * t * t + .035 * t * sin(t * 8. + a))) *
+                        len;
+            segment(tip, next, min(.004 * r, .017), (j - 1) / 34., t);
+            tip = next;
+            if (j < 4)
+                continue;
+            vec3 d = radial(a + j * 2.9) + Y * (.12 + .65 * rnd(rng)) + X * sub * .83;
+            float l = min(1.05, reach * .16) * (.6 + .49 * rnd(rng)) * (1. - .35 * sq(t * t));
+            frond(tip, d, t, l, l * (.034 + .089 * bladeWidth), .17 - .34 * sub);
+            if (!dead && bladeWidth > 0.) {
+                float w = min(.015, l * .026) * expansion(g, t);
+                stem(tip, tip + unit(d) * w * 1.6, .18 * w, w, f.green.xyz);
+                stem(tip + unit(d) * w * 1.6, tip + unit(d) * w * 3.3, w, 0., f.green.xyz);
+            }
+        }
+        vec3 foot = v * min(.3, .065 * scale), mid = foot * .46 + Y * length(foot) * .18;
+        segment(vec3(0), mid, min(.006 * r, .027), 0., .5);
+        segment(mid, foot, min(.006 * r, .027), .5, 1.);
+    }
+    if (i == 0)
+        juvenile(tip);
+    commitStock();
+    if (!dead && p.form.y != 0 && i < 56)
+        organ(tip, Y, budSeed(i), g, min(count, 56u));
+}
