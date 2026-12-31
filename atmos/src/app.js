@@ -200,6 +200,7 @@ function controls() {
       row.title = hint
       const out = el('output', row, '', format(k, base[k]))
       const input = el('input', row)
+      input.dataset.parameter = k
       Object.assign(input, { type: 'range', min, max, step, value: base[k] })
       input.oninput = () => {
         base[k] = +input.value

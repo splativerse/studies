@@ -1,6 +1,6 @@
 # Splativerse planetary and cosmic studies
 
-**[Open the interactive studies](https://splativerse.github.io/studies/)**
+**[Open the interactive studies](https://splativerse.github.io/studies/)** · **[CLI guide](cli/README.md)**
 
 Explore eleven scales and processes, from the growth of a leaf to the filaments between galaxies. Each study lets you change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
 
@@ -31,6 +31,17 @@ The two audio studies share a [propagation model](acoustics/) and use measuremen
 ## Appearance
 
 Use the top row to switch studies or select **Studies** to return to the launcher. The monitor button follows your system theme. Choose the sun for light mode or the moon for dark mode. The website remembers the setting across all studies when browser storage is available.
+
+## Command line
+
+The [CLI guide](cli/README.md) covers all eleven modules, [editable JSON](cli/README.md#json-round-trips) and [inline Kitty previews](cli/README.md#kitty-images). The CLI runs the standalone studies in headless Chromium. Plantae, Botanist and Lithos can also bake a five-map PBR material.
+
+```sh
+npm ci --prefix cli
+node cli/study.mjs --help
+node cli/study.mjs atmos --config cli/cloud.json --preview cloud.png
+node cli/study.mjs lithos --preset "Sandstone ledges" --seed 42 --preview ledges.png --pbr ledges.zip
+```
 
 ## Run offline
 

@@ -1,0 +1,16 @@
+{
+  "name": "splativerse-studies-cli",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "study": "./study.mjs"
+  },
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "commander": "14.0.3",
+    "picocolors": "1.1.1",
+    "playwright-core": "1.61.1"
+  }
+}

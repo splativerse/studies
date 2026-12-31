@@ -1,0 +1,149 @@
+# Study CLI
+
+[Example renders](#example-renders) · [Kitty images](#kitty-images) · [JSON round trips](#json-round-trips) · [Controls](#choosing-controls) · [Material options](#material-options)
+
+Use one command for [all eleven studies](../README.md). The CLI opens the local standalone build in headless Chromium. It uses the study's own renderer, file loader and download buttons. Rendering works offline after installation.
+
+Run these commands from the repository root with a recent Node.js (22 or newer), npm and Chromium or Chrome installed. Set `STUDY_CHROMIUM` to the browser executable if it lives outside the standard Linux or macOS paths. You can also install a Playwright browser with `cli/node_modules/.bin/playwright-core install chromium`.
+
+```sh
+npm ci --prefix cli
+node cli/study.mjs --help
+node cli/study.mjs lithos --list
+
+node cli/study.mjs lithos --preset "Sandstone ledges" --seed 42 \
+  --set cleavage=90 --set roundness=8 --texture octaves=6 \
+  --texture persistence=65 --texture lacunarity=1.9 \
+  --preview out/ledges.png --pbr out/ledges.zip --json out/ledges.json
+
+node cli/study.mjs lithos --input out/ledges.json --set small=80 \
+  --preview out/debris.png --export glb=out/debris.glb
+
+node cli/study.mjs plantae --preset "Open pine" --seed 123 \
+  --set age=62 --set mode=Solo --texture litter=mat \
+  --texture size=1024 --map albedo=out/needles.png --pbr out/pine.zip
+
+node cli/study.mjs botanist --preset Prairie --set "geology=Desert pavement" \
+  --texture litter=drift --texture plates=flakes --preview out/prairie.png
+```
+
+## Example renders
+
+The CLI produced these PNGs directly. Choose a sample to see it at full size. Each command below works with `--kitty` in place of `--preview FILE`.
+
+| Atmos · Towering cumulus | Cosmos · Four spiral arms |
+| --- | --- |
+| [![A sunlit cloud with a volume and Gaussian comparison](examples/cloud.png)](examples/cloud.png) | [![A four-armed spiral around a bright galactic core](examples/galaxy.png)](examples/galaxy.png) |
+| **Lithos · Sandstone ledges** | **Plantae · Fan palm** |
+| [![Layered rock, broken slabs and wedges on sandstone](../lithos/examples/sandstone.png)](../lithos/examples/sandstone.png) | [![A tall fan palm with a skirt of dry fronds](examples/palm.png)](examples/palm.png) |
+
+```sh
+node cli/study.mjs atmos --config cli/cloud.json --preview out/cloud.png
+node cli/study.mjs cosmos --preset "Spiral galaxy" --seed 65 --set arms=4 --preview out/galaxy.png
+node cli/study.mjs lithos --config cli/sandstone.json --preview out/sandstone.png
+node cli/study.mjs plantae --preset "Fan palm" --seed 25486 --preview out/palm.png
+```
+
+### Ground textures
+
+Compare the lobed oak leaves with the fine needles and attached pine sprays. The sandstone normal map shows the steps between overlapping plates.
+
+| Oak · albedo | Pine · albedo | Sandstone · normal |
+| --- | --- | --- |
+| [![Lobed oak leaves and twigs](examples/oak.png)](examples/oak.png) | [![Fallen pine needles and sprays](examples/needles.png)](examples/needles.png) | [![Tangent normals of stepped sandstone](examples/sandstone-normal.png)](examples/sandstone-normal.png) |
+
+```sh
+node cli/study.mjs plantae --set foliage=Oak --texture count=245 --texture litter=mat --map albedo=out/oak.png
+node cli/study.mjs plantae --preset "Open pine" --seed 123 --set age=62 --texture litter=mat --map albedo=out/needles.png
+node cli/study.mjs lithos --config cli/sandstone.json --texture size=256 --map normal=out/sandstone-normal.png
+```
+
+## Kitty images
+
+Add `--kitty` to display the preview in a terminal that supports the [Kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/). The CLI sends a PNG directly to standard output. You can save the same image with `--preview` in the same invocation. Use `--columns` to override the automatic width.
+
+```sh
+node cli/study.mjs atmos --config cli/cloud.json --kitty
+node cli/study.mjs cosmos --preset "Spiral galaxy" --seed 65 --set arms=4 --kitty
+node cli/study.mjs lithos --config cli/sandstone.json --kitty --columns 60
+node cli/study.mjs lithos --config cli/sandstone.json --kitty normal --map normal=normal.png
+```
+
+For a material study, `--kitty` accepts `albedo`, `normal`, `roughness`, `height` or `ao`. Omit the map name for the 3D scene. Use `--preview` alone on terminals without Kitty graphics. Reserve standard output for one of the image stream, list or JSON. Paths and errors go to standard error.
+
+## JSON round trips
+
+Start with [a cloud](cloud.json) or [a sandstone field](sandstone.json). This configuration selects the same field as the first example.
+
+```json
+{
+  "module": "lithos",
+  "preset": "Sandstone ledges",
+  "seed": 42,
+  "parameters": { "cleavage": 90, "roundness": 8 },
+  "texture": { "octaves": 6, "persistence": 65, "lacunarity": 1.9 }
+}
+```
+
+```sh
+node cli/study.mjs lithos --config cli/sandstone.json --set small=80 --save-config out/field.json
+node cli/study.mjs lithos --input out/field.json --preview out/replay.png --pbr out/replay.zip
+node cli/study.mjs atmos --config - --set shear=2 --json out/cloud.json < cli/cloud.json
+node cli/study.mjs atmos --input out/cloud.json --kitty
+```
+
+- **CLI settings** use `--config` and `--save-config`. A flat JSON object such as `{"rh":85,"lift":2.5}` also works for study parameters. Command-line settings override file values. A saved configuration records the preset and overrides, including material edits. Ordered button presses and edits are stored as actions. Replaying a shuffle button can generate a new seed. Use explicit seeds for reproducibility.
+- **Native files** use `--json` and `--input`. A native file opens in the study's browser UI. `--input` also recognizes CLI settings. When starting from a native file, the CLI embeds its state in the saved configuration. It never takes output paths from a configuration.
+- Use `-` as the path for `--input` or `--config` to read standard input, or for `--json` or `--save-config` to write standard output. Keep the study revision fixed when comparing renders.
+
+## Choosing controls
+
+Use `node cli/study.mjs --help` for the module index and `node cli/study.mjs lithos --help` for module examples. Commander groups the options and suggests corrections for misspelled flags. Colors distinguish headings, controls, values, saved files and errors. Pass `--no-color` or set `NO_COLOR` to turn them off.
+
+`--list` shows a readable table in a terminal and emits JSON when piped. Use `--format text` or `--format json` to choose explicitly. It lists preset names, control keys and button IDs. Add a preset to inspect its options. Each `--set key=value` changes one parameter. Quote names containing spaces. Use `true` and `false` for checkboxes.
+
+Plantae and Lithos support model parameter names and units. Lithos `fields` are also valid preset names. For these two modules, `--input` takes a saved specimen, deposit or field. The other modules use their study JSON and the current browser controls. Select menus accept option values or exact labels. Sliders take their underlying input range, which can be logarithmic or normalized. Use `--press` with a button ID or exact label to switch modes. For example, use `--press groupTab --set medium=saturn --view plan` in Atmos.
+
+| Module | Example preset | Default PNG |
+| --- | --- | --- |
+| plantae | Open pine | Plant or stand on its ground |
+| lithos | Sandstone slabs | Specimen or field on its ground |
+| botanist | Prairie | Planted sample |
+| atmos | Towering cumulus | Cloud inspector |
+| hydros | Titan freeze | Liquid surface |
+| sonus | Titan rain | Listener spectrogram |
+| animalia | Raven echo | Listener spectrogram |
+| orbis | Growth paths | Selected world |
+| astra | Red supergiant | Stellar disc |
+| nebulae | Stellar nursery | Splat field |
+| cosmos | Cosmic web | Splat field |
+
+```sh
+node cli/study.mjs cosmos --preset "Cosmic web" --seed 65 --preview out/web.png
+node cli/study.mjs sonus --preset "Titan rain" --seed 76 --export audio=out/titan.wav
+node cli/study.mjs atmos --press groupTab --set medium=saturn --view plan --preview out/plan.png
+```
+
+## Outputs
+
+- `--preview FILE` captures a PNG of the rendered panel. `--view ID` selects a different panel. The frame of a running animation and pixels rendered on different GPUs can vary.
+- `--json FILE` saves the native sample or study. `--export BUTTON=FILE` triggers a download such as `glb`, `ply` or `audio` where that button exists. Choose a download button available in the selected mode.
+- `--pbr FILE.zip` exports all five [material maps](../materials/README.md) and the adjusted recipe. `--map NAME=FILE.png` exports one of `albedo`, `normal`, `roughness`, `height` or `ao`. Repeat the option for more files. Use `--export p-set=tiles.zip` for three matching tiles and `--export p-all=collection.zip` for the collection.
+- Study JSON records the scene settings. Independent material edits live in the ZIP's `recipe.json`. The GLB export contains the study geometry and vertex colors. Apply the exported ground separately.
+
+### Material options
+
+Use `--texture key=value` for Plantae, Lithos and Botanist. Choose `material` first by zero-based index or exact label. Use `--texture material=0 --list` to inspect the active material. Additional controls depend on its contents.
+
+| Key | Values |
+| --- | --- |
+| seed, size | Unsigned 32-bit tile seed and 256, 512 or 1024 pixels |
+| octaves, persistence, lacunarity, strength | 1–7, 0–100, 1.5–3 in tenths, 0–100 |
+| plates | none, ledges, flakes, slabs |
+| litter | scatter, pockets, drift, mat, brush |
+| count, patches, weight-1, weight-2, … | 0–600 litter groups, 1–16 patches and percentages in component order |
+| warp, drift | 0–100 |
+| medium, fine, relief | 0–200 |
+| world | true for world blending or false for a regular grid |
+
+The executable reads the checked-in HTML builds. Rebuild the relevant study after editing its source. Run `npm test --prefix cli` for preset and parameter validation.

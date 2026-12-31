@@ -1,0 +1,7 @@
+{
+  "module": "lithos",
+  "preset": "Sandstone ledges",
+  "seed": 42,
+  "parameters": { "cleavage": 90, "roundness": 8 },
+  "texture": { "octaves": 6, "persistence": 65, "lacunarity": 1.9 }
+}

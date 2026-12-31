@@ -1,0 +1,12 @@
+{
+  "module": "atmos",
+  "preset": "Towering cumulus",
+  "seed": 1618,
+  "parameters": {
+    "rh": 86,
+    "lift": 2.5,
+    "cap": 9,
+    "shear": 1.25,
+    "sun": 36
+  }
+}
