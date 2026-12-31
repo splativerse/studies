@@ -1,4 +1,4 @@
-import { groundColor, shelfColor } from '../../src/terrain-color.js'
+import { exposedLand, groundColor, shelfColor } from '../../src/terrain-color.js'
 document.querySelector('h1').textContent = meta.world
 const byId = (id) => document.getElementById(id)
 const globes = [...document.querySelectorAll('canvas')]
@@ -47,6 +47,7 @@ function texture(layer) {
   const grid = layer === 3 ? legacy : heights
   for (let j = 0; j < height; j++) {
     const start = j * width
+    const y = Math.cos((Math.PI * (j + 0.5)) / height)
     const eastScale = Math.max(0.15, Math.sin((Math.PI * (j + 0.5)) / height))
     for (let i = 0; i < width; i++) {
       const k = start + i,
@@ -103,6 +104,7 @@ function texture(layer) {
           b = b * 0.77 * (1 - gain) + (delta > 0 ? 80 : 70) * gain
         }
       }
+      if (layer < 2 && h > 0) [r, g, b] = exposedLand([r, g, b], meta.equator, y, h)
       if ((layer === 6 || layer === 7) && lakes[k]) {
         if (lakes[k] === 1) {
           r = 222

@@ -5,6 +5,7 @@ import { deflateSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { terrainKey } from '../../src/format.js'
+import { landClimate } from '../../src/terrain-color.js'
 import { weather } from '../../../atmos/src/weather.js'
 import { noiseField, clamp } from '../../../atlas/paint.js'
 import { experiment } from '../../src/model.js'
@@ -104,6 +105,7 @@ console.log({
   sites,
 })
 const meta = { world: p.world, width, sites, seed: p.landSeed, radius: p.radiusKm, tick: p.tick }
+meta.equator = landClimate(field)
 if (layers) {
   // Only major catchments are visible from orbit. Store four directions
   // per curve so confluences line up in every projection.

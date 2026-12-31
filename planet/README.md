@@ -145,6 +145,8 @@ Choose **Plates and volcanoes** to add seeded cones and shields along moving pla
 
 ## Follow the snow line
 
+On water worlds, cold exposed land fades from green to stone as latitude and elevation lower the estimated annual temperature. The preview blends these colours between 2 and 12 °C. Warm worlds can keep green polar lowlands. This palette leaves the snow and ice fields unchanged.
+
 Open [Snow line](https://splativerse.github.io/studies/planet/dist/planet.html#deposits) or load the [saved planet](examples/snow.json). Both globes have the same coast, reservoir, seasonal heating and wind. A keeps the prescribed surface. B adds estimated snow and sea ice. White marks seasonal snow, blue shows snow surviving the modeled year and turquoise shows floating ice.
 
 ![Snow line at day nine with a paired cloud profile at site 100](examples/snow.png)

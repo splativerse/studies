@@ -5,8 +5,38 @@ import { worlds, experiment } from '../src/model.js'
 import { landmarks } from '../src/landmarks.js'
 import { tileSource } from '../src/tiles.js'
 import { render } from '../src/render.js'
+import { exposedLand, landClimate } from '../src/terrain-color.js'
 import { direction } from '../src/cube.js'
 import { review, windowFor, plateSites } from '../src/review.js'
+
+test('Mixed coast loses green on cold land while warm lowlands and sea ice keep their colours', () => {
+  const { field } = experiment(labPreset('Mixed coast')).frame()[1]
+  const warm = { ...field, settings: { ...field.settings, temperature: 38 } }
+  function centre(f, lon, lat) {
+    const size = 33
+    const offset = 2 * (size * size - 1)
+    return render(f, size, lon, 'surface', lat).slice(offset, offset + 3)
+  }
+  const [r, g, b] = centre(field, -46, -80)
+  assert.ok(r >= g && g >= b && r - b < 12)
+  const green = ([r, g, b]) => g > Math.max(r, b) + 10
+  assert.ok(green(centre(warm, -46, -80)))
+  assert.ok(green(centre(field, -170, 0)))
+  assert.deepEqual(centre(field, -170, 0), centre(warm, -170, 0))
+  assert.deepEqual(centre(field, 0, -90), centre(warm, 0, -90))
+})
+
+test('exposed rock follows climate and altitude in either hemisphere on water worlds', () => {
+  const green = [48, 96, 56]
+  const polar = exposedLand(green, 21, 1, 0)
+  assert.deepEqual(exposedLand(green, 21, -1, 0), polar)
+  assert.deepEqual(exposedLand(green, 21, 0, 5000), polar)
+  assert.deepEqual(exposedLand(green, 21, 0, 0), green)
+  for (const medium of ['methane', 'none', 'jovian']) {
+    const climate = landClimate({ medium, settings: { temperature: 0, pressure: 1000 } })
+    assert.deepEqual(exposedLand(green, climate, 1, 0), green)
+  }
+})
 
 test('all solid catalogue entries have refinable ground, giants retain pressure decks', () => {
   for (const name of Object.keys(worlds)) {

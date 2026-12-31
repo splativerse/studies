@@ -1,5 +1,5 @@
 import { isChannel, tint } from './layers.js'
-import { groundColor, shelfColor } from './terrain-color.js'
+import { exposedLand, groundColor, landClimate, shelfColor } from './terrain-color.js'
 import { precipitation } from './deposits.js'
 // A single orthographic projection for catalogue, inspector and headless PNGs.
 // The display texture stays in body coordinates as the air moves over it.
@@ -9,6 +9,7 @@ import { noiseField, clamp, mix } from '../../atlas/paint.js'
 
 export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0, zoom = 1) {
   const { settings, medium, boundary, terrain } = field
+  const equator = landClimate(field)
   const diagnostic = isChannel(layer) && terrain?.layers
   const { at } = weather(field)
   // Wind trails only need the tangent velocity. Skip moisture detail and
@@ -172,6 +173,10 @@ export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0, z
                 green = mix(green, sand * 0.66, dust)
                 blue = mix(blue, sand * 0.42, dust)
               }
+            }
+            if (equator !== null) {
+              const metres = reliefM ? reliefM[k] : w.heightKm * 1000
+              ;[red, green, blue] = exposedLand([red, green, blue], equator, y, metres)
             }
             if (!air) {
               const shade = (pt.rgb[0] + pt.rgb[1] + pt.rgb[2]) / 3 + 38 * pt.texture + 28 * grain + 32 * h
