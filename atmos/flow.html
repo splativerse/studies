@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Planetary flow · Atmos</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #060e19;
+        color: #edf6ff;
+        font:
+          15px/1.4 system-ui,
+          sans-serif;
+        color-scheme: dark;
+        --line: #293844;
+        --muted: #a0bac9;
+        --cyan: #75dfd4;
+        accent-color: var(--cyan);
+      }
+      main {
+        width: min(1200px, 95%);
+        margin: auto;
+        padding: 20px 0;
+      }
+      header,
+      .row,
+      section,
+      form,
+      footer {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 14px;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(22px, 2.7vw, 32px);
+        letter-spacing: -0.04em;
+        font-weight: 550;
+      }
+      h2 {
+        font-size: 19px;
+        font-weight: 530;
+      }
+      strong,
+      output,
+      .eyebrow {
+        font:
+          13px ui-monospace,
+          monospace;
+        color: var(--cyan);
+        font-variant-numeric: tabular-nums;
+      }
+      .eyebrow {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        text-decoration: none;
+      }
+      a,
+      small,
+      p,
+      label {
+        color: var(--muted);
+      }
+      label {
+        font-size: 13px;
+      }
+      button,
+      select,
+      input[type='number'] {
+        font: inherit;
+        padding: 7px 11px;
+        border: 1px solid #3b5669;
+        border-radius: 6px;
+        background: #122634;
+        color: inherit;
+      }
+      select {
+        max-width: 100%;
+      }
+      button,
+      select,
+      input[type='range'] {
+        cursor: pointer;
+      }
+      button:hover,
+      a:hover {
+        color: white;
+        border-color: var(--cyan);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #play {
+        background: var(--cyan);
+        color: #092428;
+        font-weight: 650;
+        width: 84px;
+      }
+      .row {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      #time {
+        display: flex;
+        flex: 1;
+        gap: 14px;
+        align-items: center;
+      }
+      #time input {
+        flex: 1;
+        min-width: 80px;
+      }
+      input[type='number'] {
+        width: 123px;
+      }
+      form {
+        margin-top: 15px;
+        flex-wrap: wrap;
+      }
+      article {
+        width: 50%;
+        min-width: 0;
+      }
+      section {
+        padding: 16px 0;
+        gap: 30px;
+        align-items: flex-start;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        max-width: min(100%, 56vh);
+        aspect-ratio: 1;
+        margin: 0 auto;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      .reading {
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .reading p {
+        font-size: 13px;
+        margin: 4px 0 1px;
+      }
+      footer {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      footer label {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px;
+        flex: 1;
+      }
+      footer input {
+        width: 100%;
+        grid-column: span 2;
+      }
+      #note {
+        margin: 13px 0;
+        font-size: 13px;
+      }
+      #day {
+        min-width: 107px;
+      }
+      @media (max-width: 720px) {
+        section {
+          gap: 12px;
+        }
+        form {
+          gap: 10px;
+        }
+        #time {
+          flex-basis: 100%;
+        }
+        h2 {
+          font-size: 16px;
+        }
+        .reading p {
+          font-size: 12px;
+        }
+        .reading button {
+          font-size: 12px;
+          padding: 5px;
+        }
+        footer label {
+          flex-basis: 45%;
+        }
+        header .row {
+          font-size: 13px;
+        }
+        #day {
+          min-width: 90px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <a class="eyebrow" href="atmos.html">Atmos / Experiment</a>
+          <h1>Planetary flow</h1>
+        </div>
+        <div class="row">
+          <label>Seed <input id="seed" type="number" min="0" max="4294967295" value="1729" required /></label>
+          <select aria-label="Layer" id="layer">
+            <option value="cloud">Cloud cover</option>
+            <option value="front">Fronts &amp; lift</option>
+            <option value="kind">Tower potential</option>
+          </select>
+        </div>
+      </header>
+      <form>
+        <button type="button" id="play">Play</button
+        ><label id="time"
+          >Tick <input id="tick" type="range" min="0" max="2048" value="64" /><output id="day"></output
+        ></label>
+        <button type="button" id="jump">+1M ticks</button><button type="reset" id="reset">Reset</button>
+      </form>
+      <section>
+        <article id="analytic">
+          <div class="row">
+            <h2>Analytic flow</h2>
+            <strong></strong>
+          </div>
+          <canvas aria-label="Analytic cloud globe"></canvas>
+          <div class="reading">
+            <div class="row"><b></b><button>Save site</button></div>
+            <p></p>
+          </div>
+        </article>
+        <article id="fluid">
+          <div class="row">
+            <h2>Forced fluid</h2>
+            <strong></strong>
+          </div>
+          <canvas aria-label="Fluid cloud globe"></canvas>
+          <div class="reading">
+            <div class="row"><b></b><button>Save site</button></div>
+            <p></p>
+          </div>
+        </article>
+      </section>
+      <footer>
+        <label
+          >Longitude <output id="degrees"></output
+          ><input type="range" id="lon" min="-180" max="180" value="0"
+        /></label>
+        <label
+          >Humidity <output id="moist"></output
+          ><input type="range" id="humidity" min="0" max="100" value="74"
+        /></label>
+        <label
+          >Temperature <output id="temp"></output
+          ><input type="range" id="temperature" min="-5" max="38" value="21"
+        /></label>
+        <label
+          >Lift <output id="ascent"></output
+          ><input type="range" id="lift" min="0" max="2" value="1" step=".05"
+        /></label>
+        <label
+          >Shear <output id="gradient"></output
+          ><input type="range" id="shear" min="0" max="2" value="1" step=".05"
+        /></label>
+        <label
+          >Site <output id="index"></output><input id="site" type="range" min="0" max="511" value="152"
+        /></label>
+        <label style="display: block; flex: none"
+          ><input id="air" type="checkbox" checked style="width: auto" /> Atmosphere</label
+        >
+      </footer>
+      <p id="note"></p>
+      <small
+        >Click either globe to inspect the same site in both models. Counts use 512 Atmos columns. Open a
+        saved cloudy site in <a href="atmos.html">Atmos</a> to see its volume. One tick represents three
+        hours.</small
+      >
+    </main>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./node_modules/three/build/three.module.js",
+          "three/addons/": "./node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="src/flow-view.js"></script>
+  </body>
+</html>

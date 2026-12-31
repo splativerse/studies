@@ -2,6 +2,10 @@
 
 An independent, offline cloud study for procedural worlds. Open [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) directly in a browser. The page includes the renderer and generator, with no server, model weights, texture assets or GPU requirements.
 
+## Planetary flow
+
+[Compare analytic winds and a forced fluid](dist/flow.html) on the same seeded planet. Pick a cloudy site and open its saved recipe here. [CLI, visual results, timing and Modules handoff](FLOW.md)
+
 ## Deep atmospheres
 
 Explore [Jupiter](https://splativerse.github.io/studies/atmos/dist/atmos.html#jupiter), [Saturn](https://splativerse.github.io/studies/atmos/dist/atmos.html#saturn), [Uranus](https://splativerse.github.io/studies/atmos/dist/atmos.html#uranus), [Neptune](https://splativerse.github.io/studies/atmos/dist/atmos.html#neptune) or a [hypothetical super-Earth](https://splativerse.github.io/studies/atmos/dist/atmos.html#superearth). Choose a preset from the gas menu in either view. **Vertical window** covers 16 to 256 km above the launch pressure. Compare the shaded pressure boundaries with the actual cloud in the vertical section.

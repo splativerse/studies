@@ -10,6 +10,7 @@
     "study": "node scripts/study.js",
     "corpus": "node scripts/corpus.js",
     "profiles": "node scripts/profiles.js",
+    "flow": "node scripts/flow.js",
     "lift": "node scripts/lift.js"
   },
   "dependencies": {

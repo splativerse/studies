@@ -1,0 +1,282 @@
+// Air on a unit sphere. Longitudes increase from +X toward +Z, north is +Y.
+// Integrate Cartesian tangent velocity (planet radii/tick) and two tracers.
+// Only the diagnostic output has physical units. No renderer or clock here.
+import { clamp, stream } from './volume.js'
+
+const { sin, cos, PI, sqrt } = Math
+const tau = 2 * PI
+export const width = 128,
+  height = 65,
+  seconds = 10800,
+  radiusM = 6371000
+export const channels = [
+  'vxMS',
+  'vyMS',
+  'vzMS',
+  'tempC',
+  'rhPct',
+  'convergenceS',
+  'liftKm',
+  'shearMSKm',
+  'front',
+]
+export const stride = channels.length
+const count = width * height,
+  step = tau / width,
+  speed = radiusM / seconds
+const prime = 16,
+  overlap = 8,
+  period = prime + overlap
+export const climate = { seed: 1729, humidity: 74, temperature: 21, pressure: 1000, lift: 1, shear: 1 }
+const points = new Float64Array(count * 3)
+for (let j = 0; j < height; j++) {
+  const y = sin(j * step - PI / 2),
+    r = sqrt(1 - y * y)
+  for (let i = 0; i < width; i++) points.set([cos(i * step) * r, y, sin(i * step) * r], (j * width + i) * 3)
+}
+
+function validate(p) {
+  for (const [key, min, max] of [
+    ['seed', 0, 4294967295],
+    ['humidity', 0, 100],
+    ['temperature', -5, 38],
+    ['pressure', 0, 2000],
+    ['lift', 0, 2],
+    ['shear', 0, 2],
+  ]) {
+    if (!Number.isFinite(p[key]) || p[key] < min || p[key] > max) throw Error('Invalid ' + key)
+  }
+  if (!Number.isInteger(p.seed) || (p.pressure && p.pressure < 500)) throw Error('Invalid seed or pressure')
+}
+
+// Periodic longitude, explicit pole rows. Direction need not have unit length.
+function read(data, n, x, y, z, out) {
+  const u = Math.atan2(z, x) / step + width
+  const v = Math.atan2(y, sqrt(x * x + z * z)) / step + (height - 1) / 2
+  const i = Math.floor(u),
+    j = Math.min(height - 2, Math.max(0, Math.floor(v)))
+  const a = (j * width + (i % width)) * n,
+    b = (j * width + ((i + 1) % width)) * n
+  const du = u - i,
+    dv = v - j,
+    row = n * width
+  for (let k = 0; k < n; k++)
+    out[k] =
+      (1 - dv) * ((1 - du) * data[a + k] + du * data[b + k]) +
+      dv * ((1 - du) * data[a + row + k] + du * data[b + row + k])
+  return out
+}
+
+export function sample(field, x, y, z, out = new Float64Array(stride)) {
+  const norm = x * x + y * y + z * z
+  if (!(norm > 0) || !Number.isFinite(norm)) throw Error('Expected a direction')
+  read(field.data, stride, x, y, z, out)
+  // Interpolating neighbouring tangent vectors introduces a radial component.
+  const dot = (out[0] * x + out[1] * y + out[2] * z) / norm
+  out[0] -= x * dot
+  out[1] -= y * dot
+  out[2] -= z * dot
+  return out
+}
+
+function sources(seed) {
+  const rng = stream(seed)
+  const phase = rng() * tau
+  const storms = Array.from({ length: 14 }, (_, i) => {
+    const y = (i % 2 ? -1 : 1) * (0.28 + 0.53 * rng())
+    return {
+      y,
+      r: sqrt(1 - y * y),
+      lon: phase + i * 2.39996 + 0.55 * rng(),
+      drift: 0.008 + 0.009 * rng(),
+      scale: 0.43 + 0.36 * rng(),
+      spin: (i % 3 ? 1 : -1) * Math.sign(y) * (0.42 + 0.21 * rng()),
+      phase: tau * rng(),
+    }
+  })
+  return { phase, storms }
+}
+
+// A smooth moving equilibrium shared by both models. Local pressure systems
+// supply rotation and inward flow. A latitude jet crosses the air-mass boundary.
+function forcing({ phase, storms }, tick, a) {
+  const angle = phase + tick * 0.011,
+    c = cos(angle),
+    s = sin(angle)
+  for (const v of storms) {
+    const theta = v.lon + tick * v.drift
+    v.x = cos(theta) * v.r
+    v.z = sin(theta) * v.r
+    v.strength = 0.8 + 0.2 * sin(v.phase + 0.048 * tick)
+  }
+  for (let i = 0; i < count; i++) {
+    const x = points[3 * i],
+      y = points[3 * i + 1],
+      z = points[3 * i + 2]
+    const u = c * x + s * z,
+      v = c * z - s * x
+    const jet = 0.009 - 0.027 * cos(5.6 * y) + 0.012 * sin(11 * y + 4 * u)
+    let vx = -jet * z,
+      vy = 0,
+      vz = jet * x,
+      wet = 0
+    for (const e of storms) {
+      const d = x * e.x + y * e.y + z * e.z
+      const w = 1 - (2 * (1 - d)) / (e.scale * e.scale)
+      if (w <= 0) continue
+      const gain = w * w * e.strength,
+        spin = gain * e.spin,
+        pull = 0.067 * gain
+      vx += spin * (e.y * z - e.z * y) + pull * (e.x - d * x)
+      vy += spin * (e.z * x - e.x * z) + pull * (e.y - d * y)
+      vz += spin * (e.x * y - e.y * x) + pull * (e.z - d * z)
+      wet += gain
+    }
+    const k = 5 * i
+    a[k] = vx
+    a[k + 1] = vy
+    a[k + 2] = vz
+    const lat =
+      y + 0.105 * sin(5 * u + 2 * v) + 0.075 * cos(7 * v - 3 * u + tick * 0.019) + 0.04 * sin(11 * u + 8 * v)
+    a[k + 3] = Math.tanh((0.51 - Math.abs(lat)) * 8)
+    a[k + 4] =
+      0.52 * sin(6 * v + 3 * u + 8 * y) +
+      0.31 * cos(10 * u - 7 * v + 4 * y) +
+      0.21 * sin(17 * y + 9 * v) +
+      0.65 * wet
+  }
+}
+
+// Forced, damped surface Burgers flow. Advect velocity by itself, project
+// into the new tangent plane, and replenish heat and moisture continuously.
+// No pressure projection: local compression is a useful lift signal.
+function advance(state, target) {
+  const old = state.current,
+    next = state.scratch,
+    tmp = new Float64Array(5)
+  for (let i = 0; i < count; i++) {
+    const k = i * 5,
+      x = points[3 * i],
+      y = points[3 * i + 1],
+      z = points[3 * i + 2]
+    read(old, 5, x - old[k], y - old[k + 1], z - old[k + 2], tmp)
+    const d = x * tmp[0] + y * tmp[1] + z * tmp[2]
+    next[k] = 0.54 * (tmp[0] - x * d) + 0.46 * target[k]
+    next[k + 1] = 0.54 * (tmp[1] - y * d) + 0.46 * target[k + 1]
+    next[k + 2] = 0.54 * (tmp[2] - z * d) + 0.46 * target[k + 2]
+    next[k + 3] = 0.979 * tmp[3] + 0.021 * target[k + 3]
+    next[k + 4] = 0.96 * tmp[4] + 0.04 * target[k + 4]
+  }
+  state.scratch = old
+  state.current = next
+  state.tick++
+}
+
+function diagnose(raw, p, data) {
+  const a = new Float64Array(5),
+    b = new Float64Array(5)
+  for (let i = 0; i < count; i++) {
+    const k = 5 * i,
+      o = stride * i
+    const x = points[3 * i],
+      y = points[3 * i + 1],
+      z = points[3 * i + 2]
+    // An orthonormal tangent frame also works at the polar caps.
+    const r = sqrt(x * x + z * z),
+      ex = r ? -z / r : 1,
+      ez = r ? x / r : 0
+    let div = 0,
+      gradient = 0
+    for (let axis = 0; axis < 2; axis++) {
+      const dx = axis ? -y * ez : ex,
+        dy = axis ? r : 0,
+        dz = axis ? y * ex : ez
+      read(raw, 5, x + dx * step, y + dy * step, z + dz * step, a)
+      read(raw, 5, x - dx * step, y - dy * step, z - dz * step, b)
+      div += ((a[0] - b[0]) * dx + (a[1] - b[1]) * dy + (a[2] - b[2]) * dz) / (2 * step)
+      gradient += (a[3] - b[3]) ** 2
+    }
+    const heat = raw[k + 3],
+      moisture = raw[k + 4]
+    const front = clamp(sqrt(gradient) * 1.35) * Math.exp(-12 * heat * heat)
+    const convergence = clamp(-div * 8, -1, 1)
+    const shear = clamp(
+      p.shear * (0.35 + 4.1 * front + Math.hypot(raw[k], raw[k + 1], raw[k + 2]) * 35),
+      0,
+      8,
+    )
+    data[o] = raw[k] * speed
+    data[o + 1] = raw[k + 1] * speed
+    data[o + 2] = raw[k + 2] * speed
+    data[o + 3] = clamp(p.temperature + heat * 7 - 16 * y * y, -5, 38)
+    data[o + 4] = clamp(p.humidity * (0.85 + 0.25 * moisture + 0.14 * front + 0.055 * convergence), 0, 100)
+    data[o + 5] = -div / seconds
+    data[o + 6] = clamp(
+      p.lift * (0.24 + 1.39 * front + 0.78 * convergence + 0.47 * moisture + 0.37 * Math.max(0, heat)),
+      0,
+      4,
+    )
+    data[o + 7] = shear
+    data[o + 8] = front
+  }
+}
+
+// Overlap two finite histories. A seek starts from the same absolute
+// forcing ticks as playback, even at an epoch boundary. Keep at most two.
+export function createFlow(settings = {}) {
+  const p = Object.freeze({ ...climate, ...settings })
+  validate(p)
+  const src = sources(p.seed),
+    target = new Float32Array(count * 5)
+  const windows = new Map()
+  let forcingTick
+  return function frame(mode, tick) {
+    if (!['analytic', 'fluid'].includes(mode) || !Number.isSafeInteger(tick) || tick < 0 || tick > 4294967295)
+      throw Error('Expected analytic or fluid and a uint32 tick')
+    const field = { mode, tick, settings: p, data: new Float32Array(count * stride), steps: 0 }
+    if (!p.pressure) return field
+    function history(start) {
+      let state = windows.get(start)
+      if (!state || state.tick > tick) {
+        const current = new Float32Array(target.length)
+        forcing(src, start - prime, current)
+        state = { tick: start - prime, current, scratch: new Float32Array(target.length) }
+        windows.set(start, state)
+      }
+      while (state.tick < tick) {
+        if (forcingTick !== state.tick + 1) {
+          forcingTick = state.tick + 1
+          forcing(src, forcingTick, target)
+        }
+        advance(state, target)
+        field.steps++
+      }
+      return state.current
+    }
+    let raw = target
+    if (mode === 'analytic') {
+      forcing(src, tick, target)
+      forcingTick = tick
+    } else {
+      const t = tick % period,
+        start = tick - t
+      const other = start + (t < overlap ? -period : period)
+      for (const key of windows.keys()) if (key !== start && key !== other) windows.delete(key)
+      raw = history(start)
+      if (t < overlap) {
+        const previous = history(start - period),
+          f = t / overlap,
+          w = f * f * (3 - 2 * f)
+        for (let i = 0; i < target.length; i++) target[i] = previous[i] * (1 - w) + raw[i] * w
+        raw = target
+        forcingTick = undefined
+      } else {
+        // Warm the next window alongside playback so the boundary costs
+        // no extra integration steps. Both paths share the current forcing.
+        history(other)
+      }
+    }
+    diagnose(raw, p, field.data)
+    return field
+  }
+}

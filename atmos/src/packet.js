@@ -30,7 +30,7 @@ function chunk(tag, data) {
 }
 // The browser and the CLI use the same lossless encoder. Canvas readback
 // would quantize colors through premultiplied alpha at translucent edges.
-function png(rgba, n) {
+export function png(rgba, n) {
   const stride = n * 4,
     scan = new Uint8Array(n * (stride + 1))
   for (let i = 0; i < n; i++) scan.set(rgba.subarray(i * stride, (i + 1) * stride), i * (stride + 1) + 1)
