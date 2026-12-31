@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaults, channel, media, path } from './physics.js'
 import { geometry, reflections, reflect } from './echo.js'
-import { render } from './render.js'
+import { render, renderer } from './render.js'
 import { clip, peak, RATE, TAU } from './dsp.js'
 import { recipe, loadRecipe } from './recipe.js'
 import { wav } from './wav.js'
@@ -99,6 +99,51 @@ export function checkLab(id, sources, generate) {
     for (const range of [0, NaN, '5', -5, 1e10])
       assert.throws(() => loadRecipe({ ...saved, parameters: { ...base, range } }, id, sources))
   })
+  test('head turn mirrors the ears and leaves the emitted signal and path unchanged', () => {
+    const pulse = clip(0.1, 0.01, 'click', 1000)
+    pulse.samples[0] = 1
+    let builds = 0
+    const run = renderer(() => {
+      builds++
+      return [pulse]
+    }, sources)
+    const p = { ...base, range: 1, binaural: 1, yaw: 90 }
+    const a = run(p)
+    const b = run({ ...p, yaw: -90 })
+    const centre = run({ ...p, yaw: 0 })
+    const stereo = run({ ...p, binaural: 0 })
+    const start = Math.round(a.log[0].arrival * RATE)
+    const onset = (samples) => samples.findIndex((x) => Math.abs(x) > 1e-4)
+    const difference = (r) => onset(r.listener[1]) - onset(r.listener[0])
+    assert.equal(onset(a.listener[0]), start)
+    near(difference(a), (RATE * 0.088 * (1 + Math.PI / 2)) / 343, 1)
+    assert(difference(run({ ...p, radius: 110 })) > difference(a))
+    assert(peak(a.listener[1]) < peak(a.listener[0]))
+    assert.deepEqual(a.listener[1], b.listener[0])
+    assert.deepEqual(a.listener[0], b.listener[1])
+    assert.deepEqual(centre.listener[0], centre.listener[1])
+    assert.deepEqual(a.source, stereo.source)
+    assert.deepEqual(a.log, stereo.log)
+    assert.equal(peak(run({ ...p, medium: 'vacuum' }).listener[0]), 0)
+    assert.equal(builds, 1)
+    const { binaural, yaw, radius, ...legacy } = base
+    const read = (parameters) => loadRecipe({ version: 1, study: id, parameters }, id, sources)
+    assert.deepEqual(read(legacy), base)
+    assert.deepEqual(read(p), p)
+    assert.throws(() => read({ ...p, radius: 0 }))
+  })
+  test('headphone echoes arrive from the reflecting wall, independently of the direct sound', () => {
+    const pulse = clip(0.1, 0.005, 'click', 1000)
+    pulse.samples[0] = 1
+    const p = { ...base, range: 1, echo: 15, damping: 0, binaural: 1 }
+    const a = render([pulse], p)
+    const start = Math.round(a.log[0].arrival * RATE)
+    const bounce = start + Math.round(a.rays[0].delay * RATE)
+    assert.equal(a.listener[0][start], a.listener[1][start])
+    assert(a.listener[1][bounce] > 0)
+    assert.equal(a.listener[0][bounce], 0)
+    assert(peak(a.listener[0].subarray(bounce + 1)) > 0)
+  })
   test('all sources generate finite nonzero audio and replay unchanged across media', () => {
     for (const s in sources) {
       const a = generate(recipe(sources, s, 'air')),
@@ -159,6 +204,10 @@ export function checkMixer(id, sources, generate, presets) {
     assert.notDeepEqual(left[0].samples, other[0].samples)
     assert.deepEqual(generate({ ...settings, solo: 1 }), left)
     const output = render(both, { ...settings, range: 1 })
+    const headphones = render(both, { ...settings, range: 1, binaural: 1 })
+    assert.deepEqual(output.source, headphones.source)
+    assert.notDeepEqual(headphones.listener[0], headphones.listener[1])
+    assert(peak(headphones.listener[0]) > 0 && peak(headphones.listener[1]) > 0)
     const delay = Math.round(RATE / channel(p).speed)
     for (let ch = 0; ch < 2; ch++)
       for (let i = 500; i < both[ch].samples.length - 500; i += 101)

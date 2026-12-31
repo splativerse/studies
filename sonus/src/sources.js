@@ -2,6 +2,7 @@ import { mixer, makeMix } from '../../acoustics/mixer.js'
 import { scenes } from './scenes.js'
 import { createEngine } from './nature.js'
 import { clip, fade, random, clamp, fft, windowFn, TAU, RATE, N, HOP, DURATION } from '../../acoustics/dsp.js'
+import { thunder } from './thunder.js'
 import { spectra } from './spectra.js'
 
 const nature = mixer(
@@ -74,7 +75,17 @@ export const sources = {
     },
   },
   wind: { name: 'Wind · gusts', fields: [['gust', 'Gust interval', 's', 1, 8, 0.5, 4]] },
-  thunder: { name: 'Thunder · channel', fields: [['extent', 'Channel length', 'm', 20, 700, 10, 320]] },
+  thunder: {
+    name: 'Thunder · channel',
+    fields: [
+      ['extent', 'Channel length', 'm', 20, 5000, 10, 2400],
+      ['altitude', 'Base height', 'm', 0, 2500, 10, 0],
+      ['incline', 'Tilt above horizon', '°', 0, 90, 1, 78],
+      ['focus', 'Strong section', '%', 0, 100, 1, 15],
+    ],
+    optional: ['altitude', 'incline', 'focus'],
+    hint: 'One flash lights the whole channel. Nearby segments arrive first. Move Strong section along the bolt to shift the loudest rumble.',
+  },
   pulse: { name: 'Probe · pulse train', fields: [['frequency', 'Frequency', 'Hz', 100, 9500, 50, 2000]] },
   sweep: { name: 'Probe · log sweep', fields: [] },
 }
@@ -224,19 +235,7 @@ export function generate(p) {
     fade(e.samples, 0.15)
     return [e]
   }
-  if (p.source === 'thunder') {
-    return Array.from({ length: 21 }, (_, k) => {
-      const z = (k * p.extent) / 20,
-        x = Math.sin(k * 1.9) * z * 0.23
-      return noise(
-        clip(0.6 + 0.025 * rng(), 2 + rng() * 3, 'Discharge', 150, x, z),
-        'waves',
-        rng,
-        (t) => (1.3 * Math.exp(-t * 13) + 0.44 * Math.exp(-t * 1.25)) * (0.6 + rng()),
-        -0.6,
-      )
-    })
-  }
+  if (p.source === 'thunder') return thunder(p)
   const sweep = p.source === 'sweep'
   return Array.from({ length: sweep ? 2 : 8 }, (_, k) => {
     const e = clip(
@@ -263,6 +262,8 @@ export const presets = {
   'Martian wind': ['wind', 'mars', 8],
   'Titan rain': ['drizzle', 'titan', 8],
   'Jupiter hail': ['hail', 'jupiter', 25],
+  'Short bolt': ['thunder', 'air', 460, { extent: 120 }],
+  'In-cloud roll': ['thunder', 'air', 460, { extent: 4600, altitude: 900, incline: 4, focus: 74 }],
   'Distant thunder': ['thunder', 'air', 460],
   'Ocean sweep': ['sweep', 'sea', 800, { depth: 220 }],
   'Methane pulse': ['pulse', 'methane', 800],

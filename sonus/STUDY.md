@@ -12,6 +12,22 @@ The **Environment mixer** uses the environmental generators from [Nature sounds]
 
 Use **In the tent**, **Under the roof** and **Summer storm** to compare surfaces. For a controlled comparison, stay in one scene, mute all but one surface and match the fader levels. The original blackbirds and other animals have a [separate mixer](https://splativerse.github.io/studies/animalia/dist/animalia.html).
 
+## One flash, many arrivals
+
+The [National Weather Service illustration](https://www.weather.gov/media/safety/Dr_Lightning_Guide-science.pdf#page=27) shows why the closest stretch of a lightning channel sounds first. In [the channel model](src/thunder.js), every segment emits at 0.6 s. A segment at lateral offset *x*, height *y* and forward offset *z* arrives at the listener at `0.6 + hypot(x, y, range + z) / c` seconds. Use **Source** to hear the discharge without those delays. The atlas shows the reference range. The log uses each segment’s slant distance.
+
+| Preset, seed 1729 in 20 °C air | Nominal length | Base | Tilt | First to last direct onset |
+| --- | ---: | ---: | ---: | ---: |
+| Short bolt | 120 m | 0 m | 78° | 0.043 s |
+| Distant thunder | 2,400 m | 0 m | 78° | 5.75 s |
+| In-cloud roll | 4,600 m | 900 m | 4° | 8.40 s |
+
+All three use a 460 m reference range. The seed chooses bends, forks, pressure pulses and scattered copies. The length sets the straight span before those bends. **Strong section** weights a region along that span. A powerful distant branch can arrive after a quiet nearby stretch. The same geometry in a faster medium compresses the roll. The finite pulse tails, energy variation and fork locations are sound design choices. The study omits return strokes and refraction.
+
+Each segment starts with a bipolar pressure pulse. The scattered copies have rounded edges that broaden with delay. The frequency filter can leave a nonzero first sample when the waveform is cut at its arrival time. A 2 ms ramp after filtering keeps those boundaries from sounding like clicks. The ramp applies once per segment, before the ear signals split.
+
+The environment mixer retains its separate Nature sounds storm. It samples each short segment in three intervals and uses distance and orientation to weight later claps. The mixer can start with a flash that occurred before the take. Its stereo track already contains the internal storm delays.
+
 ## Precipitation and propagation
 
 - [Mars today](https://science.nasa.gov/mars/facts/) has little atmospheric pressure to sustain surface liquid water. The example uses wind. A saved water-rain experiment on Mars still plays.
@@ -39,6 +55,6 @@ Height controls amplitude, brightness and whether a crest breaks offshore. The f
 
 The three `colour` tables in [spectra.js](src/spectra.js) come from Matthias Humt’s [Nature sounds model](https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/model.json). Each contains ten intensity levels and 32 logarithmic frequency bands. The [analysis script](https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/analyse.py) describes the measurements.
 
-Each synthesis frame uses interpolated spectral amplitudes, seeded phases and overlapping sine windows. Wind varies over a gust cycle. Rain adds damped impacts. Thunder distributes low bursts along a crooked channel, so the near and far portions arrive at different times. No recordings or animal data ship in Sonus.
+Each synthesis frame uses interpolated spectral amplitudes, seeded phases and overlapping sine windows. Wind varies over a gust cycle. Rain adds damped impacts. No recordings or animal data ship in Sonus.
 
 See [propagation and reflections](../acoustics/README.md) for the shared models and benchmarks.

@@ -22,15 +22,46 @@ void fft(float direction) {
         barrier();
     }
 }
+// Headphone frames carry gain, near ear, fractional delay, pole and shelf.
+// Filter each window after synthesis. Linearity lets the overlap-add sum
+// recover the whole-event filter, including its tail across frame boundaries.
+void headphones(int f, int base, int count, int delay, int n, int lane) {
+    int ear = int(x[f + 7]), shift = int(x[f + 8]);
+    float frac = fract(x[f + 8]), pole = x[f + 9], shelf = x[f + 10];
+    for (int i = lane; i < 1024; i += 256) {
+        int k = base + i;
+        float v = k >= 0 && k < count ? bins[i].x * windowAt(i) * x[f + 6] / 1024. : 0.;
+        bins[i].x = v;
+        if (k >= 0 && k < count) {
+            add(ear * n + k + delay, v);
+            add(2 * n + k + delay, v); // unshadowed reflection feed
+        }
+    }
+    barrier();
+    // At 110 mm the omitted weight after 64 samples is below 7e-8.
+    for (int i = lane; i < 1024 + 63; i += 256) {
+        int j = base + i + delay + shift;
+        if (j < 0 || j + 1 >= n) continue;
+        float low = 0.;
+        for (int k = max(0, i - 63); k <= i; ++k)
+            low = pole * low + (k < 1024 ? bins[k].x : 0.);
+        float v = mix(low * (1. - pole), i < 1024 ? bins[i].x : 0., shelf);
+        j += (1 - ear) * n;
+        add(j, v * (1. - frac));
+        add(j + 1, v * frac);
+    }
+}
 void main() {
     int n = int(x[0]);
+    bool head = x[1] < 0.;
     if (pass == 1) {
         int j = int(gl_GlobalInvocationID.x);
-        if (j < 2 * n)
+        if (j < (head ? 3 : 2) * n)
             y[j] = readAt(j);
         return;
     }
-    int f = 515 + 8 * int(gl_WorkGroupID.x), base = int(x[f]), start = int(x[f + 1]), count = int(x[f + 2]);
+    int f = 515 + (head ? 11 : 8) * int(gl_WorkGroupID.x);
+    int base = int(x[f]), start = int(x[f + 1]), count = abs(int(x[f + 2]));
     int lane = int(gl_LocalInvocationID.x);
     for (int i = lane; i < 1024; i += 256) {
         int k = base + i;
@@ -43,14 +74,22 @@ void main() {
         spectrum[i] = bins[i] * pow(10., -x[2 + bin] * (x[f + 3] - 1.) / 20.);
     }
     barrier();
-    int bands = int(x[1]);
+    int bands = abs(int(x[1]));
     for (int band = 0; band < bands; band++) {
         for (int i = lane; i < 1024; i += 256) {
             int which = bands == 2 && min(i, 1024 - i) * 24000 >= 240 * 1024 ? 1 : 0;
             bins[reverseIndex(i)] = which == band ? spectrum[i] : vec2(0.);
         }
         fft(1.);
-        for (int i = lane; i < 1024; i += 256) {
+        // Apply the same 2 ms ramp as the host at the event boundary,
+        // after the zero-phase filter and before either ear is mixed.
+        if (x[f + 2] < 0. && base < 48) {
+            for (int i = lane; i < 1024; i += 256)
+                bins[i].x *= smoothstep(0., 48., float(base + i));
+        }
+        if (head) {
+            headphones(f, base, count, int(x[f + 4 + band]), n, lane);
+        } else for (int i = lane; i < 1024; i += 256) {
             int k = base + i, j = k + int(x[f + 4 + band]);
             if (k < 0 || k >= count || j < 0 || j >= n)
                 continue;

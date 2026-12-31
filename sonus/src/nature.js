@@ -194,7 +194,8 @@ export function createEngine(rng, sampleRate, layer) {
   /** Shock waves of lightning (a jump up, a slide down, a jump back), from short and sharp to long and dull. */
   function shocks(rate) {
     return Array.from({ length: 24 }, (_, n) => {
-      const long = 0.0036 * 2 ** (n / 7), soft = 0.00012 * 2 ** (n / 4), edge = (t) => 1 / (1 + Math.exp((-1.7 * t) / soft));
+      // Even the sharpest shock needs several samples across its edge at 6 kHz.
+      const long = 0.0045 * 2 ** (n / 7), soft = 0.00036 + 0.00012 * 2 ** (n / 4), edge = (t) => 1 / (1 + Math.exp((-1.7 * t) / soft));
       const wave = Float32Array.from({ length: Math.ceil((long + 6 * soft) * rate) }, (_, i) => {
         const t = i / rate - 3 * soft;
         return (1 - 2 * clamp(t / long, 0, 1)) * edge(t) * edge(long - t);
@@ -239,7 +240,8 @@ export function createEngine(rng, sampleRate, layer) {
         for (let n = 1; n < points.length; n++) {
           const from = points[n - 1], step = points[n].map((v, i) => v - from[i]), long = Math.hypot(...step);
           for (let k = 0; k < 3; k++) {
-            const point = from.map((v, i) => v + step[i] * rng()), far = Math.hypot(...point);
+            const u = (k + rng()) / 3;
+            const point = from.map((v, i) => v + step[i] * u), far = Math.hypot(...point);
             const along = point.reduce((sum, v, i) => sum + v * step[i], 0) / (far * long); // loudest at right angles to the channel
             const level = (loud * (1.15 - along * along) * Math.exp(0.5 * gauss())) / far;
             energy += level * level;
@@ -260,9 +262,10 @@ export function createEngine(rng, sampleRate, layer) {
         const l = loud * Math.cos(angle), r = loud * Math.sin(angle);
         for (let i = 0; i < end; i++) { sound[0][start + i] += l * wave[i]; sound[1][start + i] += r * wave[i]; }
       };
-      for (const [n, [at, loud, side, dullness]] of hits.entries()) {
+      // Distance and orientation already weight every hit. A later bend
+      // can produce a stronger clap than the closest part of the channel.
+      for (const [n, [at, level, side, dullness]] of hits.entries()) {
         if (n % 200 === 199) yield;
-        const level = loud * 10 ** (-at / 8); // the first crack stays the loudest: what swells up again later sounds like a gust
         add(at, 0.5 * level, side, dullness);
         for (let n = 0; n < 8; n++) {
           const late = -0.09 * Math.log(1 - rng());

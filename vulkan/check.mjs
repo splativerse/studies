@@ -32,6 +32,17 @@ for (const [name, preset, max] of [
     if (target.kernel === 'atlas') assert(target.stats.curves > 0)
   })
 
+test('binaural thunder preserves channel heights, ear signals and the reflection feed', () => {
+  const out = join(here, 'build/check/sonus/cloud-head')
+  run('sonus', '--out', out, '--preset', 'In-cloud roll', '--seed', '1729',
+    '--set', 'binaural=1', '--set', 'yaw=30', '--js-only')
+  run('sonus', '--target', out, '--out', out)
+  const { target, errors } = JSON.parse(readFileSync(join(out, 'report.json')))
+  assert.equal(target.version, 2)
+  assert.equal(target.length, 3 * readFileSync(join(out, 'input.bin')).readFloatLE(0))
+  assert(errors.relativeL2 !== null && errors.relativeL2 < 0.0001)
+})
+
 test('isolating point and covariance splats disables sweeps', () => {
   for (const kernel of ['point', 'classic']) {
     const out = join(here, 'build/check', kernel)

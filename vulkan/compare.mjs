@@ -188,7 +188,7 @@ async function main() {
     t = readJSON(target)
     js = floats(readFileSync(reference))
     if (
-      t.version !== 1 ||
+      !(t.version === 1 || (group === 'acoustics' && t.version === 2)) ||
       t.module !== name ||
       js.length !== t.length ||
       statSync(join(dir, 'input.bin')).size !== t.inputBytes ||

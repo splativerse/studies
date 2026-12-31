@@ -2,7 +2,7 @@ import { RATE, clamp } from './dsp.js'
 import { wav } from './wav.js'
 import { channel, path, defaults, media } from './physics.js'
 import { geometry, reflections } from './echo.js'
-import { recipe, loadRecipe, pathFields, walls } from './recipe.js'
+import { recipe, loadRecipe, pathFields, headFields, walls } from './recipe.js'
 
 const $ = (id) => document.getElementById(id),
   animal = STUDY === 'animalia'
@@ -56,8 +56,10 @@ for (const [id, list] of [
 for (const name of names)
   $('examples').append(
     button(name, () => {
-      p = makePreset(name)
-      view = p.echo ? 'rays' : animal ? 'log' : 'atlas'
+      const next = makePreset(name)
+      for (const [key] of headFields) next[key] = p[key]
+      p = next
+      view = p.echo ? 'rays' : animal || p.source === 'thunder' ? 'log' : 'atlas'
       controls()
       schedule()
     }),
@@ -164,7 +166,7 @@ function fields(id, specs) {
         view = 'rays'
         wallVisibility()
       }
-      schedule()
+      schedule(id === 'headControls')
     }
     row.append(label, out, input)
     el.append(row)
@@ -190,6 +192,8 @@ function controls() {
   if (!$('mixer').hidden) updateMix()
   fields('sourceControls', source.settings ?? source.fields)
   fields('pathControls', pathFields)
+  $('binaural').checked = !!p.binaural
+  fields('headControls', p.binaural ? headFields.slice(1) : [])
   fields('wallControls', walls)
   $('shape').value =
     Object.keys(shapes).find((k) => shapes[k].every((v, i) => v === p[walls[i][0]])) || 'custom'
@@ -198,7 +202,7 @@ function controls() {
 }
 function medium(id) {
   const next = recipe(sources, p.source, id, p.seed)
-  for (const [k] of [...sources[p.source].fields, ...pathFields, ...walls]) next[k] = p[k]
+  for (const [k] of [...sources[p.source].fields, ...pathFields, ...headFields, ...walls]) next[k] = p[k]
   p = next
   controls()
   schedule()
@@ -212,6 +216,11 @@ $('source').onchange = () => {
   schedule()
 }
 $('medium').onchange = () => medium($('medium').value)
+$('binaural').onchange = () => {
+  p.binaural = Number($('binaural').checked)
+  fields('headControls', p.binaural ? headFields.slice(1) : [])
+  schedule(true)
+}
 $('shape').onchange = () => {
   const list = shapes[$('shape').value]
   if (list) list.forEach((x, i) => (p[walls[i][0]] = x))
@@ -293,7 +302,7 @@ function clock() {
   $('clock').textContent = t.toFixed(2) + ' / ' + take.duration.toFixed(2) + ' s'
   $('cursor').hidden = false
   $('cursor').style.left = (100 * t) / take.duration + '%'
-  if (animal && view === 'log') {
+  if ((animal || p.source === 'thunder') && view === 'log') {
     const rows = $('rows').rows
     take.log.forEach((e, i) => {
       const t0 = wet ? e.arrival : e.start
@@ -441,7 +450,8 @@ function drawMaps() {
   paint('sourceMap', take.sourceMap, 0)
   paint('listenerMap', take.listenerMap, 20 * Math.log10(match()))
   $('sourceLabel').textContent = sources[p.source].name
-  $('listenerLabel').textContent = media[p.medium].name + ' · ' + p.range + ' m'
+  $('listenerLabel').textContent = media[p.medium].name + ' · ' + p.range + ' m' +
+    (p.binaural ? ' · Binaural ' + p.yaw + '°' : '')
   const scale = document.querySelector('.scale')
   scale.replaceChildren()
   for (let n = 0; n <= 6; n++) {
@@ -571,7 +581,14 @@ function analysis() {
         ? 'Layers share one stereo path. Times mark calls or the start of each environmental track. Frequencies are representative.'
         : 'Select a time to seek. Direct loss uses each event’s representative frequency.'
     headers('Event', 'Frequency', 'Range', 'Emission', 'Arrival', 'Loss')
-    for (const e of take?.log || [])
+    const events = take?.log || []
+    if (p.source === 'thunder' && events.length && c) {
+      const arrivals = events.map((e) => e.arrival)
+      const first = Math.min(...arrivals), last = Math.max(...arrivals)
+      $('detail').textContent = 'One flash at ' + time(events[0].start) + ' · First sound ' +
+        time(first) + ' · Last segment ' + time(last) + ' · Roll spans ' + time(last - first)
+    }
+    for (const e of events)
       row([
         e.label,
         fmt(e.hz, 0) + ' Hz',

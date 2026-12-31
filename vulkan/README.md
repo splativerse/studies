@@ -60,7 +60,7 @@ Share the source revision, commands, observed result and any visible differences
 | [Planet Lab](mundus.comp) | Seeded weather, terrain response and local cloud estimates from [Ventus](../planet/src/ventus.js) | Transport moisture into the upper layer. Red shows local transfer and cyan shows downwind spread on the 128 × 65 grid. The grid size is fixed. |
 | [Hydros](hydros.comp) | Fluid simulation at the requested time and oriented Gaussian tangent patches | Reconstruct height in metres and foam and ice fractions. Raw channels drive the metrics. Both previews use the same slope light. |
 | [Orbis, Astra, Nebulae and Cosmos](atlas.comp) | Seeded fields, intrinsic colours, embedded light data and curve coupling | Expand cubic sweeps, project covariance, scatter light and resolve dust and exposure. Compare against the study's software projector. |
-| [Sonus and Animalia](acoustics.comp) | Source events, atmospheric loss coefficients, timing and stereo gains | Windowed FFT propagation and overlap-add. Metrics compare direct stereo samples. Both WAV files and spectrograms use the same JS reflections, gain and fade. |
+| [Sonus and Animalia](acoustics.comp) | 3D source events, atmospheric loss coefficients, timing and ear parameters | Windowed FFT propagation and overlap-add. Headphone cases compare both ears and the unshadowed echo input. Both WAV files and spectrograms use the same JS reflections, gain and fade. |
 
 ```sh
 node vulkan/compare.mjs botanist --input cli/prairie.json
@@ -72,6 +72,7 @@ node vulkan/compare.mjs astra --preset O3V
 node vulkan/compare.mjs nebulae --preset "Stellar nursery" --set power=2
 node vulkan/compare.mjs cosmos --preset "Galaxy group" --seed 42 --set zoom=4 --set count=8000
 node vulkan/compare.mjs sonus --preset "Martian wind"
+node vulkan/compare.mjs sonus --preset "In-cloud roll" --seed 1729 --set binaural=1 --set yaw=30
 node vulkan/compare.mjs animalia --preset "Raven echo"
 ```
 

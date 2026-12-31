@@ -1,7 +1,8 @@
 import * as sonus from '../sonus/src/sources.js'
 import * as animalia from '../animalia/src/sources.js'
 import { recipe, loadRecipe } from '../acoustics/recipe.js'
-import { prepare, spectrum } from '../acoustics/render.js'
+import { prepare, spectrum, eventDistance, eventHead } from '../acoustics/render.js'
+import { HEAD_TAIL } from '../acoustics/head.js'
 import { channel } from '../acoustics/physics.js'
 import { reflect, reflections } from '../acoustics/echo.js'
 import { peak, fade, N, RATE, HOP } from '../acoustics/dsp.js'
@@ -19,22 +20,28 @@ export function acoustics(name, preset, parameters) {
   const p = loadRecipe({ study: name, version: 1, parameters }, name, sources)
   const events = generate(p),
     c = channel(p)
-  const { source, direct, stereo } = prepare(events, p)
+  const { source, direct, stereo, echoFeed } = prepare(events, p)
   const length = direct[0].length
   const frames = c ? events.reduce((n, e) => n + 1 + Math.ceil(e.samples.length / HOP), 0) : 0
-  const values = new Float32Array(length * 2)
+  const values = new Float32Array(length * (p.binaural ? 3 : 2))
   direct.forEach((a, i) => values.set(a, length * i))
-  let offset = 3 + HOP + 8 * frames
+  if (echoFeed) values.set(echoFeed, length * 2)
+  const stride = p.binaural ? 11 : 8
+  let offset = 3 + HOP + stride * frames
   const data = new Float32Array(offset + events.reduce((n, e) => n + e.samples.length, 0))
   if (data.length > 2 ** 24) throw Error('Audio frame offsets exceed float32 precision')
-  data.set([length, c?.highSpeed ? 2 : 1])
+  data.set([length, (p.binaural ? -1 : 1) * (c?.highSpeed ? 2 : 1)])
   if (c) {
     for (let i = 0; i <= HOP; i++) data[2 + i] = c.absorption((i * RATE) / N)
     let j = 3 + HOP
     for (const e of events) {
-      const d = Math.hypot(p.range + e.z, e.x),
+      const d = eventDistance(p, e),
         pan = e.side == null ? e.x / d : 2 * e.side - 1
       const gain = (e.side == null ? 1 : Math.SQRT1_2) / d
+      const cue = p.binaural && eventHead(p, e, d)
+      const ears = cue
+        ? [cue.gain, cue.near, cue.delay, cue.pole, cue.treble]
+        : [gain * Math.sqrt(1 - pan), gain * Math.sqrt(1 + pan)]
       const delay = (speed) => Math.round(RATE * (e.start + d / speed))
       data.set(e.samples, offset)
       for (let base = -HOP; base < e.samples.length; base += HOP) {
@@ -42,24 +49,24 @@ export function acoustics(name, preset, parameters) {
           [
             base,
             offset,
-            e.samples.length,
+            e.smoothAttack ? -e.samples.length : e.samples.length,
             d,
             delay(c.speed),
             c.highSpeed ? delay(c.highSpeed) : 0,
-            gain * Math.sqrt(1 - pan),
-            gain * Math.sqrt(1 + pan),
+            ...ears,
           ],
           j,
         )
-        j += 8
+        j += stride
       }
       offset += e.samples.length
     }
   }
   // Freeze one gain for both WAVs so a quieter shader stays quieter.
   const rays = reflections(p, c)
-  const gain = 0.86 / Math.max(stereo ? 1 : 1e-10, ...source.map(peak), ...reflect(direct, rays).map(peak))
+  const gain = 0.86 / Math.max(stereo ? 1 : 1e-10, ...source.map(peak), ...reflect(direct, rays, p, echoFeed).map(peak))
   return {
+    version: p.binaural || events.some((e) => e.smoothAttack) ? 2 : 1,
     kernel: 'acoustics',
     data,
     values,
@@ -71,8 +78,9 @@ export function acoustics(name, preset, parameters) {
 }
 export function monitor(t, values) {
   const p = t.parameters,
-    n = values.length / 2
-  const stereo = reflect([values.slice(0, n), values.slice(n)], reflections(p, channel(p)))
+    n = values.length / (p.binaural ? 3 : 2)
+  const feed = p.binaural ? values.subarray(2 * n, 3 * n - HEAD_TAIL) : null
+  const stereo = reflect([values.slice(0, n), values.slice(n, 2 * n)], reflections(p, channel(p)), p, feed)
   for (const a of stereo) {
     for (let i = 0; i < a.length; i++) a[i] *= t.stats.gain
     fade(a, 0.006)

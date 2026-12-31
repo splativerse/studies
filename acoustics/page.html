@@ -30,7 +30,7 @@
 <select id="medium"></select>
 <div id="mediumControls"></div>
 </section>
-<section><h2 class="cap">Listening path</h2><div id="pathControls"></div></section>
+<section><h2 class="cap">Listening path</h2><div id="pathControls"></div><div id="headControls"></div></section>
 <section class="echo"><label class="cap" for="shape">Reflections</label><select id="shape"><option value="open">Open path</option><option value="wall">Single wall</option><option value="slope">Hillside</option><option value="parallel">Parallel walls</option><option value="valley">Sloping valley</option><option value="custom">Custom faces</option></select><div id="wallControls"></div></section>
 </aside>
 <main>
@@ -40,6 +40,7 @@
 <div id="transport" class="row">
 <button class="primary" id="play" disabled>▶ Play</button><button id="restart" title="Rewind to the start" aria-label="Rewind to start">↤</button>
 <div class="switch" aria-label="Monitor signal" role="group"><button id="dry" aria-pressed="false">Source</button><button id="wet" aria-pressed="true">Listener</button></div>
+<label title="Binaural listener and WAV. Adjust head turn and radius under Listening path."><input type="checkbox" id="binaural"> Headphones</label>
 <label><input type="checkbox" id="match" checked> Match peaks</label>
 <label><input type="checkbox" id="repeat"> Loop</label>
 <label class="vol">Volume <input aria-label="Monitor volume" id="volume" type="range" min="0" max="100" value="30"></label>
@@ -75,13 +76,16 @@
 <h2>Mix a soundscape</h2>
 <p>Choose a scene above the faders. Each scene keeps this study’s part of <a href="https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/presets.js">Matthias Humt’s original mix</a>. Raise any other fader to add that layer. M mutes one layer. S solos one or more layers together. Soloing a silent layer brings it up to 35%. Clear starts an empty mix. Save study preserves the levels, mutes and solos.</p>
 <p>Each layer runs an independent, seeded adaptation of the <a href="https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/engine.js">Nature sounds engine</a>. It synthesizes 12 seconds at 48 kHz. The study filters and downsamples to 24 kHz, then sends the stereo mix through one additional path. The generators supply the original sense of distance and space. Use a range of 1 m and open reflections to hear the mix with minimal extra processing.</p>
+<h2>Listen on headphones</h2>
+<p>Enable Headphones and select Listener. Under Listening path, turn your head to the right with a positive angle. Sound from straight ahead now reaches your left ear first. A larger radius increases the difference. Source stays dry. The listener WAV includes the headphone processing.</p>
+<p>Each direct sound and echo gets a delay and treble shadow at the far ear. Stereo mixers play through two virtual speakers at ±30°. This spherical model omits individual ear shapes and front–back cues.</p>
 <h2>Compare one signal</h2>
 <p>Play the source, switch to Listener, then change the transmission medium. The source stays fixed for the same seed and source controls. These are signal experiments. A synthesized surf signal can be transmitted through rock without assuming a beach exists there.</p>
 <p>The top plot shows emission. The lower plot includes travel time, spreading and absorption. Brighter marks indicate stronger frequency bands. Click either plot to seek. Match peaks raises the listener for comparison by up to 100 dB. Turn it off for the model’s relative level. Monitor volume never changes the WAV file. WAV exports the selected signal with the selected peak setting.</p>
 <h2>Read the path</h2>
 <p>Range runs from the nearest reference plane to the listener. Each source position has its own direct distance. The atlas compares the reference path at the probe frequency. Changing the probe updates the measurements without retuning a source. Choose a wall or hillside and open Echo paths to see its geometry. Each gap is the shortest perpendicular distance from either endpoint to that face. Positive slopes open the space toward the listener. Set the second gap to zero for one face.</p>
 <p>The <a href="https://www.umiacs.umd.edu/~ramani/cmsc828d_audio/AllenBerkley79.pdf">image-source method</a> traces up to four specular bounces. Each return reuses the direct mix with a delay, a level change and a single filter. The geometry uses a central source and a 1 kHz speed for all echoes. This approximation omits diffraction, diffuse reverb and off-axis differences within a wide source.</p>
-<p>Each path uses spherical spreading from a one-metre reference. Uniform, stationary media change arrival time and wavelength while preserving the frequency of a steady tone. The model omits refraction, Doppler effects, interface transmission and absolute source calibration. Equal-power panning approximates direction.</p>
+<p>Each path uses spherical spreading from a one-metre reference. Uniform, stationary media change arrival time and wavelength while preserving the frequency of a steady tone. The model omits refraction, Doppler effects, interface transmission and absolute source calibration. With Headphones off, equal-power panning approximates direction.</p>
 <h2>Models and limits</h2>
 <ul>
 <li>Earth air uses dry ideal-gas speed and <a href="https://www.iso.org/standard/17426.html">ISO 9613-1</a> atmospheric absorption, including humidity and pressure.</li>

@@ -1,4 +1,5 @@
 import { RATE } from './dsp.js'
+import { addHead, headCue } from './head.js'
 
 // A 2D cut through two independently inclined planes. The gap is the shorter
 // perpendicular distance from either endpoint to each plane.
@@ -75,7 +76,7 @@ export function reflections(p, c) {
 }
 
 // Copy the direct field once. All returns read this buffer, never other returns.
-export function reflect(direct, rays) {
+export function reflect(direct, rays, p, echoFeed) {
   if (!rays.length) return direct
   const tail = Math.ceil(Math.max(...rays.map((r) => r.delay)) * RATE) + Math.ceil(0.1 * RATE)
   const output = direct.map((s) => {
@@ -83,18 +84,27 @@ export function reflect(direct, rays) {
     y.set(s)
     return y
   })
-  const n = direct[0].length,
-    mono = new Float32Array(n)
-  for (let i = 0; i < n; i++) mono[i] = 0.5 * (direct[0][i] + direct[1][i])
+  const mono = echoFeed ?? new Float32Array(direct[0].length)
+  if (!echoFeed)
+    for (let i = 0; i < mono.length; i++) mono[i] = 0.5 * (direct[0][i] + direct[1][i])
+  const n = mono.length, length = n + Math.ceil(0.1 * RATE)
+  const bounce = echoFeed && new Float32Array(length)
   for (const r of rays) {
     const offset = Math.round(r.delay * RATE)
     const l = r.gain * Math.sqrt(1 - r.pan),
       right = r.gain * Math.sqrt(1 + r.pan)
     let value = 0
-    for (let i = 0; i < n + Math.ceil(0.1 * RATE); i++) {
+    for (let i = 0; i < length; i++) {
       value += (1 - r.pole) * ((i < n ? mono[i] : 0) - value)
-      output[0][i + offset] += value * l
-      output[1][i + offset] += value * right
+      if (bounce) bounce[i] = value
+      else {
+        output[0][i + offset] += value * l
+        output[1][i + offset] += value * right
+      }
+    }
+    if (bounce) {
+      const [forward, across] = diff(r.points.at(-1), r.points.at(-2))
+      addHead(output, bounce, offset, r.gain, headCue(p, r.pan, forward / Math.hypot(forward, across)))
     }
   }
   return output
