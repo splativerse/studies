@@ -126,6 +126,18 @@ void commitStock() {
         }
     }
 }
+// The pilot sees the full potential crown. Only live seasonal leaves unfold.
+float leafFlush(float rank) {
+    if (rank >= p.season.w)
+        return 1.;
+    float change = f.cycle.z / p.season.w;
+    float flush = 1. - max(p.profiles[0].x, max(f.cycle.x, f.cycle.w > 0. ? 0. : change * .52));
+    float start = .6 * (1. - rank / p.season.w);
+    float scale = smoothstep(start, start + .4, flush);
+    if (scale == 0.)
+        atomicAdd(h.crown[0].z, 1);
+    return scale;
+}
 void leaf(vec3 o, vec3 dir, vec3 side, float len, float halfWidth, float bend, float twist, vec3 color,
           uint profile, float style, float rank, bool dead, bool primary) {
     if (len <= 0.)
@@ -141,6 +153,12 @@ void leaf(vec3 o, vec3 dir, vec3 side, float len, float halfWidth, float bend, f
     }
     bool shed = dead || rank < f.cycle.y || (primary && rank < p.life.z) ||
                 rank * .94 < max(0., age() - 57.) * (p.life.x == 1 ? .15 : 1.) / 36.;
+    if (!shed) {
+        float scale = leafFlush(rank);
+        if (scale == 0.) return;
+        len *= scale;
+        halfWidth *= scale;
+    }
     bladeVolume(profile, len, halfWidth, shed);
     if (shed) {
         atomicAdd(h.leaves.y, 1);

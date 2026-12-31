@@ -4,7 +4,7 @@ import { growMat, hosts } from './lichen.js'
 import { foliageModel } from './foliage.js'
 import { applyCondition } from './season.js'
 import { Color, Vector3 as V } from 'three'
-import { ageDefaults, clamp, express, mix, pigments, validate } from './model.js'
+import { conditionDefaults, clamp, express, mix, pigments, validate } from './model.js'
 
 const golden = 2.39996323
 const up = new V(0, 1, 0)
@@ -29,7 +29,7 @@ export function grassForm(p, env) {
 // Coordinates in metres, Y up. A shoot is an ordered polyline with radii.
 // Child shoots and blades refer to an exact parent node, even at low detail.
 export function grow(seed, p, site = {}) {
-  p = { ...ageDefaults, gravity: 1, foliage: 'Automatic', ...p }
+  p = { ...conditionDefaults, gravity: 1, foliage: 'Automatic', ...p }
   validate(seed, p)
   const env = express(p, site.history ?? site)
   if (hosts.includes(p.extension)) return growMat(seed, p, env, randomStream)
@@ -232,6 +232,10 @@ export function grow(seed, p, site = {}) {
         : tip
           ? Math.round((5 + energy * 8) * (1.37 - 0.52 * blade))
           : 4
+    // Match the independent shoot stream in grow.comp. A neighbouring
+    // shoot gaining a leaf must not reorder this shoot's spring buds.
+    const seasonRank = p.deciduous ? randomStream(id ^ 0x92353) : null
+    if (order && seasonRank) seasonRank() // branch condition threshold
     for (let k = 0; k < amount; k++) {
       const f = grass
         ? 0.02 + 0.85 * ((k + 1) / amount) ** 1.65
@@ -271,6 +275,7 @@ export function grow(seed, p, site = {}) {
       const color = green.clone().multiplyScalar(0.28 + rng() * 0.73 + f * 0.24)
       if (p.pigment === 'Chlorophyll') color.lerp(radiance, 0.09 * f ** 3 * rng())
       leaves.push({
+        seasonRank: seasonRank?.(),
         parent: index,
         node: j,
         origin: pts[j],

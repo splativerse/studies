@@ -60,6 +60,7 @@ function plant(options, stand) {
       axes: js.axes.length + js.shed.axes.length,
       approximateAxes: !!js.mat,
       live: js.leaves.length,
+      pending: js.condition.pending ?? 0,
       shed: js.shed.leaves.length,
     }
   }
@@ -81,8 +82,10 @@ function checkPlant(t, result) {
   if (e?.axes !== undefined) {
     if (e.approximateAxes) assert(Math.abs(result.axes - e.axes) < 0.05 * e.axes)
     else assert.equal(result.axes, e.axes)
-    assert.equal(result.live + result.shed, e.live + e.shed)
-    assert(Math.abs(result.live - e.live) <= 0.02 * (e.live + e.shed))
+    const total = e.live + e.shed + e.pending
+    assert.equal(result.live + result.shed + result.pending, total)
+    assert(Math.abs(result.live - e.live) <= 0.02 * total)
+    assert(Math.abs(result.pending - e.pending) <= 0.02 * total)
   } else if (e) for (const [key, value] of Object.entries(e)) assert.equal(result[key], value, key)
   return result
 }

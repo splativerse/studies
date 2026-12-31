@@ -127,6 +127,9 @@ export function pack(args, { seed, p, s } = recipe(args)) {
     4,
   )
   if (entries.length !== 19) throw Error('Update Vulkan profile table for the new foliage model')
+  // Automatic has no physical profile. Store the withheld fractions so
+  // existing zero-filled inputs allow full leaf and flower development.
+  block.set([(100 - p.regrowth) / 100, (100 - p.bloom) / 100], 48)
   entries.forEach(([, row], i) => {
     if (!row) return
     const [cm, width, twig, branches, leaves, kind = 'broad'] = row

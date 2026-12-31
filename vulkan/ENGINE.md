@@ -76,6 +76,8 @@ Each output row holds centre XYZ, covariance, integrated weight, intrinsic RGB, 
 4. Each vertex is three float4s, 48 bytes total. XYZ is in local metres with +Y up. Interpolate position.w as a cutout margin and discard negative values. A zero normal calls for a face normal. The last vector carries linear RGB including study tint. Skip degenerate triangles. Supply engine material IDs separately.
 5. If `sharedPoses(input)` is true, groups 0–8 contain founder-local geometry. Pose `group * POSES + i` stores x, z, turn, unused. Rotate by turn radians around +Y, then translate by (x, 0, z). Rotate normals too. Group 9 holds already placed ground material. In unshared runs geometry is already placed. GPU append order cannot provide stable identity.
 
+For seasonal renewal, `Input.profiles[0].xy` in the unused Automatic row holds the withheld fractions `1 - regrowth / 100` and `1 - bloom / 100`. Zero-filled values let the season drive both. The input remains 800 bytes. Keep age and seed fixed to vary the crown on mature wood. After `recordGrowth`, `Header.leaves.xy` counts live and shed foliage and `Header.crown[0].z` counts unopened sites across the generated plants. The stand pilot uses that slot for potential foliage and clears it before final growth.
+
 The default runner checks one entire primitive per populated bin and reports JSON counts. To write all unique vertices, append an empty directory. Files are `header.bin`, the fixed-capacity `poses.bin` and one `BIN-FIRSTVERTEX.bin` per chunk. Read only the active pose ranges.
 
 ```sh

@@ -25,9 +25,11 @@ void bladePoint(Record r) {
     float w = r.b.w * pow(max(0., sin(PI * t)), profile) * (1. - (style == 1 ? .67 : .33) * t);
     position = r.a.xyz + dir * t * r.a.w;
     if (style == 3) {
-        w = r.a.w * (.04 + .44 * pow(max(0., sin(PI * pow(t, 1.5))), .55));
+        // The petal's twist field holds the fraction still folded.
+        position -= dir * t * r.a.w * .86 * twist;
+        w = r.a.w * (.04 + .44 * pow(max(0., sin(PI * pow(t, 1.5))), .55)) * (1. - .6 * twist);
         position +=
-            r.c.xyz * u * w + cross(r.c.xyz, dir) * ((.19 * t + .3 * t * t) * r.a.w + .29 * w * u * u);
+            r.c.xyz * u * w + cross(r.c.xyz, dir) * ((.19 * t + .3 * t * t + .65 * twist * t) * r.a.w + .29 * w * u * u);
         color = r.d.xyz * (.39 + .96 * t);
         return;
     }
@@ -39,8 +41,9 @@ void bladePoint(Record r) {
     position.y = max(0., position.y);
     color = r.d.xyz * (.67 + .53 * t + (u == 0. ? .22 : 0.));
 }
+vec3 spraySide(vec3 d) { return unit(cross(d, abs(d.y) > .96 ? X : Y)); }
 void ribbon(vec3 a, vec3 b, float w, float tip) {
-    vec3 side = across(unit(b - a));
+    vec3 side = spraySide(unit(b - a));
     position = (corner.y == 0 ? a : b) + side * (corner.y == 0 ? w : tip) * (corner.x * 2. - 1.);
     color *= .66 + .19 * corner.x + .14 * corner.y;
 }
@@ -70,8 +73,8 @@ void spray(Record r) {
             int leafID = needle ? k / 2 : k;
             s += uint(leafID) * 4u * 0x6d2b79f5u;
             vec3 o = p.profiles[kind].w == 2. ? end : mix(center, end, float(leafID + 1) / n.y);
-            vec3 dir = unit(rotate(across(d), d, leafID * GOLD) + d * (.22 + .74 * rnd(s)));
-            vec3 side = rotate(across(dir), dir, (rnd(s) - .5) * 1.4);
+            vec3 dir = unit(rotate(spraySide(d), d, leafID * GOLD) + d * (.22 + .74 * rnd(s)));
+            vec3 side = rotate(spraySide(dir), dir, (rnd(s) - .5) * 1.4);
             float len = r.a.w * (.94 + .12 * rnd(s));
             if (needle && k % 2 == 0)
                 ribbon(o, o + dir * arm * .42, .012 * twig, .001 * twig);

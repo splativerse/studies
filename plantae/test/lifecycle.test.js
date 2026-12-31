@@ -8,6 +8,8 @@ import { meshDrops, meshPlant, dispose } from '../src/mesh.js'
 
 const tree = { ...defaults, ...studies['Plant lifecycles'][0], deciduous: 0 }
 const sample = (age, opts = {}) => grow(1729, { ...tree, age, ...opts })
+const renewal = { ...defaults, ...studies['Spring renewal'][0] }
+const spring = (changes = {}) => grow(42, { ...renewal, ...changes })
 function checkTopology(plant) {
   for (const axes of [plant.axes, plant.shed.axes]) {
     for (const [i, a] of axes.entries()) {
@@ -22,6 +24,54 @@ function checkTopology(plant) {
     assert.equal(plant.axes[item.parent].dead, false)
   }
 }
+
+test('seasonal leaves and flowers return on the same mature shoots', () => {
+  const full = spring()
+  const winter = spring({ orbit: 270 })
+  const thaw = spring({ orbit: 0 })
+  assert.equal(winter.leaves.length + winter.organs.length, 0)
+  assert.equal(winter.shed.leaves.length, full.leaves.length)
+  assert.ok(thaw.condition.leafArea > 0 && thaw.condition.leafArea < full.condition.leafArea)
+  assert.ok(thaw.organs.length && thaw.organs[0].size < full.organs[0].size)
+  for (const plant of [winter, thaw, spring({ orbit: 180 })]) {
+    checkTopology(plant)
+    assert.deepEqual(plant.axes, full.axes)
+    assert.equal(plant.leaves.length + plant.shed.leaves.length + plant.condition.pending, full.leaves.length)
+  }
+  assert.deepEqual(spring(), full)
+  const south = spring({ latitude: -52, orbit: 270 })
+  assert.equal(south.condition.leafArea, full.condition.leafArea)
+  assert.deepEqual(south.organs, full.organs)
+})
+
+test('leaf flush and petal opening vary independently without manufacturing litter', () => {
+  const full = spring()
+  const bare = spring({ regrowth: 0 })
+  assert.deepEqual(bare.organs, full.organs)
+  assert.equal(bare.condition.pending, full.leaves.length)
+  assert.equal(bare.leaves.length + bare.shed.leaves.length, 0)
+  assert.equal(litter(bare, 1).pools[0].initial, 0)
+  const closed = spring({ bloom: 0 })
+  assert.deepEqual(closed.leaves, full.leaves)
+  assert.equal(closed.organs.length, 0)
+  const partial = spring({ regrowth: 35, bloom: 25 })
+  assert.ok(partial.leaves.length > 0 && partial.leaves.length < full.leaves.length)
+  assert.ok(partial.condition.leafArea < partial.leaves.length)
+  assert.deepEqual(partial.axes, full.axes)
+  assert.equal(partial.organs[0].size, full.organs[0].size / 2)
+  assert.equal(partial.organs[0].open, 0.25)
+  checkTopology(partial)
+  assert.equal(spring({ age: 10 }).organs.length, 0)
+  const dead = spring({ dieback: 100 })
+  assert.equal(dead.leaves.length + dead.condition.pending + dead.organs.length, 0)
+  assert.deepEqual(spring({ deciduous: 0, regrowth: 0 }).leaves, spring({ deciduous: 0 }).leaves)
+  assert.deepEqual(spring({ reproduction: 'Nuts', bloom: 0 }).organs, spring({ reproduction: 'Nuts' }).organs)
+  const { regrowth, bloom, ...legacy } = renewal
+  assert.deepEqual(restore({ version: 1, seed: 42, parameters: legacy }).base, renewal)
+  assert.deepEqual(grow(42, legacy), full)
+  assert.throws(() => spring({ bloom: 101 }))
+  assert.throws(() => spring({ regrowth: -1 }))
+})
 
 test('age is random-access, preserves old recipes at maturity and sweeps independently', () => {
   const { age, lifecycle, fate, ...old } = tree

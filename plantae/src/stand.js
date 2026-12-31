@@ -68,7 +68,7 @@ export function stand(seed, p, mode = 'Stand', shelter = true) {
       Math.max(1, plant.axes.length + plant.shed.axes.length)
     const opacity = plant.mat
       ? 0.4 * plant.mat.radius
-      : skeleton + ((fullOpacity - 0.16) * plant.leaves.length) / Math.max(1, fullCount)
+      : skeleton + ((fullOpacity - 0.16) * plant.condition.leafArea) / Math.max(1, fullCount)
     const active = plant.env.season.activity
     members.push({
       seed: s,

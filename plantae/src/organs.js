@@ -66,7 +66,7 @@ export function reproductive(surface, plant, preview) {
   const colors = [0xe34749, 0xffb51b, 0xfff1c8, 0xa352bf, 0xf45b90]
   const petal = new Color(colors[plant.seed % colors.length])
   const gold = new Color(0xf09a0c)
-  for (const { type, origin, dir, size: s, turn } of plant.organs || []) {
+  for (const { type, origin, dir, size: s, turn, open = 1 } of plant.organs || []) {
     const sides = preview ? 6 : 12
     if (type === 'Seed heads') {
       seedHead(surface, origin, dir, s, turn, preview)
@@ -81,9 +81,9 @@ export function reproductive(surface, plant, preview) {
           const t = j / steps
           const c = origin
             .clone()
-            .addScaledVector(out, t * s)
-            .addScaledVector(dir, s * (0.19 * t + 0.3 * t * t))
-          const w = s * (0.04 + 0.44 * Math.sin(Math.PI * t ** 1.5) ** 0.55)
+            .addScaledVector(out, t * s * (0.14 + 0.86 * open))
+            .addScaledVector(dir, s * (0.19 * t + 0.3 * t * t + 0.65 * (1 - open) * t))
+          const w = s * (0.04 + 0.44 * Math.sin(Math.PI * t ** 1.5) ** 0.55) * (0.4 + 0.6 * open)
           const line = [-1, 0, 1].map((u) =>
             surface.vertex(
               c

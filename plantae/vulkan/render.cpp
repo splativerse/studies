@@ -420,6 +420,7 @@ struct Renderer {
         auto &p = *static_cast<Input *>(input.mapped);
         cout << "{\"gpu\":\"" << info.deviceName << "\",\"seed\":" << p.options.x
              << ",\"plants\":" << h.stats.y << ",\"axes\":" << h.stats.z << ",\"organs\":" << h.stats.w
+             << ",\"pending\":" << h.crown[0].z
              << ",\"live\":" << h.leaves.x << ",\"shed\":" << h.leaves.y << ",\"reachM\":" << plants[0].size.x
              << ",\"heightM\":" << coord(h.depth.w) - coord(h.depth.z) << ",\"viewM\":"
              << (p.plot.w ? p.plot.w

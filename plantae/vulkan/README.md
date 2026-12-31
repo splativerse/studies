@@ -1,6 +1,6 @@
 # Plantae shader development
 
-Use the [local comparison workflow](../../vulkan/README.md) from the repository root. All 29 current presets use the same parameter path. The JavaScript reference builds straight from the working tree and renders in Chromium. The GPU path takes the recipe and model tables. It generates and draws the plant without receiving a mesh or a precomputed growth graph.
+Use the [local comparison workflow](../../vulkan/README.md) from the repository root. All presets use the same parameter path. The JavaScript reference builds straight from the working tree and renders in Chromium. The GPU path takes the recipe and model tables. It generates and draws the plant without receiving a mesh or a precomputed growth graph.
 
 ```sh
 node vulkan/compare.mjs plantae --preset "Open pine" --seed 171 --size 384 \
@@ -14,6 +14,28 @@ The JS bounding box fixes the orthographic scale and projected centre. Both path
 In `comparison.png`, charcoal is shared coverage, orange is JS only and blue is Vulkan only. The overlap is the intersection divided by the union of the two masks. It can change with resolution and background threshold. Check the two images as well as the measurements. In a shared grass stand, live leaves and reproductive organs count the founders. Drawn blades includes repeated poses.
 
 For Splativerse, see the [native shader contract and mesh export](../../vulkan/ENGINE.md#plantae).
+
+## Spring renewal from the CLI
+
+Build the browser study after changing JavaScript. Use the CLI to inspect a specimen and save its parameters. Freeze the reference image and camera before editing GLSL.
+
+```sh
+npm run build --prefix plantae
+d=plantae/vulkan/build/renewal
+mkdir -p "$d"
+./study plantae --preset "Spring renewal" --seed 42 \
+  --set regrowth=35 --set bloom=42 --json "$d/spring.json" --preview "$d/spring.png"
+node vulkan/compare.mjs plantae --input "$d/spring.json" --size 384 \
+  --js-only --out "$d/target-partial"
+```
+
+Replay the frozen case after each shader change. Inspect `partial/comparison.png` and `partial/report.json`.
+
+```sh
+node vulkan/compare.mjs plantae --target "$d/target-partial" --out "$d/partial"
+```
+
+Expect 71 axes, 415 live sprays, 293 unopened sites, no shed foliage and 54 flowers. Check the bare branches too. With seed 1729, `regrowth=0` and `bloom=100`, the flowers reveal whether shoot angles and attachment sites agree. To check the seasonal forcing, leave both ceilings at 100 and change `orbit`. The direct renderer's `--regrow` flag is a separate grass instancing diagnostic.
 
 ## Where to edit
 
@@ -40,7 +62,9 @@ The benchmark alternates six runs per path at 768 px. Each run discards three wa
 
 For Prairie grass at seed 42, Stand, Seed heads, density 70, nine founders share 1,856 blade records across 107 poses. Regrowing uses 22,048 blade records. The active blade and pose byte ratio is 11.7×. Both draw 4,893,216 vertices per pass. A local RX 7900 XTX run measured about 1.20 ms shared and 1.24 ms regrown. Another workload was using the GPU. Treat these as approximate observations. Repeat on an idle device before ranking either path.
 
-At seed 42 the preset checks match total live plus shed leaf counts. Two presets differ in which leaves have dropped. Lichen growth, windfall and fallen material are approximations. Ground materials, browser animation and full PBR lighting remain outside this comparison. Use the JS model as the visual reference. Splativerse can retain deterministic graph decisions upstream and reuse the expansion and instancing stages separately.
+At seed 42 the preset checks match total live, pending and shed leaf counts. **Dieback & retention** differs in which leaves have dropped. JavaScript samples spray sizes in depth-first order while Vulkan samples per shoot. Differences in potential crown size can change competition in a stand. In **Spring renewal** at seed 171 with `mode=Stand`, `stature=4`, `regrowth=25` and `bloom=55`, JS produced 553 axes and 414 flowers. Vulkan produced 562 axes and 421 flowers. Silhouette overlap at 512 px was 71.1%.
+
+Lichen growth, windfall and fallen material are approximations. Ground materials, browser animation and full PBR lighting remain outside this comparison. Use the JS model as the visual reference. Splativerse can retain deterministic graph decisions upstream and reuse the expansion and instancing stages separately.
 
 ## Shared Ray compatibility check
 

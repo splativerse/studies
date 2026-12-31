@@ -53,9 +53,10 @@ vec4 seasons() {
     float amplitude = abs(lat) * sin(a.x);
     float temp = p.world.z - 32. * (amplitude - x);
     float rest = max(sat((11.75 - day) / 3.), sat((9. - temp) / 8.));
-    bool autumn = cos(a.z) * lat < 0.;
-    float change = sat(amplitude * 4.) * sat(1. - abs(day - 12.) / 3.5);
-    return vec4(rest, p.season.w * max(rest, change * (autumn ? .29 : .52)), change * p.season.w,
+    bool northCooling = p.season.z > 90. && p.season.z <= 270.;
+    bool autumn = lat > 0. ? northCooling : lat < 0. && !northCooling;
+    float change = sat(amplitude * 4.) * sat(1. - abs(day - 12.) / 3.5) * abs(cos(a.z));
+    return vec4(rest, p.season.w * max(rest, autumn ? change * .29 : 0.), change * p.season.w,
                 float(autumn));
 }
 vec4 life(uint seed, vec4 wood) {
@@ -114,11 +115,12 @@ Plant express(uint seed, vec4 g, float blade, uint choice, vec2 site, vec2 locat
                                                                               : 3u;
     f.id = uvec4(seed, kind, roots, order);
     uint rng = seed;
-    f.site = vec4(location, 0., rnd(rng) * 6.28);
+    f.site = vec4(location, 0., rnd(rng) * TAU);
     vec3 green = f.green.xyz;
     if (p.form.z == 0) {
         green = mix(green, rgb(0x185744), sat((.48 - blade) * 2. + sub * .8));
-        green = mix(green, rgb(0x879c76), sat((1. - warmth) * .65 + (1. - g.y) * .35));
+        float heightFactor = sat((log(g.x) / log(10.) + 1.6) / 3.6);
+        green = mix(green, rgb(0x879c76), sat((1. - warmth) * .65 + (1. - heightFactor) * .35));
     }
     float dry = (1. - water) * (1. - sub);
     green = mix(green, rgb(0xbd8435), .68 * (lawn && p.form.z == 0 ? dry * dry * dry : dry));

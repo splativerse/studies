@@ -103,6 +103,14 @@ export const conditions = {
     '0° northward equinox · 90° northern summer · 270° northern winter',
   ),
   deciduous: scalar('Deciduousness', 0, 100, '%', 'Evergreen → full leaf drop during dormancy'),
+  regrowth: scalar('Leaf regrowth', 0, 100, '%', 'How far the seasonal leaves can unfold on living shoots'),
+  bloom: scalar(
+    'Flower opening',
+    0,
+    100,
+    '%',
+    'How far flowers can open this season. Select Flowers under Reproduction.',
+  ),
   dieback: scalar('Dieback', 0, 100, '%', '0 healthy · 100 standing dead. Lower branches tend to die first.'),
   retention: scalar(
     'Branch retention',
@@ -119,6 +127,8 @@ export const conditionDefaults = {
   latitude: 45,
   orbit: 90,
   deciduous: 0,
+  regrowth: 100,
+  bloom: 100,
   dieback: 0,
   retention: 75,
 }
@@ -427,6 +437,19 @@ export const studies = {
     },
     ['habit', 'blade', 'light'],
   ],
+  'Spring renewal': [
+    {
+      temp: 18,
+      latitude: 52,
+      stature: 1.6,
+      forks: 53,
+      support: 66,
+      blade: 70,
+      deciduous: 100,
+      reproduction: 'Flowers',
+    },
+    ['regrowth', 'bloom'],
+  ],
 }
 export const clamp = (t) => Math.max(0, Math.min(t, 1))
 export const mix = (a, b, t) => a + (b - a) * t
@@ -452,11 +475,21 @@ export function season(p) {
   const amplitude = Math.abs(Math.sin(lat)) * sinTilt
   const temp = p.temp - 32 * (amplitude - a)
   const rest = Math.max(clamp((11.75 - daylight) / 3), clamp((9 - temp) / 8))
-  const autumn = Math.cos(phase) * Math.sin(lat) < 0
-  const transition = clamp(amplitude * 4) * clamp(1 - Math.abs(daylight - 12) / 3.5)
-  const loss = (p.deciduous / 100) * Math.max(rest, transition * (autumn ? 0.29 : 0.52))
+  const autumn =
+    p.latitude > 0 ? p.orbit > 90 && p.orbit <= 270 : p.latitude < 0 && (p.orbit > 270 || p.orbit <= 90)
+  const transition =
+    clamp(amplitude * 4) * clamp(1 - Math.abs(daylight - 12) / 3.5) * Math.abs(Math.cos(phase))
+  // The orbit limits the two annual clocks. A slow flush can coexist with
+  // open flowers, or a full crown with flowers still closed.
+  const loss = (p.deciduous / 100) * Math.max(rest, autumn ? transition * 0.29 : 0)
+  const flush = Math.min((p.regrowth ?? 100) / 100, 1 - Math.max(rest, autumn ? 0 : transition * 0.52))
+  const summer = 0.5 + 0.5 * Math.sin(phase) * Math.sign(lat)
+  const bloom = Math.min(
+    (p.bloom ?? 100) / 100,
+    clamp(1 - rest / 0.85) * mix(1, summer, clamp(amplitude * 4)),
+  )
   const activity = (1 - rest) * (1 - p.dieback / 100)
-  return { daylight, temp, rest, activity, loss, autumn, transition }
+  return { daylight, temp, rest, activity, loss, autumn, transition, flush, bloom }
 }
 
 export function valueAt(key, t, n) {

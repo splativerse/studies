@@ -22,8 +22,8 @@ void organ(vec3 o, vec3 d, uint seed, float growth, uint count) {
     draw(rng);
     if (p.form.y == 4 && seed != (f.id.x ^ 0x8174u) && rnd(rng) > .37)
         return;
-    float weight = rnd(rng), turn = rnd(rng) * TAU;
-    vec3 side = across(d);
+    float weight = rnd(rng), turn = rnd(rng) * (p.form.y == 4 ? TAU : 6.28);
+    vec3 side = unit(cross(d, abs(d.y) > .91 ? X : Y));
     if (p.form.y == 4) {
 
         float s = min(.32, f.size.x * (.23 + .15 * weight)) * size;
@@ -38,13 +38,19 @@ void organ(vec3 o, vec3 d, uint seed, float growth, uint count) {
             stem(a + .45 * v, a + 1.65 * v, w, 0., straw * 1.32);
         }
     } else if (p.form.y == 1) {
+        vec3 a = radians(p.season.xyz);
+        float summer = .5 + .5 * sin(a.z) * sign(a.y);
+        float strength = sat(4. * abs(sin(a.y)) * sin(a.x));
+        float bloom = min(1. - p.profiles[0].y, sat(1. - f.cycle.x / .85) * mix(1., summer, strength));
+        if (bloom <= 0.) return;
+        size *= sqrt(bloom);
         float s = min(.036, f.size.x * (.044 + .11 / sqrt(float(count)))) * size * (.8 + .4 * weight);
         uint palette[5] = uint[](0xe34749, 0xffb51b, 0xfff1c8, 0xa352bf, 0xf45b90);
         vec3 petal = rgb(palette[f.id.x % 5]);
         uint count = 5 + f.id.x % 5;
         for (uint j = 0; j < count; j++) {
             vec3 v = rotate(side, d, turn + TAU * j / count);
-            blade(o, v, cross(v, d), s, .44 * s, 0., 0., petal, 3.);
+            blade(o, v, cross(v, d), s, .44 * s, 0., 1. - bloom, petal, 3.);
         }
         vec3 gold = rgb(0xf09a0c);
         stem(o, o + .25 * s * d, .29 * s, .24 * s, gold);
