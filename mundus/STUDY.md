@@ -111,3 +111,23 @@ The model stores unclipped linear RGB separately from the display transform. **D
 ### Spectral target for later work
 
 Keep the Splativerse target of **300–2500 nm** in mind when replacing preview optics. Studies already has [2,201 inclusive samples at 1 nm spacing](../atlas/spectral.js). Preserve the underlying density, temperatures, particle sizes and light paths separately from display colors. Future work can supply wavelength-dependent incident flux, scattering, absorption and emission and sample selected bands on demand. Keep a fixed visible reference for the travel limit when inspecting other wavelengths. The current flight is broadband. No spectra have been inferred from its RGB values.
+
+## Cloud splats
+
+The [local export](src/splats.js) fits [free full-covariance Gaussians](../atmos/BODIES.md) to three-dimensional extinction. The profile export selects the Atmos parcel at site B, including upper deformation. The flight export samples a 48 km square around the current flight position on two independent 64³ grids. Middle density uses the same 2.35 km⁻¹ coefficient as the ray march. The upper streaks use an illustrative 300 m vertical standard deviation around 13 km, normalized to the chosen vertical optical depth. One-layer flight exports only the middle volume.
+
+Each part is a little-endian float32 input for [volume.comp](../vulkan/volume.comp). Read the grid and dispatch groups from manifest.json. The 24-float header has grid size at index 1, origin at 2–4, step at 5–7 and zeros elsewhere. Each following row holds XYZ metres, six symmetric covariance entries in m² and integrated extinction in m². A zero count describes empty space and needs no dispatch. The two passes use n³ scratch words and n³ output floats. The [shared runner](../vulkan/ENGINE.md) can reconstruct the default middle example after extraction.
+
+```sh
+vulkan/build/kernel vulkan/build/volume.comp.spv middle.bin 262144 262144 13 4096 > middle.f32
+```
+
+Sum coincident media in optical depth. Use either the parcel or the corresponding local flight representation. Adding both would count cloud twice. Ray retains the sun map, self-shading, display exposure and LOD selection. Neither the preview light nor lightning is part of the Gaussian weights. IDs identify opportunities. Refitted kernel indices do not track individuals across frames.
+
+The README examples yielded 1,182 parcel, 778 middle and 5,917 upper Gaussians. Vertical transmission mean absolute errors against the source grids were 0.77, 2.91 and 3.95 percentage points respectively. The manifest counts rays above 80% source transmission and how many drop below or equal to that threshold after fitting. Middle gaps lost 122 of 2,728. A smaller matched budget of 289 kernels lost 181. Upper gaps lost 261 of 2,476. These measurements describe one direction. A good integrated weight alone cannot guarantee open paths to the sun. Vulkan reconstruction agreed with the JavaScript fit within 3.5 × 10⁻⁶ relative L2 across these cases. Node and Chromium fit the same counts with small floating-point differences. Freeze the binary input when exact interchange matters.
+
+## Vertical chemistry boundary
+
+[Atmos columns](../atmos/src/parcel.js) evolve pressure, parcel and environmental temperature, vapor and condensate with height. Each column has a fixed carrier mixture and one selected condensable. Liquid water, liquid methane and methane ice are separate experiments. The middle and upper flight layers are optical and dynamical descriptions. Their colors do not identify a chemical species.
+
+A future multi-species column should sample one common pressure and temperature profile, maintain a separate vapor and condensate budget for each species, exchange those budgets between levels, and tag the resulting splats with material and particle properties. Chemical reactions, photochemistry and simultaneous condensation decks remain open. Keep these decisions independent of Ray's self-shading.

@@ -47,3 +47,12 @@ Choose **Fast jets** or **Wide belts**, then select **Between decks** in the dis
 ./study mundus --preset "Fast jets" --set layer=deck --view sky --preview out/deck.png
 ./study mundus --preset "Wide belts" --set altitude=-600 --set layer=deck --preview out/night.png
 ```
+
+## Send a local volume to Ray
+
+Choose a cloudy site in B and press **B · cloud splats ZIP**. In **Between decks**, the button saves the two local layers separately. Both exports use [unlit Gaussian extinction](STUDY.md#cloud-splats). The flight renderer itself still samples the reference density.
+
+```sh
+./study mundus --preset "Mixed coast" --set site=152 --export splats=out/parcel.zip
+./study mundus --preset "Narrow jets" --set gaps=72 --set flight=5 --set layer=deck --export splats=out/decks.zip
+```

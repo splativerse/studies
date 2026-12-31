@@ -2,6 +2,7 @@ import { experiment, worlds, preset, media, vary } from './model.js'
 import { masks, trail } from './ventus.js'
 import { vista, display } from './deck.js'
 import { render } from './render.js'
+import { splatPacket } from './splats.js'
 import { packet } from './packet.js'
 import { circulationLimits, jets, systems } from '../../atmos/src/flow.js'
 import { cloud } from '../../atmos/src/volume.js'
@@ -75,7 +76,14 @@ for (const [id, label] of Object.entries({
   inflow: 'Inflow',
   drift: 'System drift',
 })) {
-  control('lower', id, label, circulationLimits[id], id === 'eddies' ? 1 : 0.05, id === 'eddies' ? '' : '×')
+  control(
+    'lower',
+    id,
+    label,
+    circulationLimits[id],
+    id === 'eddies' ? 1 : id === 'spin' ? 0.01 : 0.05,
+    id === 'eddies' ? '' : '×',
+  )
 }
 control('polarControls', 'exchange', 'Equator exchange', [0, 1], 0.05, '×')
 control('polarControls', 'polar', 'Polar vortex', [0, 2], 0.05, '×')
@@ -225,6 +233,8 @@ function draw(fraction = 0) {
         changed +
         ' sites changed type')
   $('legend').textContent = bare ? 'No atmospheric column. Both views show exposed terrain.' : notes[layer]
+  $('splats').disabled = layer !== 'deck' && !pair[1].sites[site].recipe
+  $('splats').textContent = layer === 'deck' ? 'Deck splats ZIP' : 'B · cloud splats ZIP'
   sections(pair.map((side) => side.sites[site].recipe))
   if (layer === 'deck') flight()
   $('message').textContent =
@@ -450,7 +460,7 @@ $('play').onclick = () => {
   }
 }
 // Downloads always describe an exact, seekable tick.
-for (const id of ['field', 'save', 'picture', 'leftSite', 'rightSite']) {
+for (const id of ['field', 'splats', 'save', 'picture', 'leftSite', 'rightSite']) {
   $(id).addEventListener(
     'click',
     () => {
@@ -472,6 +482,8 @@ function save(name, data) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 $('save').onclick = () => save('mundus.json', { tool: 'Mundus', version: 1, params: p })
+$('splats').onclick = () =>
+  save('mundus-clouds.zip', new Blob([splatPacket(pair[1], p)], { type: 'application/zip' }))
 $('field').onclick = () =>
   save('mundus.zip', new Blob([packet(p, pair, model.source)], { type: 'application/zip' }))
 $('picture').onclick = () => {
