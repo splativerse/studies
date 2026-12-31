@@ -1,0 +1,37 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+layout(local_size_x = 64) in;
+
+// Unit direction, tangent velocity in m/s, cover, tower factor and RH percent.
+// Recompute the transfer locally so the pass needs no intermediate storage.
+float source(int i) {
+    int k = 5 + 9 * i + 6;
+    return x[4] * x[k] * (.24 + .76 * x[k+1]) * x[k+2] * .01;
+}
+
+float moisture(vec3 p) {
+    int w = int(x[0]), h = int(x[1]);
+    float r = length(p.xz), stepInv = float(w) / 6.28318530718;
+    if (r < 1e-8)
+        return source(p.y < 0. ? 0 : (h-1) * w);
+    float u = atan(p.z, p.x) * stepInv + float(w);
+    float v = clamp(atan(p.y, r) * stepInv + .5 * float(h-1), 0., float(h-1));
+    int i = int(u), j = min(h-2, int(v));
+    int a = j*w + i%w, b = j*w + (i+1)%w;
+    return mix(mix(source(a), source(b), fract(u)),
+               mix(source(a+w), source(b+w), fract(u)), v-float(j));
+}
+
+void main() {
+    int i = int(gl_GlobalInvocationID.x);
+    if (i >= int(x[0]) * int(x[1])) return;
+    int k = 5 + 9*i;
+    vec3 p = xyz(k);
+    vec3 wind = xyz(k+3) + vec3(-p.z, 0., p.x) * x[3];
+    float veil = 0.;
+    for (int j=1; j<=4; ++j)
+        veil += .25 * moisture(p - wind * (float(j) * .25 * x[2]));
+    y[2*i] = source(i);
+    y[2*i+1] = veil;
+}

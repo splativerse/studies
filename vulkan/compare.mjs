@@ -11,6 +11,7 @@ export const modules = {
   botanist: 'terrain',
   lithos: 'terrain',
   atmos: 'fluids',
+  mundus: 'mundus',
   hydros: 'fluids',
   orbis: 'atlas',
   astra: 'atlas',
@@ -151,6 +152,7 @@ function preview(t, adapter, values, dir, label) {
     h = width
   if (kernel === 'lithos') rgb = values.subarray(0, 3 * width * width)
   if (kernel === 'hydros') rgb = adapter.waterPreview(values, width, t.stats.span)
+  if (kernel === 'mundus') ({ rgb, w, h } = adapter.preview(values))
   if (kernel === 'acoustics') {
     const audio = adapter.monitor(t, values)
     writeFileSync(join(dir, label + '.wav'), audio.wav)

@@ -937,6 +937,11 @@ a {
       paper: 'light-dark(#97b7d2, #23425f)', ink: 'light-dark(#123b5e, #c0e3ff)',
     },
     {
+      id: 'mundus', title: 'Mundus', field: 'Planet assembly',
+      description: 'Build a planet and follow its winds. Compare how oceans, ice and mountain ranges shape its clouds.',
+      paper: 'light-dark(#b5d1dc, #20394e)', ink: 'light-dark(#204557, #b5edff)',
+    },
+    {
       id: 'hydros', title: 'Hydros', field: 'Liquids',
       description: 'Set waves in motion across seawater, methane lakes and molten basalt.',
       paper: 'light-dark(#c4e2df, #1e4445)', ink: 'light-dark(#095a5d, #9fe3df)',
@@ -973,7 +978,7 @@ a {
     },
   ]
   const path = id => id + '/dist/' + id + '.html'
-  const href = id => path(id) + '?v=7'
+  const href = id => path(id) + '?v=8'
   const number = n => String(n).padStart(2, '0')
   const catalog = document.getElementById('catalog')
   if (catalog) {

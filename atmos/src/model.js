@@ -217,6 +217,17 @@ export function check(seed, p) {
     if (p?.[k] !== undefined && (!Number.isInteger(p[k]) || p[k] < 0 || p[k] > 4294967295))
       throw Error('Invalid ' + k)
   if (p?.seededSize !== undefined && typeof p.seededSize !== 'boolean') throw Error('Invalid seeded size')
+  if (p?.outflow !== undefined) {
+    const f = p.outflow
+    if (
+      !f ||
+      ![f.eastM, f.southM, f.spread].every(Number.isFinite) ||
+      Math.hypot(f.eastM, f.southM) > 20000 ||
+      f.spread < 0 ||
+      f.spread > 1
+    )
+      throw Error('Invalid cloud outflow')
+  }
   if (p?.source !== undefined && !['surface', 'pressure'].includes(p.source))
     throw Error('Invalid launch source')
   if (

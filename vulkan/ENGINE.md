@@ -13,6 +13,8 @@ make -C vulkan engine
 # Fixture authoring and verification use Node 22+ and the study packages.
 npm ci --prefix plantae
 npm ci --prefix lithos
+npm ci --prefix atmos
+npm ci --prefix mundus
 make -C vulkan engine-test
 node vulkan/engine.mjs --all --check
 ```
@@ -58,6 +60,7 @@ All symmetric tensors below use xx, xy, xz, yy, yz, zz order. The JavaScript ada
 | Botanist · [claims](claims.comp) | [Community layout](terrain.mjs) in metres, sorted by decreasing plant height | Per XZ cell, rock count, shade count relative to the shortest plant, claim count and one-based base owner row. Zero owner means bare. Row indices are local to this layout. |
 | Lithos · [surface](surface.comp) | [One specimen](rock.mjs) sampled in equal-area strata, with geometric and shading normals | 22 floats per disc. Area in m², XYZ in m, tangent covariance in m², area-weighted facing tensor, shading normal and linear RGB. Keep material identity alongside the samples. Field presets use the central specimen. |
 | Atmos · [volume](volume.comp) | [Fitted cloud kernels](fluids.mjs) with integrated extinction in m² | Extinction in m⁻¹ at voxel centres, X fastest, then Y, then Z. Input words 1–7 hold grid size, XYZ origin and XYZ spacing in metres. Integrate optical depth along the ray. |
+| Mundus · [mundus](mundus.comp) | [Lower layer](mundus.mjs) for side B. Five floats give width, height, seconds per tick divided by radius in metres, upper eastward offset in m/s and coupling. Each grid record holds unit XYZ, velocity XYZ in m/s, cover, tower factor and RH percent. | One pass over 128 × 65 directions outputs two floats per node, local moisture transfer and advected veil fraction. [Field convention](../mundus/STUDY.md#handoff). |
 | Hydros · [hydros](hydros.comp) | Grid width, span and [oriented surface patches](../hydros/src/gaussian.js) from a simulated frame | Interleaved height in metres, foam fraction and ice fraction on the XZ grid, including the endpoints. |
 | Cosmos, Nebulae, Astra, Orbis · [field](field.comp) | [Seeded scene](atlas.mjs) with coupled curves, ellipsoids and source lighting | Unprojected 22-float Gaussian rows described below. |
 | Sonus, Animalia · [acoustics](acoustics.comp) | [Source samples, absorption, frame offsets, delays and gains](acoustics.mjs) | Direct stereo at 24 kHz, left channel followed by right. Reflections, gain and fade belong to the monitor. |

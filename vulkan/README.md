@@ -12,6 +12,8 @@ Run from the repository root. The local tools use Node.js 22+, Make, a C++17 com
 npm ci --prefix cli
 npm ci --prefix plantae
 npm ci --prefix lithos
+npm ci --prefix atmos
+npm ci --prefix mundus
 node vulkan/compare.mjs --list
 node vulkan/compare.mjs plantae --list
 node vulkan/compare.mjs plantae --preset "Prairie grass" --seed 42 \
@@ -55,6 +57,7 @@ Share the source revision, commands, observed result and any visible differences
 | [Botanist](botanist.comp) | Climate survey, terrain, community layout and poses | Top-down ground, spacing and shade claims in metres. Compares filled regions without SVG outlines. |
 | [Lithos](lithos.comp) | Single specimen, triangle reference and area-stratified surface samples | Ray intersections with tangent discs, foreground weighting and diffuse shading. Compares RGB and coverage. Field presets use their central specimen. |
 | [Atmos](atmos.comp) | Cloud field, Gaussian fit and camera | Reconstruct extinction, transport sunlight and sky light, then march view rays. Compares premultiplied RGB over black. |
+| [Mundus](mundus.comp) | Seeded weather, terrain response and local cloud estimates from [Ventus](../mundus/src/ventus.js) | Transport moisture into the upper layer. Red shows local transfer and cyan shows downwind spread on the 128 × 65 grid. The grid size is fixed. |
 | [Hydros](hydros.comp) | Fluid simulation at the requested time and oriented Gaussian tangent patches | Reconstruct height in metres and foam and ice fractions. Raw channels drive the metrics. Both previews use the same slope light. |
 | [Orbis, Astra, Nebulae and Cosmos](atlas.comp) | Seeded fields, intrinsic colours, embedded light data and curve coupling | Expand cubic sweeps, project covariance, scatter light and resolve dust and exposure. Compare against the study's software projector. |
 | [Sonus and Animalia](acoustics.comp) | Source events, atmospheric loss coefficients, timing and stereo gains | Windowed FFT propagation and overlap-add. Metrics compare direct stereo samples. Both WAV files and spectrograms use the same JS reflections, gain and fade. |

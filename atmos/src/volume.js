@@ -38,12 +38,16 @@ export function cloud(seed, p, n = 80) {
   const angle = ((p.bearing ?? 0) * Math.PI) / 180
   const dx = drift * Math.cos(angle),
     dZ = drift * Math.sin(angle)
+  const { eastM = 0, southM = 0, spread = 0 } = p.outflow ?? {}
+  // Bound the outflow through the whole height range. Anchor the new
+  // displacement at cloud base, and centre the grid on the swept volume.
+  const extra = spread * (1.48 * width + 0.38 * depth)
   const extent = [
-    1.48 * width + Math.abs(dx) + 0.38 * depth,
+    1.48 * width + Math.abs(dx) + 0.38 * depth + Math.abs(eastM) + extra,
     Math.max(1.08 * depth, 1),
-    1.36 * width + 0.22 * depth + Math.abs(dZ),
+    1.36 * width + 0.22 * depth + Math.abs(dZ) + Math.abs(southM) + extra,
   ]
-  const origin = [-extent[0] / 2, (base ?? 0) - 0.04 * depth, -extent[2] / 2]
+  const origin = [(eastM - extent[0]) / 2, (base ?? 0) - 0.04 * depth, (southM - extent[2]) / 2]
   const step = extent.map((x) => x / n)
   const sigma = new Float32Array(n ** 3)
   const model = { seed, form, params: { ...p }, n, extent, origin, step, sigma, state }
@@ -73,12 +77,15 @@ export function cloud(seed, p, n = 80) {
     const w = profile[i].water + (profile[i + 1].water - profile[i].water) * (q - i)
     const opening = 1 + 0.18 * change * h
     const crown = clamp((h - 0.74) / 0.23) * free
-    const scale = width * opening * (1 + 0.52 * crown)
+    const t = clamp((h - 0.25) / 0.75)
+    const blend = t * t * (3 - 2 * t)
+    const dilation = 1 + spread * blend
+    const scale = width * opening * (1 + 0.52 * crown) * dilation
     const yy = h * (0.42 + Math.min(change, 2.6))
     for (let z = 0; z < n; z++)
       for (let x = 0; x < n; x++) {
-        const u = ((x + 0.5 - n * 0.5) * step[0] - dx * (h - 0.5)) / scale
-        const v = ((z + 0.5 - n * 0.5) * step[2] - dZ * (h - 0.5)) / scale
+        const u = ((x + 0.5 - n * 0.5) * step[0] - dx * (h - 0.5) - eastM * (blend - 0.5)) / scale
+        const v = ((z + 0.5 - n * 0.5) * step[2] - dZ * (h - 0.5) - southM * (blend - 0.5)) / scale
         const d = u * u + v * v
         if (d > 0.46) continue
         const low = N(u * 3.1, yy * 1.65, v * 3.1)
@@ -98,7 +105,8 @@ export function cloud(seed, p, n = 80) {
         const rim = clamp(1.5 * (shape + texture - 0.07))
         const fade = clamp((1 - h) * 14) * clamp((0.46 - d) * 13)
         sigma[x + n * (y + n * z)] =
-          k * w * fade * rim * rim * clamp(0.56 + 0.26 * mid + 0.18 * low + 0.12 * ripple)
+          (k * w * fade * rim * rim * clamp(0.56 + 0.26 * mid + 0.18 * low + 0.12 * ripple)) /
+          (dilation * dilation)
       }
   }
   return model

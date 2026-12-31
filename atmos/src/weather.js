@@ -4,7 +4,7 @@ import { SimplexNoise } from 'three/addons/math/SimplexNoise.js'
 import { defaults } from './model.js'
 import { column } from './parcel.js'
 import { clamp, stream } from './volume.js'
-import { sample, stride, seconds, radiusM } from './flow.js'
+import { sample, stride, seconds } from './flow.js'
 
 export const siteCount = 512
 export function direction(id) {
@@ -19,7 +19,7 @@ export function weather(field) {
   const { seed, pressure, humidity, lift } = field.settings
   const noise = new SimplexNoise({ random: stream(seed ^ 0x9ec1) })
   const v = new Float64Array(stride)
-  const phase = field.tick * 0.012,
+  const phase = field.tick * (field.settings.drift ?? 1) * 0.012,
     c = Math.cos(phase),
     s = Math.sin(phase)
   // Resupply detail in 3D, along the locally displaced air mass, with
@@ -47,7 +47,7 @@ export function weather(field) {
     }
     sample(field, x, y, z, v)
     const [vx, vy, vz, temp, rh, convergence, ascent, shear, front] = v
-    const d = (seconds / radiusM) * (1.55 + 0.14 * shear)
+    const d = (seconds / ((field.settings.radiusKm ?? 6371) * 1000)) * (1.55 + 0.14 * shear)
     const u = x - d * vx,
       b = y - d * vy + 0.022 * front + 0.007 * temp,
       a = z - d * vz
@@ -75,22 +75,39 @@ export function weather(field) {
     w.lapse = clamp(5.7 + 0.108 * temp + 0.57 * detail - 0.4 * shear - 0.64 * front, 3, 9.5)
     w.cap = clamp(3.2 + 0.18 * temp - 0.5 * shear + detail, 1, 11)
     w.width = clamp(3 + shear * 0.79 + front * 2, 1, 10)
-    // Cheap dew-point depression proxy for the overview only.
-    const aT = (17.67 * temp) / (243.5 + temp) + Math.log(Math.max(1, w.rh) / 100)
-    const base = 0.125 * Math.max(0, temp - (243.5 * aT) / (17.67 - aT))
     w.detail = detail
+    if (field.boundary) {
+      field.boundary.adjust(x, y, z, w)
+      if (field.boundary.overview) return field.boundary.overview(w)
+    }
+    // Cheap dew-point depression proxy for the overview only.
+    const aT = (17.67 * w.temp) / (243.5 + w.temp) + Math.log(Math.max(1, w.rh) / 100)
+    const base = 0.125 * Math.max(0, w.temp - (243.5 * aT) / (17.67 - aT))
     w.cover = pressure && w.rh >= 35 ? clamp((w.lift - base) * 1.6) : 0
     w.tower = clamp((w.lapse - 6.4) * 0.66) * clamp(w.cap / 4)
     return w
   }
-  function site(id) {
-    const xyz = direction(id)
+  function parcelAt(id, xyz) {
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) throw Error('Expected a uint32 cloud ID')
+    if (xyz.length !== 3 || !xyz.every(Number.isFinite) || Math.abs(Math.hypot(...xyz) - 1) > 1e-6)
+      throw Error('Expected a unit direction')
     const local = at(...xyz)
     const cellSeed = (seed + Math.imul(id + 1, 0x78b5299d)) >>> 0
     const result = { id, seed: cellSeed, xyz, kind: 'Clear air', baseM: null, topM: null, tau: 0, local }
-    if (!pressure || local.rh < 35) return result
+    if (!pressure || local.rh < (field.boundary?.minRH ?? 35)) return result
     const { rh, temp, lift, shear, bearing, lapse, cap, width } = local
-    const params = { ...defaults, rh, temp, lift, shear, bearing, lapse, cap, width, pressure }
+    const params = field.boundary?.params?.(local) ?? {
+      ...defaults,
+      rh,
+      temp,
+      lift,
+      shear,
+      bearing,
+      lapse,
+      cap,
+      width,
+      pressure,
+    }
     const parcel = column(params)
     if (parcel.depth > 0) {
       result.kind = parcel.kind
@@ -101,5 +118,6 @@ export function weather(field) {
     }
     return result
   }
-  return { at, site, sites: () => Array.from({ length: siteCount }, (_, i) => site(i)) }
+  const site = (id) => parcelAt(id, direction(id))
+  return { at, parcelAt, site, sites: () => Array.from({ length: siteCount }, (_, i) => site(i)) }
 }

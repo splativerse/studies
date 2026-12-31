@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mundus · Planet assembly</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../theme.css">
+<script type="importmap">{"imports":{"three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<nav id="study-nav" data-current="mundus" aria-label="Planetary studies"></nav>
+<script src="../studies.js"></script>
+<main>
+<header>
+<h1>Mundus</h1><span>Planet assembly</span>
+<div id="theme" role="group" aria-label="Color theme"></div>
+<button id="load">Open</button><input id="file" type="file" accept=".json" hidden>
+<button id="save">Save planet</button>
+</header>
+<div id="worlds" aria-label="Starting conditions"></div>
+<div class="workspace">
+<section id="comparison">
+<div class="bar"><div><h2 id="title"></h2><small id="summary"></small></div><select id="layer" aria-label="Display"></select></div>
+<div id="pair"></div>
+<p id="legend"></p>
+<div id="time">
+<button id="play">Play</button><label>Tick <input id="tick" type="number" min="0" max="4294967295" required></label>
+<button id="next" title="Advance three hours">+3 h</button>
+<label>Longitude <input id="longitude" type="range" min="-180" max="180"><output id="angle"></output></label>
+</div>
+<div class="bar"><h3>Parcel inspector · east → · common scale</h3><label>Site <input id="site" type="number" min="0" max="511" required></label></div>
+<div id="values"></div>
+</section>
+<aside>
+<section id="world"><h3>Planet</h3></section>
+<section id="lower"><h3>Ventus · circulation</h3><button id="vary">Next seeded circulation</button></section>
+<details id="polarControls"><summary>Poles and equator</summary><button id="north">North pole / equator</button></details>
+<section id="upper"><h3>Vertical exchange</h3></section>
+</aside>
+</div>
+<footer><span id="message" role="status">Select a point on either globe to inspect the same site on both.</span><button id="picture">Small globe PNG</button><button id="field">Field ZIP</button></footer>
+</main>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

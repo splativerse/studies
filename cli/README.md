@@ -2,7 +2,7 @@
 
 [Example renders](#example-renders) · [Prairie in bloom](#prairie-in-bloom) · [Scale guides](#scale-guides) · [Kitty images](#kitty-images) · [JSON round trips](#json-round-trips) · [Controls](#choosing-controls) · [Material options](#material-options)
 
-Use one command for [all eleven studies](../README.md). The CLI opens the local standalone build in headless Chromium. It uses the study's own renderer, file loader and download buttons. Rendering works offline after installation.
+Use one command for [all twelve studies](../README.md). The CLI opens the local standalone build in headless Chromium. It uses the study's own renderer, file loader and download buttons. Rendering works offline after installation.
 
 ## First run
 
@@ -53,6 +53,7 @@ The CLI produced these PNGs directly. Choose a sample to see it at full size. Ea
 
 ```sh
 ./study atmos --config cli/cloud.json --preview out/cloud.png
+./study mundus --preset "Mixed coast" --seed 1729 --set tick=64 --preview out/planet.png --export field=out/planet.zip
 ./study cosmos --preset "Spiral galaxy" --seed 65 --set arms=4 --preview out/galaxy.png
 ./study lithos --config cli/sandstone.json --preview out/sandstone.png
 ./study plantae --preset "Fan palm" --seed 25486 --preview out/palm.png
@@ -155,6 +156,7 @@ Plantae and Lithos support model parameter names and units. Lithos `fields` are 
 | lithos | Sandstone slabs | Specimen or field on its ground |
 | botanist | Prairie | Planted sample |
 | atmos | Towering cumulus | Cloud inspector |
+| mundus | Mixed coast | Two planets and the selected parcel |
 | hydros | Titan freeze | Liquid surface |
 | sonus | Titan rain | Listener spectrogram |
 | animalia | Raven echo | Listener spectrogram |

@@ -40,6 +40,7 @@ const examples = {
   botanist: 'Prairie',
   lithos: 'Desert strata',
   atmos: 'Towering cumulus',
+  mundus: 'Mixed coast',
   hydros: 'Swell over a shelf',
   orbis: 'Growth paths',
   astra: 'O3V',

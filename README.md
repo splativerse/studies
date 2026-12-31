@@ -2,7 +2,7 @@
 
 **[Open the interactive studies](https://splativerse.github.io/studies/)** · **[CLI guide](cli/README.md)** · **[Compare JavaScript and Vulkan locally](vulkan/README.md)** · **[Use the shaders in Splativerse](vulkan/ENGINE.md)**
 
-Explore eleven scales and processes, from the growth of a leaf to the filaments between galaxies. Each study lets you change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
+Explore twelve scales and processes, from the growth of a leaf to the filaments between galaxies. Each study lets you change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
 
 | Run in your browser | Try this | Documentation |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ Explore eleven scales and processes, from the growth of a leaf to the filaments 
 | [Botanist](https://splativerse.github.io/studies/botanist/dist/botanist.html) | Try [palms on black sand](https://splativerse.github.io/studies/botanist/dist/botanist.html#beach) or download [30 climate profiles](https://splativerse.github.io/studies/botanist/dist/climates.json). | [Guide](botanist/) · [Field notes](botanist/STUDY.md) |
 | [Lithos](https://splativerse.github.io/studies/lithos/dist/lithos.html) | Mix [volcanic rocks and tephra](https://splativerse.github.io/studies/lithos/dist/lithos.html#lava) or compare weathering across worlds. | [Guide](lithos/) · [Field notes](lithos/STUDY.md) |
 | [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) | Build a cloud system or compare [water rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#rain) with [methane rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#methaneRain). | [Guide](atmos/) · [Field notes](atmos/STUDY.md) |
+| [Mundus](https://splativerse.github.io/studies/mundus/dist/mundus.html) | Assemble a planet. Track currents, fronts and clouds over two different surfaces in the same wind. | [Guide](mundus/) · [Field notes](mundus/STUDY.md) |
 | [Hydros](https://splativerse.github.io/studies/hydros/dist/hydros.html) | Watch a wave cross a shelf or freeze the surface of a [methane lake](https://splativerse.github.io/studies/hydros/dist/hydros.html#ice). | [Guide](hydros/) · [Field notes](hydros/TRANSFER.md) |
 | [Sonus](https://splativerse.github.io/studies/sonus/dist/sonus.html) | Follow a crest along the shore or change a canyon slope and listen for the echo. | [Guide](sonus/) · [Field notes](sonus/STUDY.md) |
 | [Animalia](https://splativerse.github.io/studies/animalia/dist/animalia.html) | Compare a gull, a cricket chorus and a whale call at different ranges. | [Guide](animalia/) · [Field notes](animalia/STUDY.md) |
@@ -34,7 +35,7 @@ Use the top row to switch studies or select **Studies** to return to the launche
 
 ## Command line
 
-The [CLI guide](cli/README.md) covers all eleven modules, [editable JSON](cli/README.md#json-round-trips) and [inline Kitty previews](cli/README.md#kitty-images). Try [Prairie in bloom](cli/README.md#prairie-in-bloom) for a mixed stand with flowers and seed heads. The Bash launcher uses Node.js 22+ and offers to install missing npm packages and Chromium. Plantae, Botanist and Lithos can also bake a five-map PBR material.
+The [CLI guide](cli/README.md) covers all twelve modules, [editable JSON](cli/README.md#json-round-trips) and [inline Kitty previews](cli/README.md#kitty-images). Try [Prairie in bloom](cli/README.md#prairie-in-bloom) for a mixed stand with flowers and seed heads. The Bash launcher uses Node.js 22+ and offers to install missing npm packages and Chromium. Plantae, Botanist and Lithos can also bake a five-map PBR material.
 
 ```sh
 ./study --help

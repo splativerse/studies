@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mundus · Planet assembly</title>
+<script>// Run in the head so the first paint uses the saved choice.
+;(() => {
+  const key = 'splativerse.studies.theme'
+  const system = matchMedia('(prefers-color-scheme: dark)')
+  const root = document.documentElement
+  let preference = 'system'
+
+  function apply() {
+    const scheme = preference === 'system' ? (system.matches ? 'dark' : 'light') : preference
+    if (root.style.colorScheme !== scheme) {
+      root.style.colorScheme = scheme
+      window.dispatchEvent(new Event('themechange'))
+    }
+    // File URLs and privacy settings can give each document separate storage.
+    for (const link of document.querySelectorAll('a[data-study]')) {
+      const target = new URL(link.href)
+      target.searchParams.set('theme', preference)
+      link.href = target.href
+    }
+    for (const button of document.querySelectorAll('#theme button'))
+      button.setAttribute('aria-pressed', String(button.value === preference))
+  }
+
+  function restore() {
+    try {
+      const saved = localStorage.getItem(key)
+      preference = saved === 'light' || saved === 'dark' ? saved : 'system'
+    } catch {
+      // Storage may be disabled, especially for a standalone file.
+    }
+    apply()
+  }
+
+  const url = new URL(location.href)
+  const incoming = url.searchParams.get('theme')
+  if (['system', 'light', 'dark'].includes(incoming)) {
+    preference = incoming
+    apply()
+    // Consume the handoff once so a reload respects later changes.
+    url.searchParams.delete('theme')
+    try {
+      history.replaceState(history.state, '', url)
+    } catch {
+      // Some browsers disallow rewriting local file URLs.
+    }
+  } else {
+    restore()
+  }
+  system.addEventListener('change', apply)
+  window.addEventListener('storage', (event) => {
+    if (event.key === key || event.key === null) restore()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) restore()
+  })
+  document.addEventListener('DOMContentLoaded', () => {
+    const group = document.getElementById('theme')
+    for (const [value, label, icon] of [
+      ['system', 'Follow system', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>'],
+      ['light', 'Light mode', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'],
+      ['dark', 'Dark mode', '<path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>'],
+    ]) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.value = value
+      button.title = label
+      button.setAttribute('aria-label', label)
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">' + icon + '</svg>'
+      button.onclick = () => {
+        preference = value
+        try {
+          localStorage.setItem(key, value)
+        } catch {
+          // Still apply the choice for this page.
+        }
+        apply()
+      }
+      group.append(button)
+    }
+    apply()
+  })
+})()
+</script>
+<style>* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: light-dark(#1b2b32, #e5ebe9);
+  --line: light-dark(#c9d2d3, #29363d);
+  --muted: light-dark(#55656c, #9aaeb8);
+  --accent: light-dark(#13736b, #71d5be);
+  color: var(--ink);
+  background: light-dark(#f6f7f4, #0c141a);
+  font:
+    14px system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--accent);
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+main {
+  margin: auto;
+  max-width: 1550px;
+  padding: 0 2.5%;
+}
+header,
+footer,
+.bar,
+#time,
+label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+header {
+  padding: 18px 0;
+}
+h1,
+h2 {
+  font:
+    normal 38px/1 Georgia,
+    serif;
+  letter-spacing: -1.5px;
+}
+h2 {
+  font-size: 30px;
+  margin-bottom: 6px;
+  letter-spacing: -0.8px;
+}
+h3,
+header span {
+  font:
+    600 11px ui-monospace,
+    monospace;
+  letter-spacing: 1.25px;
+  text-transform: uppercase;
+}
+header span,
+footer,
+label {
+  color: var(--muted);
+}
+header span {
+  margin: 9px 0 0 7px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+input:not([type='range']),
+select,
+button {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 5px 8px;
+}
+input[type='number'] {
+  width: 112px;
+  text-align: right;
+  color: var(--ink);
+}
+select,
+button {
+  cursor: pointer;
+  color: var(--ink);
+}
+button:hover:not(:disabled) {
+  border-color: currentColor;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#worlds,
+#comparison {
+  color-scheme: dark;
+  --ink: #edf5f4;
+  --line: #334550;
+  --muted: #a3b6be;
+  --accent: #8edac9;
+  color: var(--ink);
+  background: #060e17;
+  border-radius: 8px;
+}
+#worlds {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(96px, 1fr));
+  overflow: auto;
+  margin-bottom: 14px;
+  padding: 7px 6px 0;
+}
+#worlds button {
+  font-size: 12px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 3px 0 10px;
+  color: #bacbd5;
+}
+#worlds button[aria-pressed='true'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+#worlds button:hover {
+  color: white;
+}
+#worlds canvas {
+  width: clamp(55px, 5vw, 80px);
+  transition: transform 0.25s;
+}
+#worlds button:hover canvas {
+  transform: scale(1.06);
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 24px;
+}
+#comparison {
+  padding: 22px 3%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+.bar,
+#time {
+  justify-content: space-between;
+}
+#summary,
+#legend,
+.details,
+footer {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+#pair,
+#values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+#pair {
+  text-align: center;
+  margin: 12px 0;
+}
+#pair canvas {
+  width: 100%;
+  max-width: 490px;
+  display: block;
+  margin: auto;
+  cursor: crosshair;
+}
+#pair strong {
+  font:
+    normal 21px Georgia,
+    serif;
+}
+#pair small {
+  display: block;
+  margin-top: 5px;
+  color: var(--accent);
+  font-size: 13px;
+}
+#legend {
+  text-align: center;
+}
+#time {
+  border-block: 1px solid var(--line);
+  margin: 18px 0;
+  padding: 12px 0;
+}
+#time label:last-child {
+  margin-left: auto;
+}
+#angle {
+  width: 40px;
+}
+#site {
+  width: 66px;
+}
+#values {
+  margin-top: 12px;
+}
+.details strong {
+  font-size: 15px;
+  color: #f2f6f8;
+  font-weight: 500;
+  display: block;
+}
+.details button {
+  margin-top: 10px;
+}
+aside section {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+aside h3 {
+  margin: 0 0 8px;
+}
+aside label {
+  font-size: 13px;
+  display: grid;
+  grid-template-columns: 1fr 104px 52px;
+  gap: 5px;
+  min-height: 29px;
+}
+aside label:has(:disabled) {
+  display: none;
+}
+aside label select,
+aside label input[type='number'] {
+  grid-column: 2/4;
+  width: 100%;
+  padding: 3px 5px;
+}
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+#time input[type='range'] {
+  width: 120px;
+}
+aside output {
+  text-align: right;
+  color: var(--ink);
+}
+footer {
+  padding: 16px 0 30px;
+}
+footer span {
+  margin-right: auto;
+}
+@media (max-width: 1060px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  #worlds {
+    grid-template-columns: repeat(6, minmax(95px, 1fr));
+  }
+}
+@media (max-width: 660px) {
+  header span {
+    display: none;
+  }
+  header {
+    gap: 6px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  h2 {
+    font-size: 24px;
+  }
+  button,
+  select {
+    font-size: 12px;
+  }
+  #worlds {
+    grid-template-columns: repeat(12, 96px);
+  }
+  #comparison {
+    padding: 14px 10px;
+  }
+  aside {
+    display: block;
+  }
+  #pair,
+  #values {
+    gap: 8px;
+  }
+  #pair strong {
+    font-size: 17px;
+  }
+  #pair small,
+  #summary,
+  #legend,
+  .details {
+    font-size: 12px;
+  }
+  #time label:last-child {
+    margin: 0 auto;
+  }
+  #time input[type='range'] {
+    width: 140px;
+  }
+  #time {
+    justify-content: center;
+  }
+}
+summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+aside button {
+  margin-bottom: 7px;
+  width: 100%;
+  color: var(--accent);
+}
+#polarControls {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 1061px) {
+  #comparison {
+    position: sticky;
+    top: 8px;
+    align-self: start;
+  }
+  #legend {
+    margin: 10px 0;
+  }
+}
+.details canvas {
+  display: block;
+  width: 100%;
+  max-width: 310px;
+  margin: 0 auto 10px;
+}
+</style>
+<style>:root {
+  color-scheme: light dark;
+}
+#theme {
+  display: flex;
+  flex: none;
+  min-width: 102px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: light-dark(#00000006, #00000030);
+}
+#theme button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 30px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+}
+#theme svg {
+  width: 17px;
+  height: 17px;
+}
+#theme button:hover {
+  background: light-dark(#00000009, #ffffff14);
+  color: inherit;
+}
+#theme button[aria-pressed='true'] {
+  background: light-dark(white, #ffffff30);
+  box-shadow: 0 1px 3px #0002;
+  color: inherit;
+}
+#theme button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+#theme + nav {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    row-gap: 9px;
+  }
+  #theme button {
+    width: 36px;
+    height: 34px;
+  }
+  #theme + nav {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
+
+:root {
+  --study-nav-height: 36px;
+}
+#study-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: var(--study-nav-height);
+  padding-inline: 22px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 500 12px system-ui, sans-serif;
+}
+#study-nav > div {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#study-nav a,
+#study-nav span {
+  display: flex;
+  align-items: center;
+  flex: none;
+  color: inherit;
+  text-decoration: none;
+}
+#study-nav > a {
+  gap: 7px;
+  margin-right: 20px;
+}
+#study-nav > a::after {
+  content: '';
+  width: 1px;
+  height: 14px;
+  background: var(--line);
+  margin-left: 13px;
+}
+#study-nav svg {
+  width: 14px;
+  height: 14px;
+}
+#study-nav [aria-current],
+#study-nav a:hover,
+#study-nav a:focus-visible {
+  color: var(--ink);
+}
+#study-nav [aria-current] {
+  font-weight: 650;
+  border-bottom: 2px solid currentColor;
+  padding-top: 2px;
+}
+#study-nav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (max-width: 560px) {
+  #study-nav {
+    padding-inline: 10px;
+  }
+  #study-nav > a {
+    margin-right: 10px;
+    gap: 4px;
+  }
+  #study-nav > a::after {
+    margin-left: 6px;
+  }
+  #study-nav > div {
+    gap: 14px;
+  }
+}
+</style>
+
+</head>
+<body>
+<nav id="study-nav" data-current="mundus" aria-label="Planetary studies"></nav>
+<script>// One catalogue for the landing page and the navigation in each standalone build.
+;(() => {
+  const studies = [
+    {
+      id: 'plantae', title: 'Plantae', field: 'Vegetation',
+      description: 'Grow a specimen or a stand. Vary light, moisture and seasonal stress.',
+      paper: 'light-dark(#dce6d3, #2c483c)', ink: 'light-dark(#305840, #c2e5c3)',
+    },
+    {
+      id: 'botanist', title: 'Botanist', field: 'Plant communities',
+      description: 'Follow a climate gradient and see where neighboring plant communities overlap.',
+      paper: 'light-dark(#e2e4c7, #364935)', ink: 'light-dark(#49602b, #d7ecaa)',
+    },
+    {
+      id: 'lithos', title: 'Lithos', field: 'Geology',
+      description: 'Compare rock and ice through formation, fracture and weathering.',
+      paper: 'light-dark(#ecdfcc, #513e31)', ink: 'light-dark(#8d4c29, #ffd0a6)',
+    },
+    {
+      id: 'atmos', title: 'Atmos', field: 'Atmospheres',
+      description: 'Mix gases, build cloud systems and test how light travels through them.',
+      paper: 'light-dark(#97b7d2, #23425f)', ink: 'light-dark(#123b5e, #c0e3ff)',
+    },
+    {
+      id: 'mundus', title: 'Mundus', field: 'Planet assembly',
+      description: 'Build a planet and follow its winds. Compare how oceans, ice and mountain ranges shape its clouds.',
+      paper: 'light-dark(#b5d1dc, #20394e)', ink: 'light-dark(#204557, #b5edff)',
+    },
+    {
+      id: 'hydros', title: 'Hydros', field: 'Liquids',
+      description: 'Set waves in motion across seawater, methane lakes and molten basalt.',
+      paper: 'light-dark(#c4e2df, #1e4445)', ink: 'light-dark(#095a5d, #9fe3df)',
+    },
+    {
+      id: 'sonus', title: 'Sonus', field: 'Acoustics',
+      description: 'Follow a breaking wave or a thunderclap through air, water and rock.',
+      paper: 'light-dark(#ded7eb, #39314e)', ink: 'light-dark(#553a83, #d6c1ff)',
+    },
+    {
+      id: 'animalia', title: 'Animalia', field: 'Bioacoustics',
+      description: 'Track individual calls and hear which frequencies reach a distant listener.',
+      paper: 'light-dark(#f1d8d1, #513039)', ink: 'light-dark(#923f4b, #ffc8b6)',
+    },
+    {
+      id: 'orbis', title: 'Orbis', field: 'Planetary evolution',
+      description: 'Follow a population from small clumps to giant planets and compare the histories of their shells.',
+      paper: 'light-dark(#c6dfd9, #1d4243)', ink: 'light-dark(#144d47, #acf2db)',
+    },
+    {
+      id: 'astra', title: 'Astra', field: 'Stars',
+      description: 'Compare stellar spectra, luminosities and the energy reaching a planet’s orbit.',
+      paper: 'light-dark(#d5ddf2, #2c3254)', ink: 'light-dark(#414785, #c8ceff)',
+    },
+    {
+      id: 'nebulae', title: 'Nebulae', field: 'Diffuse structures',
+      description: 'Turn a ring edge-on or follow the light from embedded stars through a stellar nursery.',
+      paper: 'light-dark(#f4dbcd, #492b36)', ink: 'light-dark(#7d3727, #ffd9c1)',
+    },
+    {
+      id: 'cosmos', title: 'Cosmos', field: 'Large-scale structure',
+      description: 'Trace spiral arms, galaxy clusters and the filaments surrounding cosmic voids.',
+      paper: 'light-dark(#d2e1ec, #222e46)', ink: 'light-dark(#254875, #bcdfff)',
+    },
+  ]
+  const path = id => id + '/dist/' + id + '.html'
+  const href = id => path(id) + '?v=8'
+  const number = n => String(n).padStart(2, '0')
+  const catalog = document.getElementById('catalog')
+  if (catalog) {
+    document.getElementById('total').textContent = number(studies.length)
+    for (const [i, study] of studies.entries()) {
+      const link = document.createElement('a')
+      link.href = href(study.id)
+      link.dataset.study = study.id
+      link.style.setProperty('--paper', study.paper)
+      link.style.setProperty('--ink', study.ink)
+      link.innerHTML = `
+        <div class="art">
+          <small>${number(i + 1)} <span>${study.field}</span></small>
+          <img src="previews/${study.id}.png" alt="">
+        </div>
+        <div class="title"><h2>${study.title}</h2><span class="arrow" aria-hidden="true">↗</span></div>
+        <p>${study.description}</p>`
+      catalog.append(link)
+    }
+    return
+  }
+
+  const nav = document.getElementById('study-nav')
+  nav.innerHTML = `
+    <a data-study>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg>
+      Studies
+    </a>
+    <div></div>`
+  const current = nav.dataset.current
+  // Relative links work in a downloaded collection. A single exported file
+  // or an individual study's development server links back to the public site.
+  let base = 'https://splativerse.github.io/studies/'
+  if (location.pathname.endsWith('/' + path(current))) base = '../../'
+  else if (location.pathname.endsWith('/' + current + '/index.html')) base = '../'
+  nav.querySelector('a').href = base + 'index.html'
+  const list = nav.querySelector('div')
+  for (const { id, title } of studies) {
+    const item = document.createElement(id === current ? 'span' : 'a')
+    item.textContent = title
+    if (id === current) {
+      item.setAttribute('aria-current', 'page')
+    } else {
+      item.href = base + href(id)
+      item.dataset.study = id
+    }
+    list.append(item)
+  }
+  const active = list.querySelector('[aria-current]')
+  if (active) list.scrollLeft = active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2
+})()
+</script>
+<main>
+<header>
+<h1>Mundus</h1><span>Planet assembly</span>
+<div id="theme" role="group" aria-label="Color theme"></div>
+<button id="load">Open</button><input id="file" type="file" accept=".json" hidden>
+<button id="save">Save planet</button>
+</header>
+<div id="worlds" aria-label="Starting conditions"></div>
+<div class="workspace">
+<section id="comparison">
+<div class="bar"><div><h2 id="title"></h2><small id="summary"></small></div><select id="layer" aria-label="Display"></select></div>
+<div id="pair"></div>
+<p id="legend"></p>
+<div id="time">
+<button id="play">Play</button><label>Tick <input id="tick" type="number" min="0" max="4294967295" required></label>
+<button id="next" title="Advance three hours">+3 h</button>
+<label>Longitude <input id="longitude" type="range" min="-180" max="180"><output id="angle"></output></label>
+</div>
+<div class="bar"><h3>Parcel inspector · east → · common scale</h3><label>Site <input id="site" type="number" min="0" max="511" required></label></div>
+<div id="values"></div>
+</section>
+<aside>
+<section id="world"><h3>Planet</h3></section>
+<section id="lower"><h3>Ventus · circulation</h3><button id="vary">Next seeded circulation</button></section>
+<details id="polarControls"><summary>Poles and equator</summary><button id="north">North pole / equator</button></details>
+<section id="upper"><h3>Vertical exchange</h3></section>
+</aside>
+</div>
+<footer><span id="message" role="status">Select a point on either globe to inspect the same site on both.</span><button id="picture">Small globe PNG</button><button id="field">Field ZIP</button></footer>
+</main>
+<script>(()=>{var Ue=class{constructor(t=Math){this.grad3=[[1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1]],this.grad4=[[0,1,1,1],[0,1,1,-1],[0,1,-1,1],[0,1,-1,-1],[0,-1,1,1],[0,-1,1,-1],[0,-1,-1,1],[0,-1,-1,-1],[1,0,1,1],[1,0,1,-1],[1,0,-1,1],[1,0,-1,-1],[-1,0,1,1],[-1,0,1,-1],[-1,0,-1,1],[-1,0,-1,-1],[1,1,0,1],[1,1,0,-1],[1,-1,0,1],[1,-1,0,-1],[-1,1,0,1],[-1,1,0,-1],[-1,-1,0,1],[-1,-1,0,-1],[1,1,1,0],[1,1,-1,0],[1,-1,1,0],[1,-1,-1,0],[-1,1,1,0],[-1,1,-1,0],[-1,-1,1,0],[-1,-1,-1,0]],this.p=[];for(let r=0;r<256;r++)this.p[r]=Math.floor(t.random()*256);this.perm=[];for(let r=0;r<512;r++)this.perm[r]=this.p[r&255];this.simplex=[[0,1,2,3],[0,1,3,2],[0,0,0,0],[0,2,3,1],[0,0,0,0],[0,0,0,0],[0,0,0,0],[1,2,3,0],[0,2,1,3],[0,0,0,0],[0,3,1,2],[0,3,2,1],[0,0,0,0],[0,0,0,0],[0,0,0,0],[1,3,2,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[1,2,0,3],[0,0,0,0],[1,3,0,2],[0,0,0,0],[0,0,0,0],[0,0,0,0],[2,3,0,1],[2,3,1,0],[1,0,2,3],[1,0,3,2],[0,0,0,0],[0,0,0,0],[0,0,0,0],[2,0,3,1],[0,0,0,0],[2,1,3,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[2,0,1,3],[0,0,0,0],[0,0,0,0],[0,0,0,0],[3,0,1,2],[3,0,2,1],[0,0,0,0],[3,1,2,0],[2,1,0,3],[0,0,0,0],[0,0,0,0],[0,0,0,0],[3,1,0,2],[0,0,0,0],[3,2,0,1],[3,2,1,0]]}noise(t,r){let n,o,i,s=.5*(Math.sqrt(3)-1),l=(t+r)*s,u=Math.floor(t+l),c=Math.floor(r+l),a=(3-Math.sqrt(3))/6,f=(u+c)*a,h=u-f,m=c-f,p=t-h,d=r-m,g,k;p>d?(g=1,k=0):(g=0,k=1);let x=p-g+a,w=d-k+a,M=p-1+2*a,E=d-1+2*a,F=u&255,O=c&255,v=this.perm[F+this.perm[O]]%12,y=this.perm[F+g+this.perm[O+k]]%12,C=this.perm[F+1+this.perm[O+1]]%12,S=.5-p*p-d*d;S<0?n=0:(S*=S,n=S*S*this._dot(this.grad3[v],p,d));let b=.5-x*x-w*w;b<0?o=0:(b*=b,o=b*b*this._dot(this.grad3[y],x,w));let j=.5-M*M-E*E;return j<0?i=0:(j*=j,i=j*j*this._dot(this.grad3[C],M,E)),70*(n+o+i)}noise3d(t,r,n){let o,i,s,l,c=(t+r+n)*.3333333333333333,a=Math.floor(t+c),f=Math.floor(r+c),h=Math.floor(n+c),m=1/6,p=(a+f+h)*m,d=a-p,g=f-p,k=h-p,x=t-d,w=r-g,M=n-k,E,F,O,v,y,C;x>=w?w>=M?(E=1,F=0,O=0,v=1,y=1,C=0):x>=M?(E=1,F=0,O=0,v=1,y=0,C=1):(E=0,F=0,O=1,v=1,y=0,C=1):w<M?(E=0,F=0,O=1,v=0,y=1,C=1):x<M?(E=0,F=1,O=0,v=0,y=1,C=1):(E=0,F=1,O=0,v=1,y=1,C=0);let S=x-E+m,b=w-F+m,j=M-O+m,P=x-v+2*m,K=w-y+2*m,A=M-C+2*m,I=x-1+3*m,H=w-1+3*m,T=M-1+3*m,J=a&255,D=f&255,L=h&255,Y=this.perm[J+this.perm[D+this.perm[L]]]%12,N=this.perm[J+E+this.perm[D+F+this.perm[L+O]]]%12,z=this.perm[J+v+this.perm[D+y+this.perm[L+C]]]%12,U=this.perm[J+1+this.perm[D+1+this.perm[L+1]]]%12,$=.6-x*x-w*w-M*M;$<0?o=0:($*=$,o=$*$*this._dot3(this.grad3[Y],x,w,M));let G=.6-S*S-b*b-j*j;G<0?i=0:(G*=G,i=G*G*this._dot3(this.grad3[N],S,b,j));let X=.6-P*P-K*K-A*A;X<0?s=0:(X*=X,s=X*X*this._dot3(this.grad3[z],P,K,A));let V=.6-I*I-H*H-T*T;return V<0?l=0:(V*=V,l=V*V*this._dot3(this.grad3[U],I,H,T)),32*(o+i+s+l)}noise4d(t,r,n,o){let i=this.grad4,s=this.simplex,l=this.perm,u=(Math.sqrt(5)-1)/4,c=(5-Math.sqrt(5))/20,a,f,h,m,p,d=(t+r+n+o)*u,g=Math.floor(t+d),k=Math.floor(r+d),x=Math.floor(n+d),w=Math.floor(o+d),M=(g+k+x+w)*c,E=g-M,F=k-M,O=x-M,v=w-M,y=t-E,C=r-F,S=n-O,b=o-v,j=y>C?32:0,P=y>S?16:0,K=C>S?8:0,A=y>b?4:0,I=C>b?2:0,H=S>b?1:0,T=j+P+K+A+I+H,J=s[T][0]>=3?1:0,D=s[T][1]>=3?1:0,L=s[T][2]>=3?1:0,Y=s[T][3]>=3?1:0,N=s[T][0]>=2?1:0,z=s[T][1]>=2?1:0,U=s[T][2]>=2?1:0,$=s[T][3]>=2?1:0,G=s[T][0]>=1?1:0,X=s[T][1]>=1?1:0,V=s[T][2]>=1?1:0,q=s[T][3]>=1?1:0,Q=y-J+c,oe=C-D+c,ie=S-L+c,le=b-Y+c,Me=y-N+2*c,be=C-z+2*c,he=S-U+2*c,ve=b-$+2*c,ye=y-G+3*c,Oe=C-X+3*c,re=S-V+3*c,ge=b-q+3*c,Se=y-1+4*c,Ye=C-1+4*c,Xe=S-1+4*c,Lt=b-1+4*c,$e=g&255,Qe=k&255,_e=x&255,et=w&255,Fn=l[$e+l[Qe+l[_e+l[et]]]]%32,En=l[$e+J+l[Qe+D+l[_e+L+l[et+Y]]]]%32,jn=l[$e+N+l[Qe+z+l[_e+U+l[et+$]]]]%32,On=l[$e+G+l[Qe+X+l[_e+V+l[et+q]]]]%32,Kn=l[$e+1+l[Qe+1+l[_e+1+l[et+1]]]]%32,tt=.6-y*y-C*C-S*S-b*b;tt<0?a=0:(tt*=tt,a=tt*tt*this._dot4(i[Fn],y,C,S,b));let rt=.6-Q*Q-oe*oe-ie*ie-le*le;rt<0?f=0:(rt*=rt,f=rt*rt*this._dot4(i[En],Q,oe,ie,le));let nt=.6-Me*Me-be*be-he*he-ve*ve;nt<0?h=0:(nt*=nt,h=nt*nt*this._dot4(i[jn],Me,be,he,ve));let ot=.6-ye*ye-Oe*Oe-re*re-ge*ge;ot<0?m=0:(ot*=ot,m=ot*ot*this._dot4(i[On],ye,Oe,re,ge));let it=.6-Se*Se-Ye*Ye-Xe*Xe-Lt*Lt;return it<0?p=0:(it*=it,p=it*it*this._dot4(i[Kn],Se,Ye,Xe,Lt)),27*(a+f+h+m+p)}_dot(t,r,n){return t[0]*r+t[1]*n}_dot3(t,r,n,o){return t[0]*r+t[1]*n+t[2]*o}_dot4(t,r,n,o,i){return t[0]*r+t[1]*n+t[2]*o+t[3]*i}};var de={jovian:{name:"Jupiter \xB7 water",band:[2,12],km:64,params:{gravity:24.8,pressure:8e3,temp:25,rh:88,lapse:2.05,lift:24,cap:30,width:16,mix:14,flux:20,exposure:5,planet:{radiusKm:69911,bond:50,irradiance:50}}},saturn:{name:"Saturn \xB7 water",band:[4,30],km:128,params:{gravity:10.4,pressure:18e3,temp:31,rh:87,lapse:.95,lift:65,cap:84,width:35,mix:10,flux:9,exposure:6,planet:{radiusKm:58232,bond:34,irradiance:15}}},uranus:{name:"Uranus \xB7 methane ice",band:[.35,2.5],km:64,params:{liquid:"methane",gravity:8.7,pressure:1600,temp:84,rh:86,lapse:.7,lift:19,cap:24,width:12,mix:15,flux:2,exposure:8,planet:{radiusKm:25362,bond:30,irradiance:3.7}}},neptune:{name:"Neptune \xB7 methane ice",band:[.12,2.5],km:64,params:{liquid:"methane",gravity:11.2,pressure:1700,temp:85,rh:91,lapse:.85,lift:34,cap:39,width:16,mix:18,flux:1.4,exposure:8,planet:{radiusKm:24622,bond:29,irradiance:1.5}}},superearth:{name:"Super-Earth \xB7 H\u2082 envelope",band:[.5,60],km:128,params:{gravity:16,pressure:25e3,temp:32,rh:78,lapse:1.25,lift:44,cap:60,width:22,mix:12,flux:160,exposure:2,planet:{radiusKm:11e3,bond:28,irradiance:1060}}}},yr=[.01,.03,.05,.1,.3,1,3,10,24],pt=e=>e.deck?e.retainedPercent??(Ke(e)?.05:.3):24,xr=[16,32,64,128,256],We=e=>e.windowKm??de[e.deck]?.km??16;var Ke=e=>e.liquid==="methane"&&e.carrier==="hydrogen";function wr(e){let t={deck:e,source:"pressure",carrier:"hydrogen",liquid:"water",solar:0,heat:0,shear:.25,...de[e].params};return{...t,windowKm:We(t),retainedPercent:pt(t)}}function Rt(e){return(e.source??(e.carrier==="hydrogen"?"pressure":"surface"))==="pressure"}function Mr(e,t){let r=Rt(e),n=t*e.gravity,o=(e.feedPercent??2)/100,i=r?e.pressure*100*o:n*250;return{source:r?"pressure":"surface",pressureHpa:e.pressure,gradientHpaKm:-10*n,spanHpa:i/100,equivalentDepthM:i/n,massKgM2:r?i/e.gravity:t*250}}var Ge={N2:["Nitrogen","N\u2082",28.0134,29.12,"#19729c"],O2:["Oxygen","O\u2082",31.9988,29.38,"#39b3af"],Ar:["Argon","Ar",39.948,20.79,"#dc9039"],CO2:["Carbon dioxide","CO\u2082",44.0095,37.13,"#965785"],H2:["Hydrogen","H\u2082",2.01588,28.84,"#588f49"],He:["Helium","He",4.0026,20.79,"#7768b2"],Ne:["Neon","Ne",20.1797,20.79,"#c7525d"],CO:["Carbon monoxide","CO",28.0101,29.14,"#807954"],CH4:["Methane","CH\u2084",16.0425,35.69,"#527cb9"]},Pn={N2:78.08,O2:20.95,Ar:.93,CO2:.04},kr=(e,t)=>Object.hasOwn(Ge,t)&&(e!=="methane"||!["CO2","CH4"].includes(t));function br(e,t="water",r=!1){if(!e||typeof e!="object"||Array.isArray(e))throw Error("Invalid gas mixture");let n=0,o={};for(let[i,s]of Object.entries(e)){if(!kr(t,i)||!Number.isFinite(s)||s<0)throw Error("Invalid gas ratio for "+i);s>0&&(n+=o[i]=s/(r?Ge[i][2]:1))}if(!(n>0&&Number.isFinite(n)))throw Error("Enter at least one positive ratio.");for(let i in o)o[i]/=n;return o}function Ut(e){let t=e.mix/100;if(e.blend){let{gas:n,rest:o}=e.blend;if(!kr(e.liquid,n)||!Number.isFinite(t)||t<0||t>1)throw Error("Invalid sweep gas");let i=br(o,e.liquid);if(i[n])throw Error("Repeated sweep gas");for(let s of Object.keys(i))i[s]*=1-t;return i[n]=t,i}if(e.carrier==="hydrogen")return{H2:1-t,He:t};if(e.liquid==="methane")return{N2:1-t,Ar:t};let r=br(Pn);for(let n of Object.keys(r))r[n]*=1-t;return r.CO2+=t,r}function Wt(e){let t=Ut(e),r=0,n=0;for(let[o,i]of Object.entries(t))r+=i*Ge[o][2],n+=i*Ge[o][3];return{mass:r,cp:1e3*n/r,Rd:8314.462618/r,epsilon:(e.liquid==="methane"?16.0425:18.01528)/r}}function Sr(e){for(let[t,r,n]of[["radiusKm",1,1e6],["bond",0,100],["irradiance",0,1e6]])if(!Number.isFinite(e?.[t])||e[t]<r||e[t]>n)throw Error("Invalid "+t)}var Gt=287.05,Ir=1004.67,Tn=2501e3,Nn=.622,Zt=273.15,Dn=e=>611.2*Math.exp(17.67*(e-Zt)/(e-29.65)),Pe={Rd:Gt,cp:Ir,Lv:Tn,epsilon:Nn,saturation:Dn,min:235.15,rho:1e3};function Vt(e){let t=e.liquid==="methane";if(Ke(e))return{...Wt(e),Lv:9700/.0160425,min:54,rho:492,saturation:c=>11690*Math.exp(9700/8.31446*(1/90.67-1/c))};if(e.blend){let c=Wt(e);return t?{...Vt({...e,blend:void 0,mix:0}),...c}:{...Pe,...c}}let r=e.mix/100;if(e.carrier==="hydrogen"){let c=2.016*(1-r)+4.003*r;return{...Pe,Rd:8314.46/c,cp:1e3*(28.84*(1-r)+20.79*r)/c,epsilon:18.015/c}}if(!t&&!r)return Pe;let[n,o,i,s]=t?[28.0134,29.1,39.948,20.8]:[8314.46/Gt,Ir*8.31446/Gt,44.01,37.1],l=n*(1-r)+i*r,u={Rd:8314.46/l,cp:1e3*(o*(1-r)+s*r)/l};return t?{...u,epsilon:16.0425/l,Lv:8519/.0160425,min:90.67,rho:450,saturation:c=>11690*Math.exp(8519/8.31446*(1/90.67-1/c))}:{...Pe,...u,epsilon:18.015/l}}var st=(e,t,r=Pe)=>r.epsilon*t/(e-t),gt=(e,t,r)=>e*(1+t/r.epsilon)/(1+t),Bt=(e,t,r,n=Pe)=>e*(t/r)**(n.Rd/n.cp);function Hn(e,t,r,n=Pe){let o=r*n.saturation(e);if(r===1)return t;let i=t*.25,s=t;for(let l=0;l<50;l++){let u=(i+s)/2;n.saturation(Bt(e,u,t,n))>o*u/t?s=u:i=u}return(i+s)/2}function vt(e,t,r){let{Rd:n,cp:o,Lv:i,epsilon:s,saturation:l}=r,u=st(t,l(e),r);return(n*e+i*u)/(t*(o+i**2*u*s/(n*e*e)))}function Ar(e,t,r,n=Pe){let o=r-t,i=vt(e,t,n),s=vt(e+i*o/2,t+o/2,n),l=vt(e+s*o/2,t+o/2,n),u=vt(e+l*o,r,n);return e+o*(i+2*s+2*l+u)/6}function qn(e){let t=e.flux*Math.sin(e.sun*Math.PI/180),r=t*(1-(e.albedo??20)/100),n=r*(e.solar??0)/100;return{incoming:t,absorbed:r,stellar:n,total:e.heat+n}}function Ln(e,t){let r=Vt(e),n=e.liquid==="methane",o=n?e.temp:Zt+e.temp,i=Ke(e)?49:n?75:193;function s(a){let f=a/1e3,h=t?Math.min(f,t.trop):f,m=t?Math.min(h,t.mixed):0,p=(n?1:4)*Math.min(1,Math.max(0,h-e.cap)*2),d=t?e.lapse*(h-m)+m*(.85*e.gravity*1e3/r.cp):e.lapse*Math.min(e.cap,h);return Math.max(i,o-d+p+(f-h)*(n?.1:.7)+(t?.upper??0)*Math.min(1,Math.max(0,f-(t?.mixed??0))/2))}function l(a){if(!t)return e.rh/100;let f=Math.max(0,a/1e3-t.mixed);return(t.aloft+(e.rh-t.aloft)*Math.exp(-f/1.3))/100}function u(a,f){let h=s(f),m=Math.min(.95*a,l(f)*r.saturation(h));return a/(r.Rd*gt(h,st(a,m,r),r))}function c(a,f,h){return a*Math.exp(-e.gravity*h*u(a,f)/a)}return{temp:s,humidity:l,density:u,next:c}}function Rn(e,t,r){if(e.length===1)return e[0].p;let n=Math.min(e.length-1,Math.max(0,r/t)),o=Math.min(e.length-2,Math.floor(n));return e[o].p*(e[o+1].p/e[o].p)**(n-o)}function yt(e,t=25,r=null){if(!Number.isFinite(t)||t<1||t>100)throw Error("Invalid integration step");let n=e.deck?We(e)*1e3:14e3;e.deck&&(t*=We(e)/16);let o=de[e.deck]?.band,i=pt(e)/100,s=Vt(e),{Rd:l,cp:u,saturation:c}=s,a=e.liquid==="methane",f=a?e.temp:Zt+e.temp,h=e.pressure*100,m=e.gravity,d=e.rh/100*c(f),g=st(h,d,s),k=h/(l*gt(f,g,s)),x=Math.max(0,e.lift*1e3+(e.vertical??0)*600),w=qn(e),M=Mr(e,k),E=w.total*900/M.massKgM2,F=f+E/u,O=a?1/(1/90.67-8.31446/(Ke(e)?9700:8519)*Math.log(d/11690)):243.5*Math.log(d/611.2)/(17.67-Math.log(d/611.2)),v=Hn(F,h,d/c(F),s),y=Bt(F,v,h,s),C=Ln(e,r),S=C.temp,b=[],j=h,P=F,K=v===h?0:null,A=null,I="Domain limit",H=0;for(let z=0;z<=n;z+=t){if(z){let q=j;j=C.next(j,z-t/2,t),j>=v?P=Bt(F,j,h,s):q>=v?(K=z-t+t*Math.log(v/q)/Math.log(j/q),P=Ar(y,v,j,s)):P=Ar(P,q,j,s)}let U=S(z),$=Math.min(g,st(j,c(P),s)),G=gt(U,st(j,Math.min(.95*j,C.humidity(z)*c(U)),s),s),X=m*(gt(P,$,s)/G-1);if(A===null){if(P<=s.min){let q=b.at(-1);A=q?z-t*(s.min-P)/(q.T-P):0,I=Ke(e)?"Methane frost limit":"Liquid model limit",K!==null&&K>A&&(K=null)}else if(z>=x&&X<=1e-7){let q=b.at(-1);A=x,q&&q.buoyancy>0&&(A=Math.max(A,z-t+t*q.buoyancy/(q.buoyancy-X))),I=A>x+1?"Neutral buoyancy":"End of forced lift"}}if(r&&A===null&&z>=r.trop*1e3&&(A=r.trop*1e3,I="Tropopause"),o&&j<=o[0]*1e5){let q=b.at(-1),Q=q?z-t+t*Math.log(o[0]*1e5/q.p)/Math.log(j/q.p):0;(A===null||Q<A)&&(A=Q,I="Deck pressure limit")}z&&(A===null||z<=A)&&(H+=Math.max(0,X)*t);let V=Math.max(0,g-$)*(j-c(P))/(l*P)*i;if(b.push({z,p:j,T:P,ambient:U,buoyancy:X,vapor:$,water:V}),o&&j<=o[0]*1e5||P<=s.min||A!==null&&K!==null&&z>=Math.max(A,K)+500)break}if(A??=b.at(-1).z,r&&A>r.trop*1e3&&(A=r.trop*1e3,I="Tropopause"),o&&K!==null&&v>o[1]*1e5){let z=b.findIndex(U=>U.p<=o[1]*1e5);K=z<0?null:b[z].z}o&&K!==null&&K>=A&&(K=null);let T=K===null?0:Math.max(0,A-K),J=0;if(T>0)for(let z=1;z<b.length;z++){let U=b[z-1],$=b[z],G=Math.max(U.z,K),X=Math.min($.z,A);if(X<=G)continue;let V=(.5*(G+X)-U.z)/t;J+=(X-G)*(U.water+V*($.water-U.water))}let D=Rn(b,t,A),L=3*J/(2*s.rho*e.radius*1e-6),Y=T?Math.max(0,A-Math.max(K,x))/T:0,N=T?T<350?"Shallow layer":Y>.68?"Buoyant tower":Y>.15?"Convective cloud":"Forced layer":"Clear air";return{profile:b,dew:O,base:K,baseP:o&&K!==null?Math.min(v,o[1]*1e5):v,baseT:y,top:A,topP:D,depth:T,work:H,path:J,tau:L,free:Y,kind:N,stop:I,dz:t,density:k,source:M,power:w,forced:x,energy:E,deltaT:E/u,liquidDensity:s.rho,retainedPercent:pt(e)}}var W=(e,t,r,n,o,i)=>({label:e,unit:t,min:r,max:n,step:o,hint:i}),wt={rh:W("Humidity","%",35,100,1,"Relative humidity at the starting level"),temp:W("Temperature"," \xB0C",-5,38,1,"Ambient temperature at the starting level"),pressure:W("Pressure"," hPa",500,2e3,5,"Absolute pressure at the starting level"),lift:W("Forced lift"," km",0,4,.05,"Height the parcel is forced to reach before buoyancy takes over"),lapse:W("Lapse rate"," K/km",3,9.5,.1,"Ambient cooling per kilometre below the inversion"),cap:W("Inversion base"," km",1,11,.1,"Height where the environment starts warming"),gravity:W("Gravity"," m/s\xB2",3,18,.01,"Surface gravitational acceleration"),shear:W("Wind shear"," m/s/km",-8,8,.25,"Horizontal wind gradient used to tilt the cloud"),radius:W("Drop radius"," \xB5m",5,25,1,"Liquid droplet effective radius for optical extinction"),width:W("Lift width"," km",1,10,.25,"Horizontal diameter of the lifting region"),sun:W("Sun elevation","\xB0",4,86,1,"Directional light height above the local horizon"),mix:W("CO\u2082 in dry air"," mol%",0,90,1,"Replace part of the dry air with carbon dioxide"),flux:W("Stellar flux"," W/m\xB2",0,2400,5,"Direct beam normal to the rays at cloud level"),heat:W("Other heat"," W/m\xB2",0,600,5,"Additional sensible heat flux into a 250 m launch layer for 15 minutes"),exposure:W("Camera exposure"," EV",-3,8,.25,"Exposure compensation in stops for the preview and exported images"),vertical:W("Vertical wind"," m/s",-4,4,.1,"Signed imposed vertical speed over 10 minutes"),bearing:W("Wind toward","\xB0",0,360,5,"Clockwise from east on the system map"),solar:W("Sensible share","%",0,80,1,"Share of absorbed direct sunlight transferred to the launch layer"),albedo:W("Surface albedo","%",0,100,1,"Fraction of incoming sunlight reflected by the surface"),texture:W("Turbulence","",0,100,1,"Visual perturbation of the cloud boundary")},Un={...wt,rh:W("Humidity","%",55,100,1,"Relative humidity over liquid methane at launch"),temp:W("Temperature"," K",92,101,.1,"Ambient temperature at the starting level"),pressure:W("Pressure"," hPa",1350,3e3,5,"Absolute pressure at the starting level"),gravity:W("Gravity"," m/s\xB2",1,4,.01,"Surface gravitational acceleration"),lapse:W("Lapse rate"," K/km",.3,2,.05,"Cooling with height below the inversion"),mix:W("Argon in N\u2082"," mol%",0,30,1,"Replace part of the dry nitrogen with argon"),heat:W("Other heat"," W/m\xB2",0,35,.5,"Sensible heat into a 250 m layer for 15 minutes"),flux:W("Stellar flux"," W/m\xB2",0,45,.5,"Direct beam normal to the rays at cloud level")},Jt={...wt,pressure:W("Pressure"," hPa",4e3,12e3,100,"Absolute pressure at the starting level"),gravity:W("Gravity"," m/s\xB2",10,35,.1,"Local gravity"),lapse:W("Lapse rate"," K/km",.5,3,.05,"Local lapse rate"),mix:W("Helium in H\u2082"," mol%",5,30,1,"Dry carrier gas composition")};function Wn(e){let t=e.carrier==="hydrogen"?Jt:e.liquid==="methane"?Un:wt;if(e.deck){let r=Ke(e),n=de[e.deck].band[1]*1e3,o=We(e);t={...Jt,pressure:W("Launch pressure"," hPa",r?500:Math.max(1e3,de[e.deck].band[0]*1e3+100),n,r?10:100,"Pressure at the bottom of the column"),gravity:W("Gravity"," m/s\xB2",5,35,.1,"Local gravitational acceleration"),...r?{radius:W("Ice radius"," \xB5m",5,25,1,"Effective radius of methane ice particles"),rh:W("Humidity","%",35,100,1,"Relative humidity over solid methane")}:{},temp:r?W("Temperature"," K",70,89,.1,"Methane frost source"):Jt.temp,lapse:W("Lapse rate"," K/km",.1,3,.05,"Cooling per kilometre"),cap:W("Inversion base"," km",1,o,.5,"Height of the thermal inversion"),lift:W("Forced lift"," km",0,Math.min(o,120),.25,"Imposed displacement within this layer"),width:W("Lift width"," km",1,120,.5,"Horizontal diameter of the source region"),heat:W("Heat from below"," W/m\xB2",0,50,.5,"Heat entering the lower boundary"),flux:W("Stellar flux"," W/m\xB2",0,2400,.1,"Local incident radiation"),exposure:W("Camera exposure"," EV",-3,12,.25,"Preview exposure in stops")}}return Rt(e)&&(t={...t,pressure:{...t.pressure,label:"Launch pressure",hint:"Pressure at the lower boundary of the sounding"},gravity:{...t.gravity,hint:"Local gravitational acceleration"},heat:{...t.heat,label:"Heat from below",hint:"Flux deposited in the source layer for 15 minutes"},albedo:{...t.albedo,label:"Layer reflectance",hint:"Fraction of incident sunlight reflected by the layer"}}),e.blend?{...t,mix:W(Ge[e.blend.gas][1]+" in dry mix"," mol%",0,100,.01,"The other dry species retain their relative proportions")}:t}var Bo=Object.keys(wt),Mt={liquid:"water",exposure:0,mix:0,flux:1e3,heat:0,vertical:0,bearing:0,solar:0,albedo:20,temp:24,rh:80,pressure:1e3,lift:1.75,lapse:7.5,cap:5,gravity:9.81,shear:1,radius:12,width:4,sun:42,texture:58},xt={liquid:"methane",exposure:6,temp:94,rh:85,mix:0,gravity:1.35,pressure:1470,flux:14,heat:1,lapse:1.15,cap:3,lift:2.25,width:6};var Zo={"Cloud onset":[{},["rh","lapse","lift"]],"Capped convection":[{rh:82,temp:28,lapse:8,lift:2.1,cap:3.5},["cap","shear","lapse"]],"Marine layer":[{rh:96,temp:16,lift:.65,lapse:4.5,width:8,cap:1.1,texture:33},["rh","lift","width"]],"Ridge lift":[{rh:69,temp:12,lift:2.4,lapse:5,width:7,shear:4},["lift","rh","shear"]],"Towering cumulus":[{rh:89,temp:31,lapse:8.3,cap:9,lift:1.4,width:3},["cap","width","shear"]],"Droplet optics":[{rh:94,lapse:4,lift:.45,width:3},["radius","rh"]],"Other gravities":[{rh:83,lift:2.25},["gravity","pressure","lapse"]],"Surface convection":[{lift:.2,lapse:8.2,rh:78,heat:230},["heat","rh","cap"]],"CO\u2082 enrichment":[{mix:50,pressure:1500},["mix","pressure","gravity"]],"Methane over Titan":[xt,["rh","lapse","lift"]],"Cold atmospheres":[{...xt,temp:98,mix:12},["mix","gravity","pressure"]],"Dry boundary":[{rh:38,lift:.4},["rh","lift"]]};function Cr(e,t){if(!Number.isInteger(e)||e<0||e>4294967295)throw Error("Invalid seed");for(let r of["shapeSeed","sizeSeed"])if(t?.[r]!==void 0&&(!Number.isInteger(t[r])||t[r]<0||t[r]>4294967295))throw Error("Invalid "+r);if(t?.seededSize!==void 0&&typeof t.seededSize!="boolean")throw Error("Invalid seeded size");if(t?.outflow!==void 0){let r=t.outflow;if(!r||![r.eastM,r.southM,r.spread].every(Number.isFinite)||Math.hypot(r.eastM,r.southM)>2e4||r.spread<0||r.spread>1)throw Error("Invalid cloud outflow")}if(t?.source!==void 0&&!["surface","pressure"].includes(t.source))throw Error("Invalid launch source");if(t?.feedPercent!==void 0&&(!Number.isFinite(t.feedPercent)||t.feedPercent<1||t.feedPercent>10))throw Error("Invalid source pressure thickness");if(t?.deck!==void 0&&(!Object.hasOwn(de,t.deck)||t.carrier!=="hydrogen"||t.source!=="pressure"||t.liquid!==(de[t.deck].params.liquid??"water")))throw Error("Invalid cloud deck");if(t?.retainedPercent!==void 0&&(!t.deck||!yr.includes(t.retainedPercent)))throw Error("Invalid retained condensate");if(t?.windowKm!==void 0&&(!t.deck||!xr.includes(t.windowKm)))throw Error("Invalid vertical window");if(t?.carrier!==void 0&&(t.carrier!=="hydrogen"||t.liquid!=="water"&&!t.deck))throw Error("Invalid carrier");if(!["water","methane"].includes(t?.liquid))throw Error("Invalid liquid");if(t.blend!==void 0){if(!t.blend)throw Error("Invalid blend");Ut(t)}t.planet!==void 0&&Sr(t.planet);for(let[r,n]of Object.entries(Wn(t)))if((!["solar","albedo","vertical","bearing"].includes(r)||t[r]!==void 0)&&(!Number.isFinite(t[r])||t[r]<n.min||t[r]>n.max))throw Error("Invalid "+r)}var B=(e,t=0,r=1)=>Math.max(t,Math.min(r,e));function Te(e){return()=>{let t=e=e+2654435769>>>0;return t=Math.imul(t^t>>>16,569420461),t=Math.imul(t^t>>>15,1935289751),((t^t>>>15)>>>0)/4294967296}}function Gn(e,t,r=0){let n=(t.shapeSeed??e)+Math.imul(r,2025138589)>>>0,o=(t.sizeSeed??e)+Math.imul(r,2142588081)>>>0,s=t.seededSize||t.sizeSeed!==void 0?.58+.94*Te(o^1740142115)():1;return{shapeSeed:n,sizeSeed:o,scale:s,widthKm:t.width*s}}function zr(e,t,r=80){if(Cr(e,t),!Number.isInteger(r)||r<12||r>192)throw Error("Grid size must be 12\u2013192");let n=yt(t),{depth:o,base:i,free:s,dz:l,profile:u}=n,c=Gn(e,t),a=Te(c.shapeSeed),f=new Ue({random:a}),h=f.noise3d.bind(f),m=c.widthKm*1e3,p=t.shear*o*.1,d=(t.bearing??0)*Math.PI/180,g=p*Math.cos(d),k=p*Math.sin(d),{eastM:x=0,southM:w=0,spread:M=0}=t.outflow??{},E=M*(1.48*m+.38*o),F=[1.48*m+Math.abs(g)+.38*o+Math.abs(x)+E,Math.max(1.08*o,1),1.36*m+.22*o+Math.abs(k)+Math.abs(w)+E],O=[(x-F[0])/2,(i??0)-.04*o,(w-F[2])/2],v=F.map(A=>A/r),y=new Float32Array(r**3),C={seed:e,form:c,params:{...t},n:r,extent:F,origin:O,step:v,sigma:y,state:n};if(!o)return C;let S=t.texture/100,b=Array.from({length:t.seededSize||t.shapeSeed!==void 0?4+Math.floor(a()*10):8},(A,I)=>{let H=a()*Math.PI*2,T=I===0?0:.18+.19*a();return{x:T*Math.cos(H),z:T*Math.sin(H),height:I===0?.99:.3+.6*a(),width:.13+.13*a()}}),j=3/(2*n.liquidDensity*t.radius*1e-6),P=o/m,K=B(.18+s*.8+.3*P);for(let A=0;A<r;A++){let I=(A+.5)/r*1.08-.04;if(I<=0||I>=1)continue;let H=(i+I*o)/l,T=Math.floor(H),J=u[T].water+(u[T+1].water-u[T].water)*(H-T),D=1+.18*P*I,L=B((I-.74)/.23)*s,Y=B((I-.25)/.75),N=Y*Y*(3-2*Y),z=1+M*N,U=m*D*(1+.52*L)*z,$=I*(.42+Math.min(P,2.6));for(let G=0;G<r;G++)for(let X=0;X<r;X++){let V=((X+.5-r*.5)*v[0]-g*(I-.5)-x*(N-.5))/U,q=((G+.5-r*.5)*v[2]-k*(I-.5)-w*(N-.5))/U,Q=V*V+q*q;if(Q>.46)continue;let oe=h(V*3.1,$*1.65,q*3.1),ie=h(7*V,3.7*$,7*q),le=h(15*V,8*$,15*q)+.46*h(31*V,17*$,31*q),Me=-4;for(let re of b){let ge=(V-re.x)/re.width,Se=(q-re.z)/re.width,Ye=I/re.height,Xe=1-.82*(ge*ge+Se*Se)-((Ye-.34)/.64)**2;Me=Math.max(Me,Xe)}let be=Math.min(1-3.5*Q,1.16-1.48*I+oe*.54),he=(1-K)*be+K*Me,ve=(.25+S)*(.54*oe+.31*ie+.17*le),ye=B(1.5*(he+ve-.07)),Oe=B((1-I)*14)*B((.46-Q)*13);y[X+r*(A+r*G)]=j*J*Oe*ye*ye*B(.56+.26*ie+.18*oe+.12*le)/(z*z)}}return C}var{sin:xe,cos:Ne,PI:Fr,sqrt:He}=Math,Be=2*Fr,ne=128,fe=65,ze=10800;var $t=["vxMS","vyMS","vzMS","tempC","rhPct","convergenceS","liftKm","shearMSKm","front"],me=$t.length,Ze=ne*fe,ke=Be/ne,Xt=16,kt=8,bt=Xt+kt,St={seed:1729,humidity:74,temperature:21,pressure:1e3,lift:1,shear:1},Qt={classic:"Broad currents",alternating:"Counter-flowing jets",single:"One reverse band"},_t={classic:"Original forcing",paired:"Highs and lows",cyclones:"Cyclones",highs:"Anticyclones"},At={jets:"classic",systems:"classic",exchange:1,polar:0,lobes:0,crown:0,radiusKm:6371,bands:1,jet:1,eddies:14,spin:1,drift:1,inflow:1},It={exchange:[0,1],polar:[0,2],lobes:[0,8],crown:[0,8],radiusKm:[500,12e4],bands:[.25,6],jet:[-3,3],eddies:[0,24],spin:[-2,2],drift:[-3,3],inflow:[0,2]},De=e=>Ae.subarray(3*e,3*e+3);var Ae=new Float64Array(Ze*3);for(let e=0;e<fe;e++){let t=xe(e*ke-Fr/2),r=He(1-t*t);for(let n=0;n<ne;n++)Ae.set([Ne(n*ke)*r,t,xe(n*ke)*r],(e*ne+n)*3)}function Bn(e){for(let[t,r,n]of[...Object.entries(It).map(([o,i])=>[o,...i]),["seed",0,4294967295],["humidity",0,100],["temperature",-5,38],["pressure",0,2e3],["lift",0,2],["shear",0,2]])if(!Number.isFinite(e[t])||e[t]<r||e[t]>n)throw Error("Invalid "+t);if(!Object.hasOwn(Qt,e.jets)||!Object.hasOwn(_t,e.systems))throw Error("Invalid circulation");if(!Number.isInteger(e.crown)||!Number.isInteger(e.lobes))throw Error("Invalid polar count");if(!Number.isInteger(e.eddies))throw Error("Invalid eddies");if(!Number.isInteger(e.seed)||e.pressure&&e.pressure<500)throw Error("Invalid seed or pressure")}function pe(e,t,r,n,o,i){let s=Math.atan2(o,r)/ke+ne,l=Math.atan2(n,He(r*r+o*o))/ke+(fe-1)/2,u=Math.floor(s),c=Math.min(fe-2,Math.max(0,Math.floor(l))),a=(c*ne+u%ne)*t,f=(c*ne+(u+1)%ne)*t,h=s-u,m=l-c,p=t*ne;for(let d=0;d<t;d++)i[d]=(1-m)*((1-h)*e[a+d]+h*e[f+d])+m*((1-h)*e[a+p+d]+h*e[f+p+d]);return i}function Er(e,t,r,n,o=new Float64Array(me)){let i=t*t+r*r+n*n;if(!(i>0)||!Number.isFinite(i))throw Error("Expected a direction");pe(e.data,me,t,r,n,o);let s=(o[0]*t+o[1]*r+o[2]*n)/i;return o[0]-=t*s,o[1]-=r*s,o[2]-=n*s,o}function Zn(e){let t=Te(e.seed),r=t()*Be,n=Array.from({length:e.eddies},(o,i)=>{let s=(i%2?-1:1)*(.28+.53*t());return{y:s,r:He(1-s*s),lon:r+i*2.39996+.55*t(),drift:.008+.009*t(),scale:.43+.36*t(),spin:(i%3?1:-1)*Math.sign(s)*(.42+.21*t()),phase:Be*t()}});for(let[o,i]of n.entries())i.low=1,e.systems!=="classic"&&(i.low=e.systems==="highs"||e.systems==="paired"&&o%4>=2?-1:1,i.spin=-i.low*Math.sign(i.y)*Math.abs(i.spin));for(let o of[-1,1])for(let i=0;i<e.crown;i++)n.push({r:.31,y:o*He(1-.31*.31),lon:r+i*Be/e.crown,drift:o*.004,scale:.17,spin:-o*1.16,phase:r+i,low:1});return{phase:r,storms:n,p:e,reverse:.24*xe(r)}}function Yt({phase:e,storms:t,p:r,reverse:n},o,i){o*=r.drift;let s=e+o*.011,l=Ne(s),u=xe(s);for(let c of t){let a=c.lon+o*c.drift;c.x=Ne(a)*c.r,c.z=xe(a)*c.r,c.strength=.8+.2*xe(c.phase+.048*o)}for(let c=0;c<Ze;c++){let a=Ae[3*c],f=Ae[3*c+1],h=Ae[3*c+2],m=l*a+u*h,p=l*h-u*a,d=f*r.bands,g=r.jet*(.009-.027*Ne(5.6*d)+.012*xe(11*d+4*m)),k=0;if(r.jets!=="classic"){let v=f+.014*xe(8*m+5*p+o*.026),y=r.jets==="single"?(Math.abs(v-n)-.48/r.bands)*19:1.9*Ne(5.6*r.bands*v),C=Math.tanh(y);g=.042*r.jet*C,k=(1-C*C)*Math.abs(r.jet)}let x=-g*h,w=0,M=g*a,E=0;if(k){let v=xe(13*m+10*p+6*f+.047*o),y=.018*k*v;x-=y*a*f,w+=y*(1-f*f),M-=y*h*f,E+=k*(.3+.55*v)}if(r.polar&&Math.abs(f)>.75){let v=He(a*a+h*h),y=Math.atan2(h,a)-e-.004*o,C=r.lobes?Be/r.lobes:Be,S=y-C*Math.round(y/C),b=r.lobes>=3&&f>0,j=b?.29/Ne(S):.29,P=Math.exp(-(((v-j)/.053)**2)),K=Math.exp(-((v/.145)**2)),A=r.polar*(.56*K+.19*P),I=b?A*Math.tan(S)*P:0;x+=-h*A+a*I,M+=a*A+h*I,w-=v*v*I/f,E+=r.polar*(1.25*P-.65*K)}for(let v of t){let y=a*v.x+f*v.y+h*v.z,C=1-2*(1-y)/(v.scale*v.scale);if(C<=0)continue;let S=C*C*v.strength,b=S*v.spin*r.spin,j=.067*S*r.inflow*v.low;x+=b*(v.y*h-v.z*f)+j*(v.x-y*a),w+=b*(v.z*a-v.x*h)+j*(v.y-y*f),M+=b*(v.x*f-v.y*a)+j*(v.z-y*h),E+=S*v.low}if(r.exchange<1&&Math.abs(f)<.28){let v=w*(1-r.exchange)*Math.exp(-((f/.115)**2));x+=v*f*a/(1-f*f),M+=v*f*h/(1-f*f),w-=v}let F=5*c;i[F]=x,i[F+1]=w,i[F+2]=M;let O=f+.105*xe(5*m+2*p)+.075*Ne(7*p-3*m+o*.019)+.04*xe(11*m+8*p);i[F+3]=Math.tanh((.51-Math.abs(O))*8),i[F+4]=.52*xe(6*p+3*m+8*f)+.31*Ne(10*m-7*p+4*f)+.21*xe(17*f+9*p)+.65*E}}function Vn(e,t){let r=e.current,n=e.scratch,o=new Float64Array(5);for(let i=0;i<Ze;i++){let s=i*5,l=Ae[3*i],u=Ae[3*i+1],c=Ae[3*i+2];pe(r,5,l-r[s],u-r[s+1],c-r[s+2],o);let a=l*o[0]+u*o[1]+c*o[2];n[s]=.54*(o[0]-l*a)+.46*t[s],n[s+1]=.54*(o[1]-u*a)+.46*t[s+1],n[s+2]=.54*(o[2]-c*a)+.46*t[s+2],n[s+3]=.979*o[3]+.021*t[s+3],n[s+4]=.96*o[4]+.04*t[s+4]}e.scratch=r,e.current=n,e.tick++}function Jn(e,t,r){let n=t.radiusKm*1e3/ze,o=new Float64Array(5),i=new Float64Array(5);for(let s=0;s<Ze;s++){let l=5*s,u=me*s,c=Ae[3*s],a=Ae[3*s+1],f=Ae[3*s+2],h=He(c*c+f*f),m=h?-f/h:1,p=h?c/h:0,d=0,g=0;for(let F=0;F<2;F++){let O=F?-a*p:m,v=F?h:0,y=F?a*m:p;pe(e,5,c+O*ke,a+v*ke,f+y*ke,o),pe(e,5,c-O*ke,a-v*ke,f-y*ke,i),d+=((o[0]-i[0])*O+(o[1]-i[1])*v+(o[2]-i[2])*y)/(2*ke),g+=(o[3]-i[3])**2}let k=e[l+3],x=e[l+4],w=B(He(g)*1.35)*Math.exp(-12*k*k),M=B(-d*8,-1,1),E=B(t.shear*(.35+4.1*w+Math.hypot(e[l],e[l+1],e[l+2])*35),0,8);r[u]=e[l]*n,r[u+1]=e[l+1]*n,r[u+2]=e[l+2]*n,r[u+3]=B(t.temperature+k*7-16*a*a,-5,38),r[u+4]=B(t.humidity*(.85+.25*x+.14*w+.055*M),0,100),r[u+5]=-d/ze,r[u+6]=B(t.lift*(.24+1.39*w+.78*M+.47*x+.37*Math.max(0,k)),0,4),r[u+7]=E,r[u+8]=w}}function jr(e={}){let t=Object.freeze({...St,...At,...e});Bn(t);let r=Zn(t),n=new Float32Array(Ze*5),o=new Map,i;return function(l,u){if(!["analytic","fluid"].includes(l)||!Number.isSafeInteger(u)||u<0||u>4294967295)throw Error("Expected analytic or fluid and a uint32 tick");let c={mode:l,tick:u,settings:t,data:new Float32Array(Ze*me),steps:0};if(!t.pressure)return c;function a(h){let m=o.get(h);if(!m||m.tick>u){let p=new Float32Array(n.length);Yt(r,h-Xt,p),m={tick:h-Xt,current:p,scratch:new Float32Array(n.length)},o.set(h,m)}for(;m.tick<u;)i!==m.tick+1&&(i=m.tick+1,Yt(r,i,n)),Vn(m,n),c.steps++;return m.current}let f=n;if(l==="analytic")Yt(r,u,n),i=u;else{let h=u%bt,m=u-h,p=m+(h<kt?-bt:bt);for(let d of o.keys())d!==m&&d!==p&&o.delete(d);if(f=a(m),h<kt){let d=a(m-bt),g=h/kt,k=g*g*(3-2*g);for(let x=0;x<n.length;x++)n[x]=d[x]*(1-k)+f[x]*k;f=n,i=void 0}else a(p)}return Jn(f,t,c.data),c}}var er=512;function Yn(e){if(!Number.isInteger(e)||e<0||e>=er)throw Error("Invalid site");let t=1-2*(e+.5)/er,r=Math.sqrt(1-t*t),n=e*2.399963229728653;return[r*Math.cos(n),t,r*Math.sin(n)]}function Ct(e){let{seed:t,pressure:r,humidity:n,lift:o}=e.settings,i=new Ue({random:Te(t^40641)}),s=new Float64Array(me),l=e.tick*(e.settings.drift??1)*.012,u=Math.cos(l),c=Math.sin(l);function a(m,p,d,g={}){if(!r){for(let L of["rh","temp","lift","shear","convergence","front","wind","bearing","lapse","cap","width","detail","cover","tower"])g[L]=0;return g}Er(e,m,p,d,s);let[k,x,w,M,E,F,O,v,y]=s,C=ze/((e.settings.radiusKm??6371)*1e3)*(1.55+.14*v),S=m-C*k,b=p-C*x+.022*y+.007*M,j=d-C*w,P=u*S+c*j,K=u*j-c*S,A=i.noise3d(P*10,b*10,K*10),I=21,H=I*b+.96*A,T=.51*A+.43*i.noise3d(I*P,H,I*K)+.33*i.noise3d(I*P*2.7,H*2.7,I*K*2.7)+.21*i.noise3d(I*P*6,H*6,I*K*6);if(g.rh=B(E+.255*n*T,0,100),g.temp=M,g.lift=B(O+o*T*.83,0,4),g.shear=v,g.convergence=F,g.front=y,g.wind=Math.hypot(k,x,w),g.bearing=(Math.atan2(p*(m*k+d*w)-(1-p*p)*x,m*w-d*k)*180/Math.PI+360)%360,g.lapse=B(5.7+.108*M+.57*T-.4*v-.64*y,3,9.5),g.cap=B(3.2+.18*M-.5*v+T,1,11),g.width=B(3+v*.79+y*2,1,10),g.detail=T,e.boundary&&(e.boundary.adjust(m,p,d,g),e.boundary.overview))return e.boundary.overview(g);let J=17.67*g.temp/(243.5+g.temp)+Math.log(Math.max(1,g.rh)/100),D=.125*Math.max(0,g.temp-243.5*J/(17.67-J));return g.cover=r&&g.rh>=35?B((g.lift-D)*1.6):0,g.tower=B((g.lapse-6.4)*.66)*B(g.cap/4),g}function f(m,p){if(!Number.isInteger(m)||m<0||m>4294967295)throw Error("Expected a uint32 cloud ID");if(p.length!==3||!p.every(Number.isFinite)||Math.abs(Math.hypot(...p)-1)>1e-6)throw Error("Expected a unit direction");let d=a(...p),g=t+Math.imul(m+1,2025138589)>>>0,k={id:m,seed:g,xyz:p,kind:"Clear air",baseM:null,topM:null,tau:0,local:d};if(!r||d.rh<(e.boundary?.minRH??35))return k;let{rh:x,temp:w,lift:M,shear:E,bearing:F,lapse:O,cap:v,width:y}=d,C=e.boundary?.params?.(d)??{...Mt,rh:x,temp:w,lift:M,shear:E,bearing:F,lapse:O,cap:v,width:y,pressure:r},S=yt(C);return S.depth>0&&(k.kind=S.kind,k.baseM=S.base,k.topM=S.top,k.tau=S.tau,k.recipe={tool:"Atmos",version:1,seed:g,params:C,block:0,resolution:96}),k}let h=m=>f(m,Yn(m));return{at:a,parcelAt:f,site:h,sites:()=>Array.from({length:er},(m,p)=>h(p))}}function Xn(e){return e===null?"Unknown":["Airless","Trace","Thin","Moderate","Dense","Massive"][[1e-9,.001,.1,10,100].filter(r=>e>=r).length]}var tr={equilibrium:null,atmosphere:"Unknown",heating:"Unknown"};function Or(e,t){let r=t?"Deep envelope":Xn(e.pressure),n=r==="Airless"?"None":e.atmosphere,o=["Airless","Deep envelope"].includes(r)?r:r==="Unknown"?"Pressure unknown":r+" "+(n==="Unknown"?"atmosphere":n+" atmosphere"),i=e.temp===null?"Equilibrium":t?"Reference":"Surface",s=e.temp===null||e.equilibrium===null?null:e.temp-e.equilibrium;return{pressure:r,gas:n,air:o,basis:i,delta:s,heating:e.heating}}var rr={Water:{triple:.0061,freeze:273.16,critical:647.096,fits:[[273,303,5.40221,1838.675,-31.737],[304,333,5.20389,1733.926,-39.485],[334,363,5.0768,1659.793,-45.854],[344,373,5.08354,1663.125,-45.622],[379,573,3.55959,643.748,-198.043]]},Methane:{triple:.1169,freeze:90.67,critical:190.6,fits:[[90.99,189.99,3.9895,443.028,-.49]]},Ammonia:{triple:.0606,freeze:194.95,critical:405.4,fits:[[164,239.6,3.18757,506.713,-80.78],[239.6,371.5,4.86886,1113.928,-10.409]]}};function Kr(e,t){let r=rr[e]?.fits.find(([s,l])=>t>=s&&t<=l);if(!r)return null;let[,,n,o,i]=r;return 10**(n-o/(t+i))}function $n(e,t,r){let n=6371*Math.cbrt(e.mass),o=e.coverage*(1-(1-Math.min(e.depth/n,1))**3)/5.51;e.depth>n&&r.push("Depth exceeds the estimated radius."),o>2*e.water?t.push("This ocean needs roughly "+Number(o.toPrecision(3))+"% water by mass, beyond the inventory."):o>e.water&&r.push("The estimated ocean mass exceeds the available water.")}function Qn(e){let{atmosphere:t,pressure:r,temp:n}=e;if(n===null||r===null||r<1e-9)return!1;if(t==="N\u2082"&&n<126.2)return n<63.14||n>126||r>=10**(3.7362-264.651/(n-6.788));if(t==="CO\u2082"&&n<304.23)return n>=216.58?r>=5.185:n>=154.26&&n<=195.89?r>=10**(6.81228-1301.679/(n-3.494)):n<154.26||r>=1;let o={"CH\u2084":"Methane","H\u2082O":"Water","NH\u2083":"Ammonia"}[t];return!!o&&n<rr[o].critical&&r>=(Kr(o,n)??0)}function Pr(e,t){let r=[],n=[],{pressure:o,temp:i,liquid:s}=e;if(i===null&&n.push("Only equilibrium temperature is known."),!t.hidden&&o===null&&n.push("Surface pressure is unknown."),["Greenhouse","Runaway greenhouse"].includes(e.heating)&&(t.pressure==="Airless"?r.push("Greenhouse heating requires an atmosphere."):!t.hidden&&o!==null&&o<.1?n.push("Check whether this thin gas column can sustain the proposed warming."):t.delta!==null&&t.delta<=0&&n.push("There is no positive temperature offset to explain.")),e.coverage>0)if(t.hidden)r.push("A deep envelope hides the proposed liquid surface.");else if(t.pressure==="Airless")r.push("Exposed liquid requires an atmosphere.");else{s==="Water"&&(!e.water||e.phase!=="Condensed")?r.push("The inventory has no condensed water."):s==="Water"&&$n(e,r,n),s==="Methane"&&!e.carbon&&r.push("The inventory has no carbon compounds."),s==="Ammonia"&&!e.other&&r.push("The inventory has no other volatiles for ammonia.");let u=rr[s];if(!u)n.push("No pure-fluid curve for this liquid.");else if(o!==null&&o<u.triple)r.push("Pressure is below the "+s.toLowerCase()+" triple point.");else if(i!==null){if(i>=u.critical)r.push("At or above the "+s.toLowerCase()+" critical temperature.");else if(i<u.freeze)o===null||o>10||i>u.freeze-2?n.push("Freezing needs a pressure-dependent melting curve."):r.push("Below the approximate freezing point of pure "+s.toLowerCase()+".");else if(o!==null){let c=Kr(s,i);c===null?n.push("Outside the vapor pressure fit."):o<.98*c?r.push("Boils here. Saturation pressure is about "+Number(c.toPrecision(3))+" bar."):o<=1.02*c?n.push("Within 2% of the boiling boundary."):o>100&&n.push("High-pressure phases need a separate check.")}}}return!t.hidden&&Qn(e)&&n.push("Check condensation of the main gas at its partial pressure."),{status:r.length?"Excluded":n.length?"Review":"Pass",reasons:[...r,...n]}}var Tr={solids:10,growth:1.5,clear:3,cooling:1,gas:360,ice:0,flux:1,loss:0,tidal:0,strength:.84,intrusion:40};var _n=[1e-12,1e-8,1e-4,.01,.3,2,10,50,1300],eo=[1500,900,500,350,250,180,120,80,40];function Nr(e,t,r,n){let o=t>=.5?"G":t>=.01?"N":t>=1e-4?"E":r>=.002?"I":"R",i=_n.filter(l=>e>=l).length,s=eo.filter(l=>n<l).length;return{family:o,size:i,band:s,code:o+i+"\xB7T"+s}}function Dr(e,t,r){if(t.fraction>=.01)return{name:"Deep envelope",kind:"gas"};if(t.mass<1e-4)return{name:"Small body",kind:"clump"};if(t.temp>=1500)return{name:"Hot surface",kind:"lava"};let n=e.ice>=1&&t.temp<250,o=90*t.core**.3*Math.exp((4500-t.age)/4200)+e.tidal,i=e.strength/(r?.65:1),s,l;return n?(s="ice",l=i>=1?"Mobile ice shell":"Fractured ice"):o<24?(s="crater",l="Cold stagnant lid"):o>500&&e.intrusion<55?(s="lava",l="Heat pipes"):o>110&&e.intrusion>=65?(s="soft",l="Squishy lid"):i>=1?(s="plates",l="Mobile lid"):i>=.87?(s="soft",l="Regional mobility"):(s="plume",l="Stagnant lid"),{name:l,kind:s,heat:o,ratio:i,scale:3*(n?150:1200)/o}}var to=318,ro=["Frigid","Cold","Cool","Temperate","Warm","Hot","Torrid"],no=e=>ro[[90,170,250,330,500,1e3].filter(t=>e>=t).length],oo={Earth:[.002,.02,.2,2,10],Neptune:[4,10,25,62.5],Jupiter:[.2,2,10]};function io(e,t){let r=oo[t],n=t==="Jupiter"?to:1,o=r.filter(s=>e>=s*n).length,i=["Micro","Mini","Sub","","Super","Mega"][5-r.length+o];return{family:t,prefix:i,name:i?i+"-"+t:t,lower:r[o-1]??0,upper:r[o]??null,unit:n===1?"M\u2295":"M\u2643"}}var nr={mass:1,temp:288,...tr,shape:"Auto",metal:32,carbon:0,water:.023,other:0,gas:0,phase:"Condensed",pressure:1,coverage:71,liquid:"Water",depth:3.7,floor:"None"},Hr={shape:["Auto","Round","Irregular"],phase:["Condensed","Vapor","Supercritical"],atmosphere:["Unknown","N\u2082","CO\u2082","H\u2082/He","H\u2082O","CH\u2084","NH\u2083","Other"],heating:["Unknown","Radiative","Greenhouse","Runaway greenhouse","Internally heated"],liquid:["Water","Methane","Hydrocarbons","Ammonia","Other"],floor:["None","VI","VII"]};function qr(e){let t=100-(e.metal+e.carbon+e.water+e.other+e.gas);return Math.abs(t)<1e-12?0:t}function so(e){e={...tr,...e};let t={};for(let r of Object.keys(nr)){let n=e[r];if(Hr[r]){if(!Hr[r].includes(n))throw Error("Choose a valid "+r+".")}else if(!["pressure","temp","equilibrium"].includes(r)||n!==null){let o={mass:1e6,temp:1e6,equilibrium:1e6,pressure:1e12,depth:1e6}[r]??100;if(!Number.isFinite(n)||n<0||n>o||r==="mass"&&n<1e-30)throw Error("Check "+r+" and enter a value from "+(r==="mass"?"1e-30":"0")+" to "+o+".")}t[r]=n}if(t.temp===null&&t.equilibrium===null)throw Error("Enter a surface or equilibrium temperature.");if(qr(t)<0)throw Error("The ingredients exceed 100% of the total mass. Reduce one share.");return t}function ao(e){let t=[];if(e.gas>25&&t.push("H/He-rich"),e.metal>50&&t.push("Metal-rich"),e.carbon>25&&t.push("Carbon-rich"),e.water>25&&e.phase==="Condensed"&&t.push("Water-rich"),!t.length){let r=e.gas>=1||e.other>25||e.water>25&&e.phase!=="Condensed";t.push(r?"Volatile envelope":"Rocky")}return t}function lo(e,t){return t?"No exposed surface":e.pressure===null?"Unknown":e.pressure<1e-9?"Airless":e.coverage?e.coverage<10?"Lakes":e.coverage<100?"Seas":e.liquid==="Water"&&e.water>0&&e.phase==="Condensed"&&e.depth>=200&&e.floor!=="None"?"Ice-floored ocean":"Global ocean":"Dry"}function co(e){let[t,...r]=ao(e),n=t==="H/He-rich"?"Jupiter":t==="Volatile envelope"?"Neptune":"Earth",o=n!=="Earth"||e.gas>=1,s=!o&&(e.shape==="Irregular"||e.shape==="Auto"&&e.mass<1e-4)?null:io(e.mass,n),l=lo(e,o),u=["Lakes","Seas","Ice-floored ocean","Global ocean"].includes(l),c=no(e.temp??e.equilibrium),a=Or(e,o),f=[e.temp===null?c+" (equilibrium)":c,l==="Unknown"?"Surface unknown":l,t,s?s.name+" class":"Irregular body",...["Unknown","Airless","Deep envelope"].includes(a.pressure)?[]:[a.air],...a.heating==="Unknown"?[]:[a.heating]].join(" \xB7 "),h={thermal:c,surface:l,composition:t,overlap:r,mass:s,name:f,hidden:o,wet:u,...a};return{...h,check:Pr(e,h)}}function Lr(e){let t=so(e),r=co(t),n=t.temp??t.equilibrium,{mass:o}=t,i=t.gas/100,s={...Nr(o,i,(t.water+t.other)/100,n),mass:o,temp:n,core:o*(1-i),gas:o*i,fraction:i,age:4500},l={...Tr,ice:t.gas===100?0:100*(t.water+t.other)/(100-t.gas),gas:s.gas,solids:s.core},u;return r.hidden?u={kind:"gas",name:"Deep envelope"}:r.mass?u=Dr(l,{...s,mass:Math.max(1e-4,o)},!1):u={kind:"clump",name:"Irregular body"},{body:s,p:l,shell:u,inventory:t,taxonomy:r}}var Rr=Math.cos(.24),Ur=Math.sin(.24);function Wr(e){let t=Math.min(e*.26,(180-e)*.42),r=Math.sin((e/2-t)*Math.PI/180),n=Math.sin((e/2+t)*Math.PI/180);return(o,i)=>{let s=Rr*o-Ur*i,l=Ur*o+Rr*i,u=s/(s<0?r:n),c=u*u+l*l;return c>1?null:{a:u,y:l,r:Math.sqrt(c)}}}var _=e=>Math.max(0,Math.min(1,e)),se=(e,t,r)=>e+(t-e)*r,ae=(e,t,r)=>e.map((n,o)=>se(n,t[o],_(r)));function or(e){let t=e>>>0;return()=>(t=Math.imul(t,1664525)+1013904223>>>0,t/4294967296)}function zt(e){let t=or(e),r=Float32Array.from({length:65536},()=>t()*2-1);return function(o,i,s=0){let l=Math.floor(o),u=Math.floor(i),c=Math.floor(s),a=l+u*173+c*1987;o-=l,i-=u,s-=c,o*=o*(3-2*o),i*=i*(3-2*i),s*=s*(3-2*s);let f=a&65535,h=a+173&65535,m=a+1987&65535,p=a+2160&65535;return se(se(se(r[f],r[f+1&65535],o),se(r[h],r[h+1&65535],o),i),se(se(r[m],r[m+1&65535],o),se(r[p],r[p+1&65535],o),i),s)}}var Gr={mixed:["Mixed grains",2,"#c9a784","Small bodies keep their metal, silicate and volatile grains together."],metal:["Metal core",11,"#ffdf8b","Dense metal assigned to the center of the body."],mantle:["Mixed mantle",4.5,"#dd783d","Surviving silicate plus any water and metal assigned to the mantle."],rock:["Silicate mantle",4.5,"#df6934","The remainder of the dry material forms a rocky shell."],carbon:["Carbon compounds",3,"#be9fd7","All carbon-bearing material shares one illustrative density."],other:["Other volatiles",1.3,"#59bda2","Other volatile compounds such as ammonia."],water:["Water and ice",1.5,"#64c6ef","Condensed water includes ice and liquid at any depth."],fluid:["Water envelope",.8,"#a4c0e3","An illustrative hot water layer with unresolved pressure and temperature gradients."],ice:["Volatiles",1.5,"#9ee7f7","Water and other volatile material delivered with solids. Its phase is unresolved."],deep:["Deep H/He",1.8,"#6486df","A dense inner region illustrates compression. Its edge does not predict a metallic transition."],gas:["Outer H/He",.45,"#48cabb","Captured gas that remains after escape, outside any dense inner region."]};function Br({opening:e,rows:t,focus:r},n,o){let i=Wr(e),s=t.map(l=>{let u=Gr[l.id][2];return{...l,rgb:u.match(/[a-f0-9]{2}/gi).map(c=>parseInt(c,16))}});return(l,u)=>{let c=i(l,u);if(!c)return null;let{a,y:f,r:h}=c,m=s.find(D=>h<=D.outer),{inner:p,outer:d,id:g,rgb:k}=m,x=(h-p)/(d-p),w=a<0?-a:a,M=g==="rock"||g==="mantle",E=g==="mixed",F=g==="fluid"||g==="gas"||g==="deep",O=n(6*a,7*f,h*3),v=n(20*a+2*O,24*f-2*O,6*h),y=n(132*a,132*f,13),C=n(12*a+O,27*h+3*O,4*f+v),S=.5+.5*Math.sin(h*74+O*9+v*2),b=F?C*.28+.08*S:E?.4*v+.34*y:.23*O+.17*v+.12*S,j=k;M&&(j=ae(k,[255,181,49],_(.7-x+.34*O+.36*v))),g==="metal"&&(j=ae(k,[255,252,205],1-x)),g==="ice"&&(j=ae(k,[40,115,180],_(.7-.86*x+.44*O)));let K=(1-.53*((1-e/180)*Math.exp(-14*w)))*(a<0?1-.79*(1-e/180):1),A=Math.min(d-h,h-p),I=E?0:.5*Math.exp(-Math.abs(d-h)*o*.43),H=K*(1.03+b+.09*y-.28*x-.14*f)+I,T=r===g,J=r&&!T?.48:1;return j.map(D=>J*(D*H+(T&&A<3/o?95:0)))}}var Fe=(e,t)=>Math.exp(-(e*e)/(t*t));function Zr({body:e,shell:t,p:r,inventory:n,taxonomy:o},i,s=0,l=0,u=null){let c=zt(i),a=or(i),f=u&&Br(u,c,s),h=t.kind==="gas",m=t.kind==="ice",p=t.kind==="clump",d=-1/0;if(n&&o.wet)if(n.coverage===100)d=1/0;else{let S=new Float32Array(2048);for(let b=0;b<S.length;b++){let j=1-(2*b+1)/S.length,P=Math.sqrt(1-j*j),K=b*2.39996323,A=P*Math.cos(K),I=P*Math.sin(K);S[b]=c(3*A,3*j,3*I)+.48*c(8*A,8*j,8*I)+.22*c(24*A,24*j,24*I)+.1*c(94*A,94*j,94*I)}d=S.sort()[Math.floor(n.coverage*S.length/100)]}let g=Math.cos(l),k=Math.sin(l),x=Array.from({length:32},()=>{let S=a()*6.283,b=2*a()-1,j=Math.sqrt(1-b*b);return[j*Math.cos(S),b,j*Math.sin(S),a()]}),w=Math.round(Math.log10(1+e.mass)*8)/8,M=_(Math.round((t.heat||0)/50)/13),E=_(w/3),F=r.ice>=1&&e.temp<260?[141,165,177]:e.temp>400?[158,93,57]:[156,120,92],O=e.temp>450?[181,98,75]:e.fraction<.7?[69,161,182]:e.temp<95?[170,152,126]:[172,100,59],v=_(Math.log10(e.mass+1)/4),y=new Float32Array(s),C=0;return(S,b,j,P)=>{let K=S*g+j*k,A=b,I=j*g-S*k,H=c(3*K,3*A,3*I),T=c(8*K,8*A,8*I),J=c(24*K,24*A,24*I),D=c(94*K,94*A,94*I),L=H+.48*T+.22*J+.1*D,Y=K+.07*T+.02*J;if(s&&p&&Math.hypot(S,b*1.12)>.83+.15*H+.039*T+.008*J)return null;if(f){let V=f(S,b);if(V)return V}let N,z=0;if(h){let V=Math.hypot((K-.29)*.7,A-.32),q=Math.sin(V*88+1.6*H)*Fe(V,.16)*_(I*3),Q=A+.027*L+.025*q+.016*c(K*6,A*15,I*6),oe=c(Y*1.8,Q*22,I*1.8)+.55*c(K*4,Q*67,I*4)+.14*J+.09*D,ie=_(.5+.36*oe+.19*Math.cos(Q*33));N=ae(O,[255,239,207],ie*(.48+v*.6)),N=ae(N,[199,70,30],Fe(V,.077)*_(I*5)*E)}else{let V=-3,q=-3,Q=0,oe=0,ie=t.kind==="soft"?28:14;for(let re=0;re<ie;re++){let ge=x[re],Se=ge[0]*Y+ge[1]*(A+.052*J)+ge[2]*(I+.07*T);Se>V?(q=V,oe=Q,V=Se,Q=re):Se>q&&(q=Se,oe=re)}let le=V-q,Me=Math.sqrt(Math.max(0,2-2*(x[Q][0]*K+x[Q][1]*A+x[Q][2]*I))),be=x[Q][3],he=Me/(.06+.16*be),ve=Fe(he,.55),ye=Fe(he-1,.14),Oe=Fe(le,.026);if(z=L*.24+.025*D,N=F,t.kind==="plates"||t.kind==="soft"){let re=Math.sin((Q+oe)*8.47),ge=t.kind==="plates"?.035:.085;z+=.55*Fe(le,ge)*re*(.8+.6*J)+.12*be,N=ae([37,70,78],[204,152,90],_((z+.05)*3)),N=ae(N,[249,225,176],(z-.25)*3.6),t.kind==="soft"&&(z+=.25*ye+.2*ve)}else if(m){let re=Oe*(t.ratio>=1?1:.34)+.55*Fe(c(2*K,2*A,2*I)+.05*T,.038);z=.38*z-.16*re,N=ae([200,225,226],[83,46,36],re)}else if(t.kind==="lava"){let re=_((L-.13)*1.6+.9*ye+ve+.23*Oe);N=ae([63,52,52],[248,177,65],.45+J*.22+L*.3),N=ae(N,[255,74,12],re),z+=.13*ye-.12*ve}else t.kind==="plume"?(z+=.48*ve+.21*ye-.34*Fe(he,.13),N=ae(F,[247,185,92],.7*ye+ve+M*.2)):(z+=.09*ye-.17*Fe(he,.84)+.02*D,N=ae(F,[95,91,93],.4-H*.5));if(n&&(n.carbon>25&&(N=ae(N,[54,47,64],.72+.18*T)),n.metal>50&&(N=ae(N,[156,148,143],.7+.18*H)),L<d)){let re=_(1-(d-L)*4),ge=n.liquid==="Hydrocarbons"?[42,33,32]:n.liquid==="Ammonia"?[53,93,89]:[20,72,119];N=ae(ge,[74,179,174],.75*re+.12*(1+T)),z=.009*J}e.family==="E"&&(N=ae(N,[223,195,155],.31+.21*T))}if(!s)return{wet:!h&&L<d,rgb:N,relief:p?.83+.15*H+.039*T+.008*J:1+.025*z,texture:L};let U=h?1:Math.min(1.65,Math.max(.43,1+(y[P]-z+C-z)*s*.016));y[P]=C=z;let $=_(.85*j-.45*S-.39*b),G=p?0:Math.pow(1-j,3)*.25,X=(.18+.87*$**.64)*U*(1+.18*L+.09*D);return N.map(V=>V*X+G*V)}}var Jr={O2:31.9988,CO2:44.0095,H2:2.01588,He:4.0026,Ar:39.948};function Ft(e){let t=e==="methane";return{pressure:t?147:101.3,gasT:t?94:288,gas:"O2",mix:t?0:21,humidity:72,flux:t?9:180,albedo:9,startT:{water:293,sea:288,brine:261,methane:94,oil:293,basalt:1450}[e],hours:2,mixed:.5,pores:0,initialIce:0,bedDelta:0,windAngle:0,drag:20,packet:!1}}var uo={water:[273.15,4180,333500,917,248e4],sea:[271.35,3990,333500,917,248e4],brine:[253,3500,285e3,950,248e4],methane:[90.69,3500,58600,492,51e4],oil:[null,1900,0,0,0],basalt:[null,1200,0,0,0]},Ve=(e,t,r)=>Math.max(t,Math.min(r,e));function Vr(e,t,r,n){let o=t+(r-t)*n*.01,i=t<=e?0:r>=e?null:100*(t-e)/(t-r);return{bulk:o,threshold:i,floats:o<e,freeboard:Math.max(0,1-o/e)}}function Yr(e,t=0){let r=e.fluid==="methane",[n,o,i,s,l]=uo[e.fluid],u=e.pressure*1e3,c=8314.462618,a=28.0134+(Jr[e.gas]-28.0134)*e.mix*.01,f=r?16.043:18.015,h=q=>l?r?1e5*10**(3.9838-443.028/(Ve(q,90.99,189)-.49)):611.2*Math.exp(17.67*(Ve(q,240,373)-273.15)/(Ve(q,240,373)-29.65)):0,m=Math.min(.95*u,h(e.gasT)*e.humidity*.01),p=Math.min(e.depth,e.mixed),d=e.event,g=d?d.liquidKgM2+d.solidKgM2:0,k=e.rho*p+g,x=10,w=m*f*x/(c*e.gasT),M=(u-m)*a/(c*e.gasT),E=n??e.startT,F=d?g*o*(d.kelvin-E)-d.solidKgM2*i:0,O=(k-g)*(o*(e.startT-E)-i*e.initialIce/100)+F,v=O,y=w,C=0,S=e.startT,b=0,j={stellar:0,radiation:0,air:0,bed:0,waves:0},P=[],K=480,A=e.hours*3600/K,I=()=>M+y/x,H=!1;for(let q=0;q<=K;q++){let Q=k+w-y;if(b=n?Ve(-v/(Q*i),0,1):0,S=E+(v/Q+b*i)/o,q%10===0&&P.push({hours:q*e.hours/K,T:S,liquid:Q*(1-b),solid:Q*b,vapor:y}),q===K)break;let oe=T()*b,ie=.0012*e.wind*(1-.85*oe),le={waves:t,stellar:e.flux*(1-(e.albedo*.01*(1-oe)+.65*oe)),radiation:.96*5670374419e-17*(e.gasT**4-Math.max(0,S)**4),air:ie*I()*1e3*(e.gasT-S),bed:2*(e.startT+e.bedDelta-S)/Math.max(1,e.depth)},Me=Ve((h(S)*f/(c*Math.max(1,S))-y/x)*ie*A/(1+ie*A/x),-y,Math.max(0,Q-.001*k)),be=(le.stellar+le.radiation+le.air+le.bed+le.waves)*A-Me*l,he=Math.min(1,Q*o*.5/Math.max(1e-20,Math.abs(be)));he<1&&(H=!0);for(let ve in le)j[ve]+=le[ve]*A*he;y+=Me*he,v+=be*he,C=A?be*he/A:0}function T(){return s&&Vr(e.rho,s,I(),e.pores).floats?1:0}let J=I(),D=s?Vr(e.rho,s,J,e.pores):null,L=P.at(-1),Y=D?.floats?b:0,N=D&&!D.floats?L.solid/D.bulk:0,z=y/x*c*e.gasT/f,U=u-m+z,$=!!l&&(h(S)>=U||S>(r?189:373)||S<(r?77:235)||h(e.gasT)*e.humidity*.01>u*.95),G=Object.values(j).reduce((q,Q)=>q+Q,0),X=y-w,V=e.mu*(n?Math.exp(Ve(-(.023*(S-{methane:94,sea:288,water:293,brine:261}[e.fluid])),-2,2)):1);return{material:l?r?"CH4":"H2O":e.fluid,air:J,pressurePa:U,net:C,T:S,freeze:n,ice:D,frozen:b,cover:Y,bedIce:N,layer:p,invalid:$,limited:H,viscosity:V,history:P,ledger:j,added:g,rainHeat:F,evaporation:X,phaseJ:X*l-(L.solid-P[0].solid)*i,balanceJ:v-O+X*l-G,inventory:k+w}}var ho={sea:["Seawater",1025,.00108,73,288,1.339,"#066373","#43cabe"],methane:["Liquid methane",450,17e-5,17.8,94,1.29,"#453426","#d99039"],brine:["Cold brine",1170,.004,78,261,1.37,"#1a5473","#98d8eb"],water:["Fresh water",998,.001,72.8,293,1.333,"#0e607c","#6acad1"],oil:["Viscous oil",910,.36,32,293,1.46,"#592d0a","#eeaa2a"],basalt:["Basaltic melt",2700,120,350,1450,1.55,"#21131b","#fc4511"]};var fo={span:["Window","m",.05,300,!0],depth:["Upstream depth","m",.003,100,!0],gravity:["Gravity","m/s\xB2",.2,32,!0],air:["Gas density","kg/m\xB3",.001,12,!0],rho:["Liquid density","kg/m\xB3",300,4e3],mu:["Dynamic viscosity","Pa\xB7s",8e-5,1e4,!0],tension:["Surface tension","mN/m",5,600,!0],wind:["Wind speed","m/s",0,36],heading:["Direction","\xB0",0,360],current:["Current","m/s",0,15],force:["Disturbance","%",0,100],size:["Wavelength / window","%",6,72],shelf:["Depth loss","%",0,98]},mo={"Swell over a shelf":["sea",6,{span:170,size:18,depth:12,shelf:96,force:79,wind:12,heading:0}],"Passing wave group":["sea",6,{span:240,size:11,depth:18,shelf:72,force:86,wind:0,packet:!0,heading:0}],"Wind fetch":["water",6,{span:250,size:8,depth:10,shelf:0,force:0,wind:16,heading:0}],"Freezing lake":["water",6,{span:64,size:17,depth:4,gasT:257,startT:273.15,flux:12,wind:8,hours:28,mixed:.25,shelf:74,heading:0}],"Titan freeze":["methane",6,{gravity:1.352,span:55,size:16,depth:4,gasT:87,startT:90.69,flux:2,wind:1.7,hours:16,mixed:.45,shelf:74,heading:0}],"Ocean swell":["sea",1,{}],"Shallow shelf":["sea",2,{span:65,depth:7,shelf:95,heading:12,wind:10,size:45,force:80}],"Titan lake":["methane",0,{gravity:1.352,air:5.3,wind:1.5,span:18,depth:4,force:28}],"Rain on a pool":["water",3,{span:.28,depth:.048,wind:.3,size:13,force:82}],"Drain vortex":["water",4,{span:3,depth:.65,current:2.4,wind:1.1,force:85,size:25}],"Europa brine":["brine",1,{span:24,depth:14,gravity:1.315,air:.001,wind:0,force:30}],"Viscous stream":["oil",5,{span:3,depth:.32,current:.8,wind:1,force:76}],"Lava run":["basalt",5,{span:15,depth:1.5,current:.65,wind:3,force:88,air:.6}]};function ir(e){let[,t,r,n]=ho[e];return{fluid:e,rho:t,mu:r,tension:n}}function Xr(e){let[t,r,n]=mo[e];return{...ir(t),form:r,span:44,depth:8,gravity:9.81,air:1.22,wind:13,heading:28,current:0,force:67,size:36,shelf:78,...r===6?Ft(t):{},...n}}var Ci=2*Math.PI;var zi=["form","fluid",...Object.keys(fo)];function $r(e,t,r){let n=Zr(Lr({...nr,coverage:t}),e),o=new Uint8Array(ne*fe),i=new Float32Array(o.length);for(let s=0;s<o.length;s++){let l=n(...De(s));o[s]=+l.wet,l.wet||(i[s]=r*Math.min(1,Math.max(.03,.17+(l.relief-1)*80)))}return{wet:o,heightKm:i,sample:n}}function Qr(e){let t=e==="methane"?[99,92,90.69]:[301,279,273.15],r={...Xr("Wind fetch"),...ir(e),...Ft(e),humidity:30},n={};for(let[o,i]of["warm","cold","ice"].entries()){let s=Yr({...r,startT:t[o],initialIce:o===2?100:0}),l=Math.max(0,s.evaporation),u=s.history[0].vapor/.3;n[i]={species:s.material,tempK:s.T,ice:s.cover,frozen:s.frozen,evapKgM2:s.evaporation,supply:(1-s.cover)*l/(.55*u+l)}}return n}var at={dry:"Dry land",mixed:"Mixed coast",flat:"Flat coast",warm:"Warm liquid",cold:"Cold liquid",ice:"Frozen basin"},Et=["wet","ice","heightKm","evapKgM2","supply","fetch","riseKm","liquidK","currentXMS","currentYMS","currentZMS"],Ie=Et.length;function _r(e,t,r,n,o=null,i=0){if(!Object.hasOwn(at,t))throw Error("Unknown surface");let s=new Float32Array(ne*fe*Ie);for(let h=0;h<ne*fe;h++){let m=h*Ie;if(t!=="flat"&&(s[m+2]=r.heightKm[h]),t==="dry"||!r.wet[h])continue;let p=Math.abs(De(h)[1]),d=n[t]??n[p>.84?"ice":p>.48?"cold":"warm"];s[m]=1,s[m+1]=d.ice,s[m+3]=d.evapKgM2,s[m+4]=d.supply,s[m+7]=d.tempK}let l=new Float64Array(Ie),u=new Float64Array(me),c=ze/(e.settings.radiusKm*1e3);if(o&&i&&t!=="dry"){let h=s.slice();for(let m=0;m<ne*fe;m++){let p=m*Ie,d=m*me;if(!h[p]||h[p+1]>.5)continue;let[g,k,x]=De(m),w=.01*i*(1-h[p+1]),M=o[d]*w,E=o[d+1]*w,F=o[d+2]*w,O=Math.min(1,.049/(8*c*Math.hypot(M,E,F)||1e-12)),v=0;for(let y=1;y<=8;y++){let C=y*c*O;if(pe(h,Ie,g-C*M,k-C*E,x-C*F,l),l[0]<.999||l[1]>.5)break;v=y*O/8;for(let S of[3,4,7])s[p+S]=.3*h[p+S]+.7*l[S]/l[0]}s[p+8]=M*v,s[p+9]=E*v,s[p+10]=F*v}}if(e.settings.pressure)for(let h=0;h<ne*fe;h++){let[m,p,d]=De(h),g=h*me,k=h*Ie,x=e.data[g]*c,w=e.data[g+1]*c,M=e.data[g+2]*c,E=P=>pe(s,Ie,m+P*x,p+P*w,d+P*M,l),O=E(-1)[2];if(s[k+6]=B(.75*(E(1)[2]-O),-2,2),t==="dry")continue;let v=m,y=p,C=d,S=0,b=0,j=1;for(let P=0;P<=16;P++){S+=j*pe(s,Ie,v,y,C,l)[4],b+=j,j*=.93,pe(e.data,me,v,y,C,u),v-=c*u[0],y-=c*u[1],C-=c*u[2];let K=Math.hypot(v,y,C);v/=K,y/=K,C/=K}s[k+5]=S/b}function a(h,m,p,d){let g=pe(s,Ie,h,m,p,l);for(let k=0;k<Ie;k++)d[Et[k]]=g[k];return d.wet&&(d.liquidK/=d.wet),d}function f(h,m,p,d){a(h,m,p,d);let g=Math.max(0,-d.riseKm);d.rh=B(.84*d.rh+e.settings.humidity*.46*d.fetch-10*g,0,100);let k=.68*(1-d.wet)*B((d.temp-5)/22)*B(1-d.shear/9);d.lift=B(d.lift+e.settings.lift*(.88*d.riseKm+.34*d.fetch+k),0,4);let x=4*(d.fetch-.35*d.wet)-3*d.heightKm+2*g;d.temp=B(d.temp+x,-5,38),d.lapse=B(d.lapse+.11*x,3,9.5),d.cap=B(d.cap+.18*x,1,11)}return{data:s,sample:a,adjust:f,mask:t}}var Je=["vxMS","vyMS","vzMS","lofted","veil"];function en(e,t,r,n){let o=Je.length,i=new Float32Array(ne*fe*o),s=new Float64Array(o),l={};for(let c=0;c<ne*fe;c++){let[a,f,h]=De(c),m=c*o,p=c*me;t(a,f,h,l),i[m]=e.data[p]-h*r,i[m+1]=e.data[p+1],i[m+2]=e.data[p+2]+a*r,i[m+3]=n*l.cover*(.24+.76*l.tower)*l.rh/100}let u=ze/(e.settings.radiusKm*1e3);for(let c=0;c<ne*fe;c++){let[a,f,h]=De(c),m=c*o,p=0;for(let d=1;d<=4;d++){let g=d*u/4;pe(i,o,a-i[m]*g,f-i[m+1]*g,h-i[m+2]*g,s),p+=s[3]*.25}i[m+4]=p}return{data:i,sample(c,a,f){return pe(i,o,c,a,f,s)[4]}}}function tn(e,t,r="wind"){let n=r==="upper",o=r==="current",i=o?e.boundary.data:n?e.upper.data:e.data,s=o?Ie:n?Je.length:me,l=(o?8:.2)*ze/(e.settings.radiusKm*1e3),u=new Float64Array(s),c=[t],[a,f,h]=t;for(let m=0;m<12;m++){if(pe(i,s,a,f,h,u),o){if(u[0]<.999||u[1]>.5)break;u[0]=u[8],u[1]=u[9],u[2]=u[10]}let p=a*u[0]+f*u[1]+h*u[2];a+=l*(u[0]-p*a),f+=l*(u[1]-p*f),h+=l*(u[2]-p*h);let d=Math.hypot(a,f,h);a/=d,f/=d,h/=d,c.push([a,f,h])}return c}function sr(e,t,r){let[n,o,i]=t.xyz;if(e.settings.pressure||e.boundary.sample(n,o,i,t.local),t.veil=e.upper?.sample(n,o,i)??0,!e.upper||!r||!t.recipe)return;let s=pe(e.data,me,n,o,i,new Float64Array(me)),l=pe(e.upper.data,Je.length,n,o,i,new Float64Array(Je.length)),u=l[0]-s[0],c=l[1]-s[1],a=l[2]-s[2],f=Math.hypot(n,i),h=f?(n*a-i*u)/f:a,m=f?o*(n*u+i*a)/f-f*c:o*u,p=t.topM-t.baseM,d=B(.55*l[3]+.45*t.veil),g=100*r*B(p/4e3)*(.3+.7*d);t.recipe.params.outflow={eastM:h*g,southM:m*g,spread:d*(.4+.6*t.local.tower)}}var Ot={water:"Water \xB7 air",methane:"Methane \xB7 nitrogen",jovian:"Water \xB7 Jupiter",saturn:"Water \xB7 Saturn",uranus:"Methane ice \xB7 Uranus",neptune:"Methane ice \xB7 Neptune",none:"Airless"},jt={"Mixed coast":{},"Rain shadow":{left:"flat",peakKm:6,coverage:42,jet:1.7},"Water lakes":{coverage:8,right:"warm",humidity:60,eddies:9},"Open ocean":{coverage:100,left:"cold",right:"warm",bands:1.5,jet:1.35},"Pack ice":{coverage:84,left:"cold",right:"ice",temperature:3,humidity:68,spin:.55},"Dry plateau":{coverage:0,humidity:15,temperature:36,jet:1.5,eddies:4,peakKm:7,left:"flat",right:"dry"},"Methane lakes":{medium:"methane",coverage:28,humidity:87,left:"cold",right:"warm",radiusKm:2575,jet:.55,spin:.35,drift:.4,eddies:10},"Bare rock":{medium:"none",radiusKm:1737,coverage:0,humidity:0,left:"flat",right:"dry"},"Narrow jets":{medium:"jovian",crown:8,polar:.55,jets:"alternating",systems:"paired",exchange:.1,radiusKm:69911,bands:5,jet:.65,spin:.23,eddies:18,inflow:.35,humidity:82},"Wide belts":{medium:"saturn",lobes:6,polar:1.45,jets:"alternating",systems:"paired",exchange:.1,radiusKm:58232,bands:3.5,jet:1,spin:.2,eddies:7,inflow:.2,humidity:88},Retrograde:{medium:"uranus",jets:"single",systems:"paired",exchange:.1,radiusKm:25362,bands:2,jet:-1.2,spin:.25,eddies:4,inflow:.35,humidity:71},"Fast jets":{medium:"neptune",jets:"alternating",systems:"paired",exchange:.1,radiusKm:24622,bands:2.75,jet:2.5,spin:.75,eddies:8,inflow:.65,humidity:78}};function lt(e){if(!Object.hasOwn(jt,e))throw Error("Unknown world");let{pressure:t,...r}=St;return{...r,...At,world:e,latitude:0,currentPct:2,layers:2,upperMS:32,coupling:.8,medium:"water",coverage:61,peakKm:4,landSeed:27,left:"dry",right:"mixed",mode:"fluid",tick:64,longitude:0,layer:"cloud",site:152,...jt[e]}}function po(e,t){if(!e)return t;let r=!!e.deck,n=e.liquid==="methane",o=r?35:55;return{...t,minRH:o,overview(i){n?i.temp=B(e.temp+.18*(i.temp-21),r?70:92,r?89:101):i.temp=B(e.temp+i.temp-21,-5,38);let s=i.lift;i.lift=B(s*e.lift/1.75,0,r?e.windowKm:4),i.lapse=B(e.lapse+.12*(i.lapse-7),r?.1:.3,r?3:2),i.cap=B(e.cap+.4*(i.cap-5),1,r?e.windowKm:11),i.width=B(e.width*i.width/5,1,r?120:10);let l=(100-i.rh)*.038;if(!r){let u=1/(1/i.temp-.0009759901396877568*Math.log(Math.max(1,i.rh)/100));l=.77*(i.temp-u)}return i.cover=i.rh<o?0:B(((r?s:i.lift)-l)*1.4),i.tower=B(s*.4-i.shear*.05),i},params({rh:i,temp:s,lift:l,lapse:u,cap:c,width:a,shear:f,bearing:h}){return{...Mt,...e,heat:0,rh:i,temp:s,lift:l,lapse:u,cap:c,width:a,shear:f,bearing:h}}}}function rn(e,t){let r=Te(t^1946864211),n=Object.hasOwn(de,e.medium),o=r()<.05,i=n&&r()<.24;return{...e,seed:t,jets:n?o?"single":"alternating":"classic",systems:r()<.75?"paired":r()<.5?"cyclones":"highs",exchange:Math.round(r()*(n?6:20))/20,bands:n?2+Math.floor(17*r())/4:.75+Math.floor(6*r())/4,eddies:4+Math.floor(r()*20),jet:(r()<.2?-1:1)*(.5+Math.floor(15*r())/10),polar:Math.round((n?.4:0)*10+10*r())/10,lobes:i?4+Math.floor(5*r()):0,crown:n&&!i&&r()<.4?4+Math.floor(5*r()):0}}function ar(e,t={}){for(let[p,d,g]of[["currentPct",0,5],["upperMS",-180,180],["coupling",0,1],["layers",1,2],["landSeed",0,4294967295],["peakKm",0,10],["coverage",0,100]])if(!Number.isFinite(e[p])||e[p]<d||e[p]>g)throw Error("Invalid "+p);if(!Number.isInteger(e.layers)||!Number.isInteger(e.landSeed))throw Error("Expected integer layers and terrain seed");let{medium:r}=e;if(!Object.hasOwn(Ot,r))throw Error("Unknown atmosphere");let n=Object.hasOwn(de,r),o=n?wr(r):r==="methane"?xt:null;n&&(o.planet={...o.planet,radiusKm:e.radiusKm});let i=Object.fromEntries(Object.keys({...St,...At}).map(p=>[p,e[p]]));i.pressure=r==="none"?0:1e3;let s=jr(i),l=n?null:t.terrain??$r(e.landSeed,r==="none"?0:e.coverage,e.peakKm),u=n||r==="none"?null:t.source??Qr(r);function c(p,d){let g,k;return x=>{let w=Math.floor(x/d)*d,M=Math.max(0,w-(d===1?0:d)),E=d===1?Math.min(4294967295,w+1):w,F=(x-w)/d;if((!g||g.tick!==M)&&(g=k?.tick===M?k:s(p,M)),!F||M===E)return g;(!k||k.tick!==E)&&(k=s(p,E));let O=new Float32Array(g.data.length);for(let v=0;v<O.length;v++)O[v]=g.data[v]+F*(k.data[v]-g.data[v]);return{...g,data:O,tick:x}}}let a=c(n?"fluid":e.mode,1),f=c("analytic",1),h=c("analytic",8);function m(p,d,g){let k=n?{adjust(){}}:_r(p,d,l,u,g,e.currentPct),x={...p,medium:r,terrain:l,boundary:po(o,k)},w=Ct(x);e.layers===2&&i.pressure&&(x.upper=en(x,w.at,e.upperMS,e.coupling));let M=w.sites();for(let F of M)sr(x,F,e.coupling);function E(F,O){let v=w.parcelAt(F,Array.from(O));return sr(x,v,e.coupling),v}return{field:x,sites:M,parcelAt:E,count:M.filter(F=>F.recipe).length}}return{source:u,terrain:l,frame(p=e.tick){if(!Number.isFinite(p)||p<0||p>4294967295)throw Error("Invalid time");if(n)return[m(f(p)),m(a(p))];let d=a(p),g=u&&e.currentPct?h(p).data:null;return u?[m(d,e.left,g),m(d,e.right,g)]:[m(d,"flat"),m(d,"dry")]}}}var vo={jovian:[[100,48,29],[246,211,166]],saturn:[[149,102,65],[254,230,181]],uranus:[[31,107,135],[151,220,213]],neptune:[[13,32,93],[50,125,210]]};function nn(e,t,r=0,n="cloud",o=0){let{settings:i,medium:s,boundary:l,terrain:u}=e,{at:c}=Ct(e),a={},f=!!i.pressure,h=vo[s],m=s==="methane",p=r*Math.PI/180,d=Math.cos(p),g=Math.sin(p),k=o*Math.PI/180,x=Math.cos(k),w=Math.sin(k),M=new Uint8ClampedArray(t*t*4),E=new Float32Array(t*t),F=zt(998);for(let O=0;O<t;O++)for(let v=0;v<t;v++){let y=O*t+v,C=y*4,S=(2*v+1-t)/(.94*t),b=(t-2*O-1)/(.94*t),j=S*S+b*b;if(j>1){f&&j<1.1&&M.set([96,169,229,92*Math.exp(-55*(j-1))],C);continue}let P=Math.sqrt(1-j),K=x*P-w*b,A=x*b+w*P,I=d*K-g*S,H=d*S+g*K;c(I,A,H,a),f||l.sample(I,A,H,a);let T=.12+.9*Math.pow(_(-.65*S+.37*b+.68*P),.72),J=f?(1-P)**3:0,D,L,Y;if(n==="front")D=23+232*a.front,L=36+190*_(a.lift/(h?35:3)),Y=52+145*a.rh/100;else if(n==="wind"){let N=Math.cos(a.bearing*Math.PI/180)*a.wind,z=_(Math.abs(N)*10800/(i.radiusKm*60));D=23+(N>0?221:4)*z,L=41+119*z,Y=58+(N<0?193:2)*z}else if(n==="current"){let N=Math.hypot(a.currentXMS,a.currentYMS,a.currentZMS);D=28+106*(1-a.wet)+164*a.ice,L=49+53*(1-a.wet)+128*_(N)+148*a.ice,Y=48+82*a.wet+72*_(N)+92*a.ice}else if(n==="supply")D=30+195*_(-a.riseKm),L=44+194*_(a.riseKm),Y=62+238*a.fetch;else{if(h){let N=A-.7*Math.sin(a.bearing*Math.PI/180)*a.wind*10800/(i.radiusKm*1e3),z=5.6*i.bands*N+.27*a.detail,U=Math.cos(a.bearing*Math.PI/180)*a.wind,$=Math.tanh(U*10800/(i.radiusKm*27)),G=_(.48+.29*$+.08*Math.sin(z*2.5)+.1*a.detail+.08*F(7*I,143*N,7*H));D=se(h[0][0],h[1][0],G),L=se(h[0][1],h[1][1],G),Y=se(h[0][2],h[1][2],G)}else{let N=u.sample(I,A,H),z=.54*F(61*I,61*A,61*H)+.26*F(171*I,171*A,171*H)+.37*N.texture;if(N.wet&&l.mask!=="dry"){let U=_(1-a.wet+.05*z),$=60*Math.pow(_(-.34*S+.2*b+.916*P),82),G=_(a.ice/Math.max(.01,a.wet)+.14*z*a.ice);D=se((m?57:6)+$,201+18*z,G),L=se((m?31:45+39*a.supply)+98*U+$,221+16*z,G),Y=se((m?27:94+45*U)+$,238+14*z,G)}else{let U=_(a.heightKm/4+.14*z),$=_(1.3-1.15*a.fetch-.007*i.humidity+.4*N.texture+.17*z),G=f?m?1:$:.8;if(D=62+126*G+33*z+35*U,L=99+37*G+28*z+29*U,Y=62+25*G+21*z+57*U,!f){let X=(N.rgb[0]+N.rgb[1]+N.rgb[2])/3+38*N.texture+28*z+32*U;D=X*1.06,L=X,Y=X*.93}m&&(L*=.79,Y*=.62)}}if(n==="cloud"||n==="upper"){let N=n==="upper"?0:a.cover*_(.69+.2*a.tower+.36*a.detail)*(h?.61:1),z=(e.upper?.sample(I,A,H)??0)*_(.72+.28*a.detail),U=E[y]=N+(1-N)*z,$=U-(E[y-t-1]||0),G=(.56+.44*T)*(.96+.36*$),X=1-.46*(E[y-2*t-2]||0);D=se(D*X*T,240*G,U),L=se(L*X*T,(m?215:246)*G,U),Y=se(Y*X*T,(m?175:253)*G,U)}else D*=T,L*=T,Y*=T;D+=J*(m?139:63),L+=J*110,Y+=J*(m?56:164)}M[C]=D,M[C+1]=L,M[C+2]=Y,M[C+3]=255}return M}var ue=Uint8Array,we=Uint16Array,dr=Int32Array,mr=new ue([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),pr=new ue([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),on=new ue([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),hn=function(e,t){for(var r=new we(31),n=0;n<31;++n)r[n]=t+=1<<e[n-1];for(var o=new dr(r[30]),n=1;n<30;++n)for(var i=r[n];i<r[n+1];++i)o[i]=i-r[n]<<5|n;return{b:r,r:o}},fn=hn(mr,2),go=fn.b,cr=fn.r;go[28]=258,cr[258]=28;var dn=hn(pr,0),Xi=dn.b,sn=dn.r,ur=new we(32768);for(ee=0;ee<32768;++ee)Ee=(ee&43690)>>1|(ee&21845)<<1,Ee=(Ee&52428)>>2|(Ee&13107)<<2,Ee=(Ee&61680)>>4|(Ee&3855)<<4,ur[ee]=((Ee&65280)>>8|(Ee&255)<<8)>>1;var Ee,ee,ht=(function(e,t,r){for(var n=e.length,o=0,i=new we(t);o<n;++o)e[o]&&++i[e[o]-1];var s=new we(t);for(o=1;o<t;++o)s[o]=s[o-1]+i[o-1]<<1;var l;if(r){l=new we(1<<t);var u=15-t;for(o=0;o<n;++o)if(e[o])for(var c=o<<4|e[o],a=t-e[o],f=s[e[o]-1]++<<a,h=f|(1<<a)-1;f<=h;++f)l[ur[f]>>u]=c}else for(l=new we(n),o=0;o<n;++o)e[o]&&(l[o]=ur[s[e[o]-1]++]>>15-e[o]);return l}),qe=new ue(288);for(ee=0;ee<144;++ee)qe[ee]=8;var ee;for(ee=144;ee<256;++ee)qe[ee]=9;var ee;for(ee=256;ee<280;++ee)qe[ee]=7;var ee;for(ee=280;ee<288;++ee)qe[ee]=8;var ee,Kt=new ue(32);for(ee=0;ee<32;++ee)Kt[ee]=5;var ee,yo=ht(qe,9,0);var xo=ht(Kt,5,0);var mn=function(e){return(e+7)/8|0},pn=function(e,t,r){return(t==null||t<0)&&(t=0),(r==null||r>e.length)&&(r=e.length),new ue(e.subarray(t,r))};var wo=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],Tt=function(e,t,r){var n=new Error(t||wo[e]);if(n.code=e,Error.captureStackTrace&&Error.captureStackTrace(n,Tt),!r)throw n;return n};var je=function(e,t,r){r<<=t&7;var n=t/8|0;e[n]|=r,e[n+1]|=r>>8},ct=function(e,t,r){r<<=t&7;var n=t/8|0;e[n]|=r,e[n+1]|=r>>8,e[n+2]|=r>>16},lr=function(e,t){for(var r=[],n=0;n<e.length;++n)e[n]&&r.push({s:n,f:e[n]});var o=r.length,i=r.slice();if(!o)return{t:gn,l:0};if(o==1){var s=new ue(r[0].s+1);return s[r[0].s]=1,{t:s,l:1}}r.sort(function(E,F){return E.f-F.f}),r.push({s:-1,f:25001});var l=r[0],u=r[1],c=0,a=1,f=2;for(r[0]={s:-1,f:l.f+u.f,l,r:u};a!=o-1;)l=r[r[c].f<r[f].f?c++:f++],u=r[c!=a&&r[c].f<r[f].f?c++:f++],r[a++]={s:-1,f:l.f+u.f,l,r:u};for(var h=i[0].s,n=1;n<o;++n)i[n].s>h&&(h=i[n].s);var m=new we(h+1),p=hr(r[a-1],m,0);if(p>t){var n=0,d=0,g=p-t,k=1<<g;for(i.sort(function(F,O){return m[O.s]-m[F.s]||F.f-O.f});n<o;++n){var x=i[n].s;if(m[x]>t)d+=k-(1<<p-m[x]),m[x]=t;else break}for(d>>=g;d>0;){var w=i[n].s;m[w]<t?d-=1<<t-m[w]++-1:++n}for(;n>=0&&d;--n){var M=i[n].s;m[M]==t&&(--m[M],++d)}p=t}return{t:new ue(m),l:p}},hr=function(e,t,r){return e.s==-1?Math.max(hr(e.l,t,r+1),hr(e.r,t,r+1)):t[e.s]=r},an=function(e){for(var t=e.length;t&&!e[--t];);for(var r=new we(++t),n=0,o=e[0],i=1,s=function(u){r[n++]=u},l=1;l<=t;++l)if(e[l]==o&&l!=t)++i;else{if(!o&&i>2){for(;i>138;i-=138)s(32754);i>2&&(s(i>10?i-11<<5|28690:i-3<<5|12305),i=0)}else if(i>3){for(s(o),--i;i>6;i-=6)s(8304);i>2&&(s(i-3<<5|8208),i=0)}for(;i--;)s(o);i=1,o=e[l]}return{c:r.subarray(0,n),n:t}},ut=function(e,t){for(var r=0,n=0;n<t.length;++n)r+=e[n]*t[n];return r},vn=function(e,t,r){var n=r.length,o=mn(t+2);e[o]=n&255,e[o+1]=n>>8,e[o+2]=e[o]^255,e[o+3]=e[o+1]^255;for(var i=0;i<n;++i)e[o+i+4]=r[i];return(o+4+n)*8},ln=function(e,t,r,n,o,i,s,l,u,c,a){je(t,a++,r),++o[256];for(var f=lr(o,15),h=f.t,m=f.l,p=lr(i,15),d=p.t,g=p.l,k=an(h),x=k.c,w=k.n,M=an(d),E=M.c,F=M.n,O=new we(19),v=0;v<x.length;++v)++O[x[v]&31];for(var v=0;v<E.length;++v)++O[E[v]&31];for(var y=lr(O,7),C=y.t,S=y.l,b=19;b>4&&!C[on[b-1]];--b);var j=c+5<<3,P=ut(o,qe)+ut(i,Kt)+s,K=ut(o,h)+ut(i,d)+s+14+3*b+ut(O,C)+2*O[16]+3*O[17]+7*O[18];if(u>=0&&j<=P&&j<=K)return vn(t,a,e.subarray(u,u+c));var A,I,H,T;if(je(t,a,1+(K<P)),a+=2,K<P){A=ht(h,m,0),I=h,H=ht(d,g,0),T=d;var J=ht(C,S,0);je(t,a,w-257),je(t,a+5,F-1),je(t,a+10,b-4),a+=14;for(var v=0;v<b;++v)je(t,a+3*v,C[on[v]]);a+=3*b;for(var D=[x,E],L=0;L<2;++L)for(var Y=D[L],v=0;v<Y.length;++v){var N=Y[v]&31;je(t,a,J[N]),a+=C[N],N>15&&(je(t,a,Y[v]>>5&127),a+=Y[v]>>12)}}else A=yo,I=qe,H=xo,T=Kt;for(var v=0;v<l;++v){var z=n[v];if(z>255){var N=z>>18&31;ct(t,a,A[N+257]),a+=I[N+257],N>7&&(je(t,a,z>>23&31),a+=mr[N]);var U=z&31;ct(t,a,H[U]),a+=T[U],U>3&&(ct(t,a,z>>5&8191),a+=pr[U])}else ct(t,a,A[z]),a+=I[z]}return ct(t,a,A[256]),a+I[256]},Mo=new dr([65540,131080,131088,131104,262176,1048704,1048832,2114560,2117632]),gn=new ue(0),bo=function(e,t,r,n,o,i){var s=i.z||e.length,l=new ue(n+s+5*(1+Math.ceil(s/7e3))+o),u=l.subarray(n,l.length-o),c=i.l,a=(i.r||0)&7;if(t){a&&(u[0]=i.r>>3);for(var f=Mo[t-1],h=f>>13,m=f&8191,p=(1<<r)-1,d=i.p||new we(32768),g=i.h||new we(p+1),k=Math.ceil(r/3),x=2*k,w=function(ie){return(e[ie]^e[ie+1]<<k^e[ie+2]<<x)&p},M=new dr(25e3),E=new we(288),F=new we(32),O=0,v=0,y=i.i||0,C=0,S=i.w||0,b=0;y+2<s;++y){var j=w(y),P=y&32767,K=g[j];if(d[P]=K,g[j]=P,S<=y){var A=s-y;if((O>7e3||C>24576)&&(A>423||!c)){a=ln(e,u,0,M,E,F,v,C,b,y-b,a),C=O=v=0,b=y;for(var I=0;I<286;++I)E[I]=0;for(var I=0;I<30;++I)F[I]=0}var H=2,T=0,J=m,D=P-K&32767;if(A>2&&j==w(y-D))for(var L=Math.min(h,A)-1,Y=Math.min(32767,y),N=Math.min(258,A);D<=Y&&--J&&P!=K;){if(e[y+H]==e[y+H-D]){for(var z=0;z<N&&e[y+z]==e[y+z-D];++z);if(z>H){if(H=z,T=D,z>L)break;for(var U=Math.min(D,z-2),$=0,I=0;I<U;++I){var G=y-D+I&32767,X=d[G],V=G-X&32767;V>$&&($=V,K=G)}}}P=K,K=d[P],D+=P-K&32767}if(T){M[C++]=268435456|cr[H]<<18|sn[T];var q=cr[H]&31,Q=sn[T]&31;v+=mr[q]+pr[Q],++E[257+q],++F[Q],S=y+H,++O}else M[C++]=e[y],++E[e[y]]}}for(y=Math.max(y,S);y<s;++y)M[C++]=e[y],++E[e[y]];a=ln(e,u,c,M,E,F,v,C,b,y-b,a),c||(i.r=a&7|u[a/8|0]<<3,a-=7,i.h=g,i.p=d,i.i=y,i.w=S)}else{for(var y=i.w||0;y<s+c;y+=65535){var oe=y+65535;oe>=s&&(u[a/8|0]=c,oe=s),a=vn(u,a+1,e.subarray(y,oe))}i.i=s}return pn(l,0,n+mn(a)+o)},ko=(function(){for(var e=new Int32Array(256),t=0;t<256;++t){for(var r=t,n=9;--n;)r=(r&1&&-306674912)^r>>>1;e[t]=r}return e})(),So=function(){var e=-1;return{p:function(t){for(var r=e,n=0;n<t.length;++n)r=ko[r&255^t[n]]^r>>>8;e=r},d:function(){return~e}}};var Ao=function(e,t,r,n,o){if(!o&&(o={l:1},t.dictionary)){var i=t.dictionary.subarray(-32768),s=new ue(i.length+e.length);s.set(i),s.set(e,i.length),e=s,o.w=i.length}return bo(e,t.level==null?6:t.level,t.mem==null?o.l?Math.ceil(Math.max(8,Math.min(13,Math.log(e.length)))*1.5):20:12+t.mem,r,n,o)},yn=function(e,t){var r={};for(var n in e)r[n]=e[n];for(var n in t)r[n]=t[n];return r};var ce=function(e,t,r){for(;r;++t)e[t]=r,r>>>=8};function Io(e,t){return Ao(e,t||{},0,0)}var xn=function(e,t,r,n){for(var o in e){var i=e[o],s=t+o,l=n;Array.isArray(i)&&(l=yn(n,i[1]),i=i[0]),i instanceof ue?r[s]=[i,l]:(r[s+="/"]=[new ue(0),l],xn(i,s,r,n))}},cn=typeof TextEncoder<"u"&&new TextEncoder,Co=typeof TextDecoder<"u"&&new TextDecoder,zo=0;try{Co.decode(gn,{stream:!0}),zo=1}catch{}function Pt(e,t){if(t){for(var r=new ue(e.length),n=0;n<e.length;++n)r[n]=e.charCodeAt(n);return r}if(cn)return cn.encode(e);for(var o=e.length,i=new ue(e.length+(e.length>>1)),s=0,l=function(a){i[s++]=a},n=0;n<o;++n){if(s+5>i.length){var u=new ue(s+8+(o-n<<1));u.set(i),i=u}var c=e.charCodeAt(n);c<128||t?l(c):c<2048?(l(192|c>>6),l(128|c&63)):c>55295&&c<57344?(c=65536+(c&1047552)|e.charCodeAt(++n)&1023,l(240|c>>18),l(128|c>>12&63),l(128|c>>6&63),l(128|c&63)):(l(224|c>>12),l(128|c>>6&63),l(128|c&63))}return pn(i,0,s)}var fr=function(e){var t=0;if(e)for(var r in e){var n=e[r].length;n>65535&&Tt(9),t+=n+4}return t},un=function(e,t,r,n,o,i,s,l){var u=n.length,c=r.extra,a=l&&l.length,f=fr(c);ce(e,t,s!=null?33639248:67324752),t+=4,s!=null&&(e[t++]=20,e[t++]=r.os),e[t]=20,t+=2,e[t++]=r.flag<<1|(i<0&&8),e[t++]=o&&8,e[t++]=r.compression&255,e[t++]=r.compression>>8;var h=new Date(r.mtime==null?Date.now():r.mtime),m=h.getFullYear()-1980;if((m<0||m>119)&&Tt(10),ce(e,t,m<<25|h.getMonth()+1<<21|h.getDate()<<16|h.getHours()<<11|h.getMinutes()<<5|h.getSeconds()>>1),t+=4,i!=-1&&(ce(e,t,r.crc),ce(e,t+4,i<0?-i-2:i),ce(e,t+8,r.size)),ce(e,t+12,u),ce(e,t+14,f),t+=16,s!=null&&(ce(e,t,a),ce(e,t+6,r.attrs),ce(e,t+10,s),t+=14),e.set(n,t),t+=u,f)for(var p in c){var d=c[p],g=d.length;ce(e,t,+p),ce(e,t+2,g),e.set(d,t+4),t+=4+g}return a&&(e.set(l,t),t+=a),t},Fo=function(e,t,r,n,o){ce(e,t,101010256),ce(e,t+8,r),ce(e,t+10,r),ce(e,t+12,n),ce(e,t+16,o)};function wn(e,t){t||(t={});var r={},n=[];xn(e,"",r,t);var o=0,i=0;for(var s in r){var l=r[s],u=l[0],c=l[1],a=c.level==0?0:8,f=Pt(s),h=f.length,m=c.comment,p=m&&Pt(m),d=p&&p.length,g=fr(c.extra);h>65535&&Tt(11);var k=a?Io(u,c):u,x=k.length,w=So();w.p(u),n.push(yn(c,{size:u.length,crc:w.d(),c:k,f,m:p,u:h!=s.length||p&&m.length!=d,o,compression:a})),o+=30+h+g+x,i+=76+2*(h+g)+(d||0)+x}for(var M=new ue(i+22),E=o,F=i-o,O=0;O<n.length;++O){var f=n[O];un(M,f.o,f,f.f,f.u,f.c.length);var v=30+f.f.length+fr(f.extra);M.set(f.c,f.o+v),un(M,o,f,f.f,f.u,f.c.length,f.o,f.m),o+=16+v+(f.m?f.m.length:0)}return Fo(M,o,n.length,F,E),M}function Mn(e,t,r){let n={},o={};function i(l,u,c){if(!c)return;let a=l+".f32";if(n[a])return a;let f=new DataView(new ArrayBuffer(c.byteLength));for(let h=0;h<c.length;h++)f.setFloat32(h*4,c[h],!0);return n[a]=new Uint8Array(f.buffer),o[a]=u,a}let s=t.map(({field:l,sites:u},c)=>{let a=c?"right":"left";return{side:a,mode:l.mode,mask:l.boundary.mask,wind:i(l.mode,$t,l.data),surface:i(a+"-surface",Et,l.boundary.data),upper:i(a+"-upper",Je,l.upper?.data),sites:u.map(({id:f,seed:h,xyz:m,kind:p,baseM:d,topM:g,tau:k,veil:x,local:w,recipe:M})=>({id:f,seed:h,xyz:m,groundM:w.heightKm===void 0?null:1e3*w.heightKm,kind:p,baseM:d,topM:g,tau:k,veil:x,recipe:M}))}});return n["manifest.json"]=Pt(JSON.stringify({tool:"Mundus field",version:1,params:e,width:ne,height:fe,seconds:ze,source:r,grids:o,sides:s})),wn(n,{level:1,mtime:new Date(2020,0,1)})}var R=e=>document.getElementById(e),kn={cloud:"Weather",wind:"Wind trails",current:"Liquid currents",front:"Fronts",supply:"Surface response",surface:"Base globe",upper:"Upper veil"},Eo={cloud:"Estimated cover above the surface. Counts come from 512 Atmos parcels across the entire sphere.",current:"Cyan shows faster currents. White trails trace twelve days at the current velocity. Ice and shores interrupt flow.",wind:"Gold flows east and blue flows west. White trails follow local wind over a fixed snapshot.",front:"Red marks fronts, green shows lift and blue shows humidity.",supply:"Blue shows moisture arriving from liquid, green marks windward slopes and red marks descending air.",surface:"Surface and belt colors are illustrative. The shoreline comes from Orbis.",upper:"Only lofted moisture is visible above the base globe. White trails follow the upper wind."},Sn=(e,t)=>{for(let[r,n]of Object.entries(t))e.add(new Option(n,r))};Sn(R("layer"),kn);var Ht=["layer","site","tick","longitude"];function te(e,t,r,n,o,i=""){let s=document.createElement("label");s.textContent=r;let l=Array.isArray(n),u=document.createElement(l?"input":"select");u.id=t,Ht.push(t),l?(u.type=o?"range":"number",u.min=n[0],u.max=n[1],u.step=o||1,u.required=!0,o&&(u.dataset.unit=i)):Sn(u,n),s.append(u),o&&s.append(document.createElement("output")),R(e).append(s)}var An=[0,4294967295];te("world","latitude","View latitude",[-90,90],1,"\xB0");te("world","medium","Atmosphere",Ot);te("world","radiusKm","Radius (km)",It.radiusKm);te("world","landSeed","Terrain seed",An);te("world","coverage","Basin area",[0,100],1,"%");te("world","peakKm","Peak relief",[0,10],.1," km");te("world","currentPct","Wind to liquid",[0,5],.1,"%");te("world","left","A \xB7 surface",at);te("world","right","B \xB7 surface",at);te("lower","mode","Flow model",{fluid:"Forced fluid",analytic:"Analytic"});te("lower","seed","Weather seed",An);te("lower","jets","Jets",Qt);te("lower","systems","Storms",_t);for(let[e,t]of Object.entries({bands:"Band frequency",jet:"Zonal wind",eddies:"Vortices",spin:"Rotation",inflow:"Inflow",drift:"System drift"}))te("lower",e,t,It[e],e==="eddies"?1:.05,e==="eddies"?"":"\xD7");te("polarControls","exchange","Equator exchange",[0,1],.05,"\xD7");te("polarControls","polar","Polar vortex",[0,2],.05,"\xD7");te("polarControls","lobes","Jet lobes",[0,8],1);te("polarControls","crown","Polar satellites",[0,8],1);te("lower","humidity","Humidity",[0,100],1,"%");te("lower","temperature","Thermal offset",[-5,38],1);te("lower","lift","Ascent",[0,2],.05,"\xD7");te("lower","shear","Shear",[0,2],.05,"\xD7");te("upper","layers","Layers",[1,2],1);te("upper","coupling","Transfer",[0,1],.05,"\xD7");te("upper","upperMS","Upper east offset",[-180,180],1," m/s");var Dt=["left","right"];for(let e of Dt)R("pair").insertAdjacentHTML("beforeend",'<div><canvas id="'+e+'Disc"></canvas><strong></strong><small></small></div>'),R("values").insertAdjacentHTML("beforeend",'<div class="details"><canvas aria-label="Side projection of cloud extinction"></canvas><strong></strong><div></div><button id="'+e+'Site">Atmos JSON</button></div>');var Z,Nt,Ce,bn,Le,ft=0,In=e=>R(e).tagName==="INPUT";function jo(){let e=Object.hasOwn(de,Z.medium),t=Z.medium==="none";for(let o of Ht){let i=R(o);i.value=Z[o],i.disabled=e&&["mode","landSeed","coverage","peakKm","currentPct","left","right"].includes(o)||t&&["coverage","currentPct","left","right"].includes(o)||Z.layers===1&&["coupling","upperMS"].includes(o),i.dataset.unit!==void 0&&(i.nextElementSibling.value=Z[o]+i.dataset.unit)}let r=de[Z.medium]?.params.temp??(Z.medium==="methane"?94:21),n=["methane","uranus","neptune"].includes(Z.medium);R("temperature").parentNode.firstChild.nodeValue="Reference air",R("temperature").nextElementSibling.value=+(r+(Z.temperature-21)*(n?.18:1)).toFixed(1)+(n?" K":" \xB0C"),R("polarControls").hidden=R("lower").hidden=R("upper").hidden=t,R("layer").querySelector("[value=current]").disabled=e||t,R("layer").querySelector("[value=supply]").disabled=e||t,R("layer").querySelector("[value=upper]").disabled=t||Z.layers===1;for(let o of["front","wind"])R("layer").querySelector("[value="+o+"]").disabled=t;R("layer").selectedOptions[0]?.disabled&&(R("layer").value=Z.layer="cloud"),R("angle").value=Z.longitude+"\xB0";for(let o of R("worlds").children)o.setAttribute("aria-pressed",o.textContent===Z.world)}function gr(e,t,r,n,o,i=0){e.width=e.height=r;let s=e.getContext("2d");return s.putImageData(new ImageData(nn(t,r,n,o,i),r,r),0,0),s}function vr([e,t,r]){let n=Z.longitude*Math.PI/180,o=Z.latitude*Math.PI/180,i=e*Math.cos(n)+r*Math.sin(n);if(!(i*Math.cos(o)+t*Math.sin(o)<0))return[.5+.47*(r*Math.cos(n)-e*Math.sin(n)),.5-.47*(Math.cos(o)*t-Math.sin(o)*i)]}function dt(e=0){jo();let{longitude:t,latitude:r,layer:n,tick:o,site:i,...s}=Z,l=JSON.stringify(s);l!==bn&&(Nt=ar(Z),bn=l,Ce=null),Ce?.[0].field.tick!==o+e&&(Ce=Nt.frame(o+e));let u=!Nt.terrain,c=Z.medium==="none",a=Ce[0].sites.filter((f,h)=>f.kind!==Ce[1].sites[h].kind).length;R("title").textContent=Z.world,R("summary").textContent=Ot[Z.medium]+" \xB7 "+Z.radiusKm.toLocaleString("en-US")+" km radius \xB7 "+(c?"No circulation":(u?"Matched forcing":Z.mode==="fluid"?"Shared fluid field":"Shared analytic field")+" \xB7 "+a+" sites changed type"),R("legend").textContent=c?"No atmospheric column. Both views show exposed terrain.":Eo[n],Oo(Ce.map(f=>f.sites[i].recipe)),Ce.forEach(({field:f,sites:h,count:m},p)=>{let d=Dt[p],g=R(d+"Disc"),k=g.parentNode,x=Le?210:480,w=gr(g,f,x,t,n,r);if(w.scale(x,x),n==="wind"||n==="upper"||n==="current")for(let S of h){let b;for(let[j,P]of tn(f,S.xyz,n).entries()){let K=vr(P);b&&K&&(w.beginPath(),w.moveTo(...b),w.lineTo(...K),w.strokeStyle="rgba(255,255,255,"+(.12+.06*j)+")",w.lineWidth=.0027,w.stroke()),b=K}}let M=h[i],E=M.local,F=vr(M.xyz);F&&(w.beginPath(),w.arc(...F,.013,0,Math.PI*2),w.lineWidth=.008,w.strokeStyle="#07121d",w.stroke(),w.lineWidth=.004,w.strokeStyle="#ffe496",w.stroke());let O=u?p?"Forced fluid":"Analytic":c?p?"Raised terrain":"Flat terrain":at[Z[d]];k.querySelector("strong").textContent=(p?"B":"A")+" \xB7 "+O,k.querySelector("small").textContent=m+" cloudy sites",g.setAttribute("aria-label",O+", "+kn[n]);let v=R(d+"Site");v.disabled=!M.recipe,v.parentNode.querySelector("strong").textContent=(c?"Airless":M.kind)+(F?"":" \xB7 far side");let y=["methane","uranus","neptune"].includes(Z.medium),C=c?["Ground only"]:[E.wind.toFixed(1)+" m/s wind \xB7 "+E.rh.toFixed(0)+"% RH \xB7 "+E.temp.toFixed(1)+(y?" K":" \xB0C"),E.lift.toFixed(2)+" km lift \xB7 "+(100*M.veil).toFixed(0)+"% upper veil"];!u&&!c&&(C.push((E.fetch*100).toFixed(0)+"% supply \xB7 "+E.riseKm.toFixed(2)+" km rise"),E.wet>.5&&C.push(E.liquidK.toFixed(1)+" K \xB7 "+Math.hypot(E.currentXMS,E.currentYMS,E.currentZMS).toFixed(2)+" m/s current")),M.recipe&&C.push((M.baseM/1e3).toFixed(2)+" \u2013 "+(M.topM/1e3).toFixed(2)+" km above launch"),v.previousElementSibling.innerText=C.join(`
+`)})}function Oo(e){let t=Le?20:56,r=e.map(o=>o&&zr(o.seed,o.params,t)),n=Math.max(1,...r.filter(Boolean).map(o=>Math.max(o.extent[0]+Math.abs(o.params.outflow?.eastM??0),2*o.state.top)));r.forEach((o,i)=>{let s=R("values").children[i].querySelector("canvas");s.width=320,s.height=160;let l=s.getContext("2d");if(l.fillStyle="#0f1e2b",l.fillRect(0,0,320,160),!o)return;let u=document.createElement("canvas");u.width=u.height=t;let c=u.getContext("2d"),a=c.createImageData(t,t);for(let h=0;h<t;h++)for(let m=0;m<t;m++){let p=0;for(let d=0;d<t;d++)p+=o.sigma[m+t*(h+t*d)]*o.step[2];a.data.set([226,243,255,255*Math.min(1,Math.log1p(p)/Math.log(250))],4*((t-h-1)*t+m))}c.putImageData(a,0,0);let f=300/n;l.drawImage(u,160+f*o.origin[0],155-f*(o.origin[1]+o.extent[1]),f*o.extent[0],f*o.extent[1])})}function mt(){clearInterval(Le),ft=0,Le=null,R("play").textContent="Play"}function Re(e){mt(),Z=e,dt()}for(let e of Ht){let t=R(e);t.oninput=()=>{if(!t.validity.valid)return;let r={...Z,[e]:In(e)?t.valueAsNumber:t.value};e==="medium"&&r.medium!=="none"&&Z.medium==="none"&&(r.humidity=74),Re(r)}}for(let e of Dt)R(e+"Disc").onclick=t=>{let r=t.target.getBoundingClientRect(),n=(t.clientX-r.left)/r.width,o=(t.clientY-r.top)/r.height;if(Math.hypot(n-.5,o-.5)>.47)return;let i=1/0,s;for(let l of Ce[0].sites){let u=vr(l.xyz);if(!u)continue;let c=Math.hypot(u[0]-n,u[1]-o);c<i&&(s=l.id,i=c)}Re({...Z,site:s})},R(e+"Site").onclick=()=>qt(e+"-site-"+Z.site+".json",Ce[Dt.indexOf(e)].sites[Z.site].recipe);function Cn(){Z.tick===4294967295?mt():Z.tick++,dt()}R("vary").onclick=()=>Re(rn(Z,Z.seed+1>>>0));R("north").onclick=()=>Re({...Z,latitude:Z.latitude===90?0:90});R("next").onclick=()=>{mt(),Cn()};R("play").onclick=()=>{Le?(mt(),dt()):(Le=setInterval(()=>{ft=(ft+1)%3,!ft||Z.tick===4294967295?Cn():dt(ft/3)},90),R("play").textContent="Pause")};for(let e of["field","save","picture","leftSite","rightSite"])R(e).addEventListener("click",()=>{Le&&(mt(),dt())},!0);function qt(e,t){let r=document.createElement("a");r.download=e,r.href=URL.createObjectURL(t instanceof Blob?t:new Blob([JSON.stringify(t,null,2)],{type:"application/json"})),r.click(),setTimeout(()=>URL.revokeObjectURL(r.href),1e3)}R("save").onclick=()=>qt("mundus.json",{tool:"Mundus",version:1,params:Z});R("field").onclick=()=>qt("mundus.zip",new Blob([Mn(Z,Ce,Nt.source)],{type:"application/zip"}));R("picture").onclick=()=>{let e=document.createElement("canvas");gr(e,Ce[1].field,256,Z.longitude,"cloud",Z.latitude),e.toBlob(t=>qt("planet.png",t))};R("load").onclick=()=>R("file").click();R("file").onchange=async e=>{try{let{tool:t,version:r,params:n}=JSON.parse(await e.target.files[0].text());if(t!=="Mundus"||r!==1)throw Error("Expected a Mundus planet");let o=lt(n.world);for(let i of Ht){let s=R(i).cloneNode(!0);if(s.disabled=!1,s.value=n[i],!s.validity.valid||(In(i)?s.valueAsNumber:s.value)!==n[i])throw Error("Invalid "+i);o[i]=n[i]}Re(o),R("message").textContent="Loaded "+o.world}catch(t){throw R("message").textContent=t.message,t}finally{e.target.value=""}};for(let e in jt){let t=document.createElement("button");t.textContent=e;let r=document.createElement("canvas");t.prepend(r),t.onclick=()=>Re(lt(e)),R("worlds").append(t)}Re(lt("Mixed coast"));var Ko=Array.from(R("worlds").children);function zn(){let e=Ko.shift();if(!e)return;let t=lt(e.textContent);gr(e.firstChild,ar(t).frame()[1].field,100,t.longitude,"cloud",t.latitude),requestAnimationFrame(zn)}requestAnimationFrame(zn);})();
+</script>
+</body>
+</html>
+
+<!--
+The MIT License
+
+Copyright (c) 2023 Arjun Barrett (fflate)
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->

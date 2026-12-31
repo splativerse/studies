@@ -1,0 +1,38 @@
+# Mundus
+
+[Open the standalone study](dist/mundus.html) · [Field notes and handoff](STUDY.md) · [Measurements](examples/measure.json)
+
+Keep the wind fixed and change what lies beneath it. In **Mixed coast**, press **Play** and follow a front inland. Click either globe to inspect the same parcel on both. The white profiles show integrated extinction viewed from the south at a common scale. Open a cloudy site's **Atmos JSON** in [Atmos](../atmos/dist/atmos.html) for the full 96³ volume.
+
+![Dry land and a mixed coast under the same wind](examples/coast.jpg)
+
+- **Rain shadow** isolates relief. In **Surface response**, green shows ascent, red descent and blue incoming moisture.
+- **Open ocean**, **Pack ice** and **Methane lakes** change the reservoir under the same circulation. Compare **Liquid currents** at 2% and 0% wind transfer.
+- **Wide belts** and **Narrow jets** compare analytic forcing with a forced fluid on giant planets. Select **Wind trails**, expand **Poles and equator** and switch to the north pole. Try six jet lobes or a ring of eight storms. **Retrograde** has one reversed band.
+- **Next seeded circulation** changes weather while retaining the terrain seed. **Save planet** stores the resulting controls. Each tick advances three hours. Playback interpolates the fields at thirds of a tick. Pausing or downloading returns to the displayed integer tick.
+
+## Local commands
+
+Run from the repository root with Node 22+ and the [Studies CLI](../cli/README.md).
+
+```sh
+npm ci --prefix atmos
+npm ci --prefix mundus
+npm test --prefix mundus
+npm run build --prefix mundus
+./study mundus --preset "Mixed coast" --seed 1729 --set tick=64 --set site=152 \
+  --json out/world.json --preview out/coast.png --export picture=out/globe.png \
+  --export rightSite=out/cell.json --export field=out/field.zip
+./study atmos --input out/cell.json --preview out/parcel.png
+./study mundus --input out/world.json --set layers=1 --preview out/lower.png
+./study mundus --preset "Wide belts" --set latitude=90 --set layer=wind --preview out/pole.png
+node mundus/scripts/measure.js
+```
+
+The small transparent PNG uses the right planet and the same weather renderer as the gallery. The ZIP contains physical grids, site IDs and local Atmos recipes for both sides. Generate a native upper-layer test with the [Vulkan workflow](../vulkan/ENGINE.md).
+
+```sh
+node vulkan/compare.mjs mundus --seed 1729 --js-only --out vulkan/build/mundus-js
+node vulkan/compare.mjs mundus --target vulkan/build/mundus-js --out vulkan/build/mundus-gpu
+node vulkan/engine.mjs mundus --seed 1729 --check
+```

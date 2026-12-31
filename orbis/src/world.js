@@ -157,7 +157,12 @@ export function worldSampler(
     }
     // Field samples use the same geography without screen-space shading.
     if (!size)
-      return { rgb, relief: loose ? 0.83 + 0.15 * a + 0.039 * c + 0.008 * f : 1 + 0.025 * h, texture: broad }
+      return {
+        wet: !gas && broad < line,
+        rgb,
+        relief: loose ? 0.83 + 0.15 * a + 0.039 * c + 0.008 * f : 1 + 0.025 * h,
+        texture: broad,
+      }
     const relief = gas ? 1 : Math.min(1.65, Math.max(0.43, 1 + (prev[i] - h + left - h) * size * 0.016))
     prev[i] = left = h
     const light = clamp(0.85 * w - 0.45 * u - 0.39 * v)

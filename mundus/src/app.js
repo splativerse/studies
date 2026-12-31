@@ -1,0 +1,446 @@
+import { experiment, worlds, preset, media, vary } from './model.js'
+import { masks, trail } from './ventus.js'
+import { render } from './render.js'
+import { packet } from './packet.js'
+import { circulationLimits, jets, systems } from '../../atmos/src/flow.js'
+import { cloud } from '../../atmos/src/volume.js'
+import { decks } from '../../atmos/src/decks.js'
+
+const $ = (id) => document.getElementById(id)
+const views = {
+  cloud: 'Weather',
+  wind: 'Wind trails',
+  current: 'Liquid currents',
+  front: 'Fronts',
+  supply: 'Surface response',
+  surface: 'Base globe',
+  upper: 'Upper veil',
+}
+const notes = {
+  cloud: 'Estimated cover above the surface. Counts come from 512 Atmos parcels across the entire sphere.',
+  current:
+    'Cyan shows faster currents. White trails trace twelve days at the current velocity. Ice and shores interrupt flow.',
+  wind: 'Gold flows east and blue flows west. White trails follow local wind over a fixed snapshot.',
+  front: 'Red marks fronts, green shows lift and blue shows humidity.',
+  supply:
+    'Blue shows moisture arriving from liquid, green marks windward slopes and red marks descending air.',
+  surface: 'Surface and belt colors are illustrative. The shoreline comes from Orbis.',
+  upper: 'Only lofted moisture is visible above the base globe. White trails follow the upper wind.',
+}
+const options = (el, values) => {
+  for (const [key, label] of Object.entries(values)) el.add(new Option(label, key))
+}
+options($('layer'), views)
+const controls = ['layer', 'site', 'tick', 'longitude']
+function control(section, id, title, range, step, unit = '') {
+  const label = document.createElement('label')
+  label.textContent = title
+  const slider = Array.isArray(range)
+  const el = document.createElement(slider ? 'input' : 'select')
+  el.id = id
+  controls.push(id)
+  if (slider) {
+    el.type = step ? 'range' : 'number'
+    el.min = range[0]
+    el.max = range[1]
+    el.step = step || 1
+    el.required = true
+    if (step) el.dataset.unit = unit
+  } else options(el, range)
+  label.append(el)
+  if (step) label.append(document.createElement('output'))
+  $(section).append(label)
+}
+const uint = [0, 4294967295]
+control('world', 'latitude', 'View latitude', [-90, 90], 1, '°')
+control('world', 'medium', 'Atmosphere', media)
+control('world', 'radiusKm', 'Radius (km)', circulationLimits.radiusKm)
+control('world', 'landSeed', 'Terrain seed', uint)
+control('world', 'coverage', 'Basin area', [0, 100], 1, '%')
+control('world', 'peakKm', 'Peak relief', [0, 10], 0.1, ' km')
+control('world', 'currentPct', 'Wind to liquid', [0, 5], 0.1, '%')
+control('world', 'left', 'A · surface', masks)
+control('world', 'right', 'B · surface', masks)
+control('lower', 'mode', 'Flow model', { fluid: 'Forced fluid', analytic: 'Analytic' })
+control('lower', 'seed', 'Weather seed', uint)
+control('lower', 'jets', 'Jets', jets)
+control('lower', 'systems', 'Storms', systems)
+for (const [id, label] of Object.entries({
+  bands: 'Band frequency',
+  jet: 'Zonal wind',
+  eddies: 'Vortices',
+  spin: 'Rotation',
+  inflow: 'Inflow',
+  drift: 'System drift',
+})) {
+  control('lower', id, label, circulationLimits[id], id === 'eddies' ? 1 : 0.05, id === 'eddies' ? '' : '×')
+}
+control('polarControls', 'exchange', 'Equator exchange', [0, 1], 0.05, '×')
+control('polarControls', 'polar', 'Polar vortex', [0, 2], 0.05, '×')
+control('polarControls', 'lobes', 'Jet lobes', [0, 8], 1)
+control('polarControls', 'crown', 'Polar satellites', [0, 8], 1)
+control('lower', 'humidity', 'Humidity', [0, 100], 1, '%')
+control('lower', 'temperature', 'Thermal offset', [-5, 38], 1)
+control('lower', 'lift', 'Ascent', [0, 2], 0.05, '×')
+control('lower', 'shear', 'Shear', [0, 2], 0.05, '×')
+control('upper', 'layers', 'Layers', [1, 2], 1)
+control('upper', 'coupling', 'Transfer', [0, 1], 0.05, '×')
+control('upper', 'upperMS', 'Upper east offset', [-180, 180], 1, ' m/s')
+const names = ['left', 'right']
+for (const id of names) {
+  $('pair').insertAdjacentHTML(
+    'beforeend',
+    '<div><canvas id="' + id + 'Disc"></canvas><strong></strong><small></small></div>',
+  )
+  $('values').insertAdjacentHTML(
+    'beforeend',
+    '<div class="details"><canvas aria-label="Side projection of cloud extinction"></canvas><strong></strong><div></div><button id="' +
+      id +
+      'Site">Atmos JSON</button></div>',
+  )
+}
+let p,
+  model,
+  pair,
+  key,
+  timer,
+  phase = 0
+const number = (id) => $(id).tagName === 'INPUT'
+function sync() {
+  const gas = Object.hasOwn(decks, p.medium),
+    bare = p.medium === 'none'
+  for (const id of controls) {
+    const el = $(id)
+    el.value = p[id]
+    el.disabled =
+      (gas && ['mode', 'landSeed', 'coverage', 'peakKm', 'currentPct', 'left', 'right'].includes(id)) ||
+      (bare && ['coverage', 'currentPct', 'left', 'right'].includes(id)) ||
+      (p.layers === 1 && ['coupling', 'upperMS'].includes(id))
+    if (el.dataset.unit !== undefined) el.nextElementSibling.value = p[id] + el.dataset.unit
+  }
+  const base = decks[p.medium]?.params.temp ?? (p.medium === 'methane' ? 94 : 21)
+  const cold = ['methane', 'uranus', 'neptune'].includes(p.medium)
+  $('temperature').parentNode.firstChild.nodeValue = 'Reference air'
+  $('temperature').nextElementSibling.value =
+    +(base + (p.temperature - 21) * (cold ? 0.18 : 1)).toFixed(1) + (cold ? ' K' : ' °C')
+  $('polarControls').hidden = $('lower').hidden = $('upper').hidden = bare
+  $('layer').querySelector('[value=current]').disabled = gas || bare
+  $('layer').querySelector('[value=supply]').disabled = gas || bare
+  $('layer').querySelector('[value=upper]').disabled = bare || p.layers === 1
+  for (const id of ['front', 'wind']) $('layer').querySelector('[value=' + id + ']').disabled = bare
+  if ($('layer').selectedOptions[0]?.disabled) $('layer').value = p.layer = 'cloud'
+  $('angle').value = p.longitude + '°'
+  for (const b of $('worlds').children) b.setAttribute('aria-pressed', b.textContent === p.world)
+}
+function paint(canvas, field, n, longitude, layer, latitude = 0) {
+  canvas.width = canvas.height = n
+  const ctx = canvas.getContext('2d')
+  ctx.putImageData(new ImageData(render(field, n, longitude, layer, latitude), n, n), 0, 0)
+  return ctx
+}
+function project([x, y, z]) {
+  const a = (p.longitude * Math.PI) / 180
+  const tilt = (p.latitude * Math.PI) / 180,
+    f = x * Math.cos(a) + z * Math.sin(a)
+  if (f * Math.cos(tilt) + y * Math.sin(tilt) < 0) return
+  return [
+    0.5 + 0.47 * (z * Math.cos(a) - x * Math.sin(a)),
+    0.5 - 0.47 * (Math.cos(tilt) * y - Math.sin(tilt) * f),
+  ]
+}
+function draw(fraction = 0) {
+  sync()
+  const { longitude, latitude, layer, tick, site, ...settings } = p
+  const next = JSON.stringify(settings)
+  if (next !== key) {
+    model = experiment(p)
+    key = next
+    pair = null
+  }
+  if (pair?.[0].field.tick !== tick + fraction) pair = model.frame(tick + fraction)
+  const gas = !model.terrain,
+    bare = p.medium === 'none'
+  const changed = pair[0].sites.filter((s, i) => s.kind !== pair[1].sites[i].kind).length
+  $('title').textContent = p.world
+  $('summary').textContent =
+    media[p.medium] +
+    ' · ' +
+    p.radiusKm.toLocaleString('en-US') +
+    ' km radius · ' +
+    (bare
+      ? 'No circulation'
+      : (gas ? 'Matched forcing' : p.mode === 'fluid' ? 'Shared fluid field' : 'Shared analytic field') +
+        ' · ' +
+        changed +
+        ' sites changed type')
+  $('legend').textContent = bare ? 'No atmospheric column. Both views show exposed terrain.' : notes[layer]
+  sections(pair.map((side) => side.sites[site].recipe))
+  pair.forEach(({ field, sites, count }, index) => {
+    const id = names[index],
+      canvas = $(id + 'Disc'),
+      box = canvas.parentNode
+    const n = timer ? 210 : 480,
+      ctx = paint(canvas, field, n, longitude, layer, latitude)
+    ctx.scale(n, n)
+    if (layer === 'wind' || layer === 'upper' || layer === 'current') {
+      for (const cell of sites) {
+        let prev
+        for (const [i, v] of trail(field, cell.xyz, layer).entries()) {
+          const point = project(v)
+          if (prev && point) {
+            ctx.beginPath()
+            ctx.moveTo(...prev)
+            ctx.lineTo(...point)
+            ctx.strokeStyle = 'rgba(255,255,255,' + (0.12 + 0.06 * i) + ')'
+            ctx.lineWidth = 0.0027
+            ctx.stroke()
+          }
+          prev = point
+        }
+      }
+    }
+    const cell = sites[site],
+      w = cell.local,
+      point = project(cell.xyz)
+    if (point) {
+      ctx.beginPath()
+      ctx.arc(...point, 0.013, 0, Math.PI * 2)
+      ctx.lineWidth = 0.008
+      ctx.strokeStyle = '#07121d'
+      ctx.stroke()
+      ctx.lineWidth = 0.004
+      ctx.strokeStyle = '#ffe496'
+      ctx.stroke()
+    }
+    const title = gas
+      ? index
+        ? 'Forced fluid'
+        : 'Analytic'
+      : bare
+        ? index
+          ? 'Raised terrain'
+          : 'Flat terrain'
+        : masks[p[id]]
+    box.querySelector('strong').textContent = (index ? 'B' : 'A') + ' · ' + title
+    box.querySelector('small').textContent = count + ' cloudy sites'
+    canvas.setAttribute('aria-label', title + ', ' + views[layer])
+    const btn = $(id + 'Site')
+    btn.disabled = !cell.recipe
+    btn.parentNode.querySelector('strong').textContent =
+      (bare ? 'Airless' : cell.kind) + (point ? '' : ' · far side')
+    const cold = ['methane', 'uranus', 'neptune'].includes(p.medium)
+    const rows = bare
+      ? ['Ground only']
+      : [
+          w.wind.toFixed(1) +
+            ' m/s wind · ' +
+            w.rh.toFixed(0) +
+            '% RH · ' +
+            w.temp.toFixed(1) +
+            (cold ? ' K' : ' °C'),
+          w.lift.toFixed(2) + ' km lift · ' + (100 * cell.veil).toFixed(0) + '% upper veil',
+        ]
+    if (!gas && !bare) {
+      rows.push((w.fetch * 100).toFixed(0) + '% supply · ' + w.riseKm.toFixed(2) + ' km rise')
+      if (w.wet > 0.5)
+        rows.push(
+          w.liquidK.toFixed(1) +
+            ' K · ' +
+            Math.hypot(w.currentXMS, w.currentYMS, w.currentZMS).toFixed(2) +
+            ' m/s current',
+        )
+    }
+    if (cell.recipe)
+      rows.push((cell.baseM / 1000).toFixed(2) + ' – ' + (cell.topM / 1000).toFixed(2) + ' km above launch')
+    btn.previousElementSibling.innerText = rows.join('\n')
+  })
+}
+// Integrate extinction along local south. Both profiles share a physical
+// scale and launch level. Only the selected site constructs any voxels.
+function sections(recipes) {
+  const n = timer ? 20 : 56
+  const volumes = recipes.map((r) => r && cloud(r.seed, r.params, n))
+  const scale = Math.max(
+    1,
+    ...volumes
+      .filter(Boolean)
+      .map((v) => Math.max(v.extent[0] + Math.abs(v.params.outflow?.eastM ?? 0), 2 * v.state.top)),
+  )
+  volumes.forEach((v, i) => {
+    const canvas = $('values').children[i].querySelector('canvas')
+    canvas.width = 320
+    canvas.height = 160
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#0f1e2b'
+    ctx.fillRect(0, 0, 320, 160)
+    if (!v) return
+    const projection = document.createElement('canvas')
+    projection.width = projection.height = n
+    const stamp = projection.getContext('2d')
+    const frame = stamp.createImageData(n, n)
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        let tau = 0
+        for (let z = 0; z < n; z++) tau += v.sigma[x + n * (y + n * z)] * v.step[2]
+        frame.data.set(
+          [226, 243, 255, 255 * Math.min(1, Math.log1p(tau) / Math.log(250))],
+          4 * ((n - y - 1) * n + x),
+        )
+      }
+    stamp.putImageData(frame, 0, 0)
+    const k = 300 / scale
+    ctx.drawImage(
+      projection,
+      160 + k * v.origin[0],
+      155 - k * (v.origin[1] + v.extent[1]),
+      k * v.extent[0],
+      k * v.extent[1],
+    )
+  })
+}
+
+function stop() {
+  clearInterval(timer)
+  phase = 0
+  timer = null
+  $('play').textContent = 'Play'
+}
+function choose(next) {
+  stop()
+  p = next
+  draw()
+}
+for (const id of controls) {
+  const el = $(id)
+  el.oninput = () => {
+    if (!el.validity.valid) return
+    const next = { ...p, [id]: number(id) ? el.valueAsNumber : el.value }
+    if (id === 'medium' && next.medium !== 'none' && p.medium === 'none') next.humidity = 74
+    choose(next)
+  }
+}
+for (const id of names) {
+  $(id + 'Disc').onclick = (e) => {
+    const rect = e.target.getBoundingClientRect()
+    const x = (e.clientX - rect.left) / rect.width,
+      y = (e.clientY - rect.top) / rect.height
+    if (Math.hypot(x - 0.5, y - 0.5) > 0.47) return
+    let distance = Infinity,
+      site
+    for (const cell of pair[0].sites) {
+      const a = project(cell.xyz)
+      if (!a) continue
+      const d = Math.hypot(a[0] - x, a[1] - y)
+      if (d < distance) {
+        site = cell.id
+        distance = d
+      }
+    }
+    choose({ ...p, site })
+  }
+  $(id + 'Site').onclick = () =>
+    save(id + '-site-' + p.site + '.json', pair[names.indexOf(id)].sites[p.site].recipe)
+}
+function advance() {
+  if (p.tick === 4294967295) stop()
+  else p.tick++
+  draw()
+}
+$('vary').onclick = () => choose(vary(p, (p.seed + 1) >>> 0))
+$('north').onclick = () => choose({ ...p, latitude: p.latitude === 90 ? 0 : 90 })
+$('next').onclick = () => {
+  stop()
+  advance()
+}
+$('play').onclick = () => {
+  if (timer) {
+    stop()
+    draw()
+  } else {
+    timer = setInterval(() => {
+      phase = (phase + 1) % 3
+      if (!phase || p.tick === 4294967295) advance()
+      else draw(phase / 3)
+    }, 90)
+    $('play').textContent = 'Pause'
+  }
+}
+// Downloads always describe an exact, seekable tick.
+for (const id of ['field', 'save', 'picture', 'leftSite', 'rightSite']) {
+  $(id).addEventListener(
+    'click',
+    () => {
+      if (timer) {
+        stop()
+        draw()
+      }
+    },
+    true,
+  )
+}
+function save(name, data) {
+  const a = document.createElement('a')
+  a.download = name
+  a.href = URL.createObjectURL(
+    data instanceof Blob ? data : new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+  )
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+$('save').onclick = () => save('mundus.json', { tool: 'Mundus', version: 1, params: p })
+$('field').onclick = () =>
+  save('mundus.zip', new Blob([packet(p, pair, model.source)], { type: 'application/zip' }))
+$('picture').onclick = () => {
+  const canvas = document.createElement('canvas')
+  paint(canvas, pair[1].field, 256, p.longitude, 'cloud', p.latitude)
+  canvas.toBlob((blob) => save('planet.png', blob))
+}
+$('load').onclick = () => $('file').click()
+$('file').onchange = async (e) => {
+  try {
+    const { tool, version, params } = JSON.parse(await e.target.files[0].text())
+    if (tool !== 'Mundus' || version !== 1) throw Error('Expected a Mundus planet')
+    const next = preset(params.world)
+    for (const id of controls) {
+      const el = $(id).cloneNode(true)
+      el.disabled = false
+      el.value = params[id]
+      if (!el.validity.valid || (number(id) ? el.valueAsNumber : el.value) !== params[id])
+        throw Error('Invalid ' + id)
+      next[id] = params[id]
+    }
+    choose(next)
+    $('message').textContent = 'Loaded ' + next.world
+  } catch (err) {
+    $('message').textContent = err.message
+    throw err
+  } finally {
+    e.target.value = ''
+  }
+}
+for (const name in worlds) {
+  const b = document.createElement('button')
+  b.textContent = name
+  const icon = document.createElement('canvas')
+  b.prepend(icon)
+  b.onclick = () => choose(preset(name))
+  $('worlds').append(b)
+}
+choose(preset('Mixed coast'))
+// Yield between thumbnails so the first experiment is immediately usable.
+const buttons = Array.from($('worlds').children)
+function thumbnail() {
+  const b = buttons.shift()
+  if (!b) return
+  const settings = preset(b.textContent)
+  paint(
+    b.firstChild,
+    experiment(settings).frame()[1].field,
+    100,
+    settings.longitude,
+    'cloud',
+    settings.latitude,
+  )
+  requestAnimationFrame(thumbnail)
+}
+requestAnimationFrame(thumbnail)

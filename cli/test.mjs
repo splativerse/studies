@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs'
 import { restore } from '../lithos/src/atlas.js'
 
 test('all CLI modules point at a standalone study', () => {
-  assert.equal(Object.keys(modules).length, 11)
+  assert.equal(Object.keys(modules).length, 12)
   for (const name of Object.keys(modules))
     assert.ok(existsSync(new URL('../' + name + '/dist/' + name + '.html', import.meta.url)))
 })

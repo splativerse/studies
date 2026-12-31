@@ -1,5 +1,7 @@
 # Planetary flow
 
+For terrain, currents, giant planets and coupled cloud layers, open [Mundus](../mundus/dist/mundus.html). The [field notes](../mundus/STUDY.md) document the grid and Atmos volume handoff.
+
 [Open the comparison](dist/flow.html) · [Measured run](examples/flow/bench.json) · [Rust sampler](modules/flow.rs)
 
 Can a coarse planetary field decide **where** a cloud appears and **which** cloud grows there? Compare the two globes with seed 1729 at tick 64. Click a front, switch to **Fronts & lift**, then press **Play**. Follow the same site in both models. Save a cloudy site and open its JSON in [Atmos](dist/atmos.html) to inspect a 96³ extinction field.
