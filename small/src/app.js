@@ -1,18 +1,31 @@
 import { $, button, facts, fmt, save, setup } from '../../atlas/ui.js'
 import { random } from '../../atlas/paint.js'
 import { schema, stride } from '../../atlas/field.js'
-import { radialBins, sectorCount, examples, profile, ringField, stock, orbit, periodHours } from './model.js'
+import {
+  radialBins,
+  sectorCount,
+  examples,
+  layoutAt,
+  profile,
+  ringField,
+  stock,
+  orbit,
+  periodHours,
+} from './model.js'
+import { configurations, varyBands, ringFrame } from './bands.js'
 import { drawRings } from './rings.js'
 import { reliefDefaults, varyShape } from './shape.js'
 import { drawBody } from './body.js'
 
 const ringControls = {
   'Orbit and view': {
-    hours: ['Elapsed time', 0, 60, 0.05, ' h'],
-    opening: ['Opening angle', 1, 90, 1, '°'],
-    inner: ['Inner radius', 1.05, 2.5, 0.01, ' R'],
-    width: ['Band width', 0.12, 2, 0.01, ' R'],
-    thickness: ['Vertical σ', 0.0001, 0.08, 0.0001, ' R'],
+    hours: ['Elapsed time', 0, 180, 0.05, ' h'],
+    opening: ['Camera latitude', -90, 90, 1, '°'],
+    inclination: ['Ring inclination', 0, 180, 1, '°'],
+    node: ['Node longitude', 0, 360, 1, '°'],
+    inner: ['Inner radius', 1.05, 5, 0.01, ' R'],
+    width: ['Band width', 0.02, 6, 0.01, ' R'],
+    thickness: ['Vertical σ', 0.00005, 0.3, 0.00005, ' R'],
     gap: ['Main gap fraction', 0, 0.26, 0.01],
     depth: ['Initial depth scale', 0, 3, 0.01],
     contrast: ['Arc contrast', 0, 1, 0.01],
@@ -23,6 +36,16 @@ const ringControls = {
     age: ['Age', 0, 500, 1, ' Myr'],
     life: ['Decay time', 1, 300, 1, ' Myr'],
     feed: ['Steady feed', 0, 0.25, 0.001, ' / Myr'],
+  },
+}
+const iceControls = {
+  ...ringControls,
+  'Orbit and view': {
+    ...ringControls['Orbit and view'],
+    width: ['Total width', 0.02, 6, 0.01, ' R'],
+    gap: ['Gap fraction', 0.08, 0.85, 0.01],
+    bandCount: ['Band count', 1, 20, 1],
+    moonCount: ['Gap moons', 0, 19, 1],
   },
 }
 const bodyControls = {
@@ -53,10 +76,19 @@ const bodyControls = {
     position: ['Position', -100, 100, 0.01, ' %'],
   },
 }
+for (const label of configurations) $('configuration').add(new Option(label))
 let name, p, reference
 const ctx = $('sky').getContext('2d', { willReadFrequently: true })
 const seed = () => Number($('seed').value)
-const read = () => ({ seed: seed(), name, p, reference, vary: $('vary').checked })
+const read = () => ({
+  seed: seed(),
+  name,
+  p,
+  reference,
+  vary: $('vary').checked,
+  varyBands: $('varyBands').checked,
+  configuration: $('configuration').value,
+})
 const buttons = new Map()
 for (const title of Object.keys(examples)) {
   const b = button(title, () => selectPreset(title))
@@ -66,23 +98,35 @@ for (const title of Object.keys(examples)) {
 
 function selectPreset(title) {
   const base = examples[title]
+  if (title === 'Ice bands' && $('varyBands').checked)
+    return select(title, { ...base, ...varyBands(seed(), $('configuration').value) })
   select(title, $('vary').checked && !('width' in base) ? { ...base, ...varyShape(seed(), base) } : base)
 }
 function select(title, values, thin = false) {
   if (!buttons.has(title) || typeof thin !== 'boolean') throw Error()
   const ring = 'width' in examples[title],
-    groups = ring ? ringControls : bodyControls
+    groups = !ring
+      ? bodyControls
+      : title === 'Ice bands' && values.bandCount !== undefined
+        ? iceControls
+        : ringControls
   // Early version 1 recipes predate the terrain and tilt controls.
-  if (!ring) values = { ...reliefDefaults, tilt: 0, ...values }
+  values = ring ? { inclination: 0, node: 0, ...values } : { ...reliefDefaults, tilt: 0, ...values }
   const next = {}
   for (const fields of Object.values(groups)) {
     for (const [key, [, min, max]] of Object.entries(fields)) {
       const v = values[key]
-      if ((key === 'impacts' && !Number.isInteger(v)) || !Number.isFinite(v) || v < min || v > max)
+      if (
+        (['impacts', 'bandCount', 'moonCount'].includes(key) && !Number.isInteger(v)) ||
+        !Number.isFinite(v) ||
+        v < min ||
+        v > max
+      )
         throw Error()
       next[key] = v
     }
   }
+  if (next.moonCount >= next.bandCount) throw Error()
   name = title
   p = next
   reference = ring && thin
@@ -91,9 +135,13 @@ function select(title, values, thin = false) {
   $('controls').textContent = ring ? 'Ring system' : 'Body and orbit'
   $('profile').hidden = !ring
   $('varyLabel').hidden = ring
-  $('topic').textContent = ring
-    ? 'Drag the view to advance orbital time. R is the host radius. Feed adds fresh material to an initial stock of one.'
-    : 'Drag to rotate. Tilt to 90° to look along the long axis. Increase Rubble clumps to build up overlapping lobes.'
+  $('families').hidden = $('bandsLabel').hidden = name !== 'Ice bands'
+  $('topic').textContent =
+    name === 'Ice bands'
+      ? 'Drag to advance time. Inclination tilts the ring away from the equator. Node longitude turns the tilt around the spin axis. R is the host radius.'
+      : ring
+        ? 'Drag the view to advance orbital time. R is the host radius. Feed adds fresh material to an initial stock of one.'
+        : 'Drag to rotate. Tilt to 90° to look along the long axis. Increase Rubble clumps to build up overlapping lobes.'
   for (const [label, b] of buttons) b.setAttribute('aria-pressed', label === name)
   const settings = $('settings')
   settings.replaceChildren()
@@ -106,19 +154,20 @@ function select(title, values, thin = false) {
         input = document.createElement('input'),
         out = document.createElement('output')
       wrap.className = 'control'
-      const log = key === 'km'
+      const log = key === 'km' || key === 'thickness'
       Object.assign(input, {
         id: key,
         type: 'range',
-        min: log ? -3 : min,
-        max: log ? 3 : max,
+        min: log ? Math.log10(min) : min,
+        max: log ? Math.log10(max) : max,
         step: log ? 'any' : step,
         value: log ? Math.log10(p[key]) : p[key],
       })
       const display = () => (out.textContent = (key === 'e' ? p[key] : fmt(p[key])) + unit)
       input.oninput = () => {
-        p[key] = log ? 10 ** Number(input.value) : Number(input.value)
+        p[key] = log ? Math.min(max, Math.max(min, 10 ** Number(input.value))) : Number(input.value)
         display()
+        if (key === 'bandCount') syncGaps()
         update()
       }
       display()
@@ -126,16 +175,41 @@ function select(title, values, thin = false) {
       settings.append(wrap)
     }
   }
+  if (p.bandCount) syncGaps()
   update()
 }
 
-function plot(bands) {
+function syncGaps() {
+  const moons = $('moonCount')
+  const gaps = p.bandCount - 1
+  moons.max = gaps
+  moons.disabled = $('gap').disabled = !gaps
+  if (p.moonCount > gaps) {
+    moons.value = gaps
+    moons.oninput()
+  }
+}
+
+function plot(bands, layout) {
   const g = $('chart').getContext('2d'),
     peak = Math.max(1, ...bands.map((b) => b.depth))
   g.clearRect(0, 0, 1000, 80)
   g.fillStyle = getComputedStyle($('kind')).color
   for (const [i, b] of bands.entries())
     g.fillRect((i * 1000) / bands.length, 80, 1000 / bands.length, (-78 * b.depth) / peak)
+  $('moons').hidden = !layout
+  if (layout) {
+    for (const moon of layout.moons) {
+      g.beginPath()
+      g.arc(((moon.r - p.inner) * 1000) / p.width, 68, 5.5, 0, 2 * Math.PI)
+      g.fill()
+    }
+    $('moons').textContent = layout.moons.length
+      ? 'Gap moons · ' +
+        layout.moons.map((m) => fmt(m.r) + ' R (' + fmt(m.period) + ' h)').join(' · ') +
+        '. Circles mark visible moons.'
+      : 'No local moons in this layout.'
+  }
   $('bounds').textContent =
     fmt(p.inner) +
     ' – ' +
@@ -158,11 +232,12 @@ function render() {
     ctx.fillRect(rand() * 1080, rand() * 608, r, r)
   }
   if ('width' in p) {
-    const bands = profile(p, seed()),
+    const layout = layoutAt(p, seed()),
+      bands = profile(p, seed(), radialBins, layout),
       state = stock(p)
     const rows = ringField(p, bands)
-    drawRings(ctx, seed(), p, bands, rows, reference)
-    plot(bands)
+    drawRings(ctx, seed(), p, bands, rows, reference, layout?.moons)
+    plot(bands, layout)
     $('flat').setAttribute('aria-pressed', reference)
     $('splats').setAttribute('aria-pressed', !reference)
     facts('readings', {
@@ -208,6 +283,7 @@ $('splats').onclick = () => {
   update()
 }
 $('export').onclick = () => {
+  const layout = layoutAt(p, seed())
   save('ring-' + seed() + '.json', {
     ...read(),
     schema,
@@ -216,11 +292,17 @@ $('export').onclick = () => {
     sectors: sectorCount,
     units: 'primary radii',
     weight: 'integrated extinction in squared primary radii',
-    rows: Array.from(ringField(p, profile(p, seed()))),
+    frame: ringFrame(p),
+    gaps: layout?.gaps,
+    moons: layout?.moons,
+    rows: Array.from(ringField(p, profile(p, seed(), radialBins, layout))),
   })
 }
 $('reset').onclick = () => {
-  $('vary').checked = false
+  if (name === 'Ice bands') {
+    $('varyBands').checked = false
+    $('configuration').value = 'Mixed'
+  } else if (!('width' in p)) $('vary').checked = false
   selectPreset(name)
 }
 ctx.canvas.onpointerdown = (e) => {
@@ -242,13 +324,22 @@ setup(
   (data) => {
     select(data.name, data.p, data.reference)
     $('vary').checked = data.vary === true
+    $('varyBands').checked = data.varyBands === true
+    $('configuration').value = configurations.includes(data.configuration) ? data.configuration : 'Mixed'
   },
   update,
 )
 function applyVariation() {
+  if (name === 'Ice bands' && $('varyBands').checked)
+    select(name, { ...p, ...varyBands(seed(), $('configuration').value) }, reference)
   if ($('vary').checked && !('width' in p)) select(name, { ...p, ...varyShape(seed(), examples[name]) })
 }
 $('vary').onchange = applyVariation
+$('configuration').onchange = () => {
+  $('varyBands').checked = true
+  applyVariation()
+}
+$('varyBands').onchange = applyVariation
 $('roll').addEventListener('click', applyVariation)
 $('seed').addEventListener('change', applyVariation)
 selectPreset(

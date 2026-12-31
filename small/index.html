@@ -23,7 +23,10 @@
     #caption {margin-top:14px}
     .toolbar {margin-bottom:14px}
     #topic {margin-top:18px}
+    #moons {margin:4px 0 12px}
     #seed {width:110px}
+    #families {display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    #families[hidden]{display:none}
     #mode[hidden] {display:none}
     @media(max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
     @media(max-width:580px){header{flex-wrap:wrap}.tag{display:none}#settings{gap:8px}}
@@ -40,7 +43,7 @@
   <main>
     <div class="pair">
       <div><div class="kicker" id="kind"></div><h1 id="title"></h1></div>
-      <div class="row"><label>Seed <input type="number" id="seed" value="1729" min="1" max="4294967295"></label><button id="roll">New seed</button><label id="varyLabel" hidden><input type="checkbox" id="vary"> Vary shape</label></div>
+      <div class="row"><label>Seed <input type="number" id="seed" value="1729" min="1" max="4294967295"></label><button id="roll">New seed</button><label id="varyLabel" hidden><input type="checkbox" id="vary"> Vary shape</label><label id="bandsLabel"><input type="checkbox" id="varyBands" checked> Vary bands</label></div>
     </div>
     <div class="row tabs" id="cases"></div>
     <div class="grid">
@@ -50,12 +53,14 @@
         <div class="panel" id="profile">
           <div class="pair"><h3>Normal optical depth</h3><span id="bounds" class="muted"></span></div>
           <canvas id="chart" width="1000" height="80" aria-label="Mean optical depth by radius from inside to outside"></canvas>
+          <p id="moons" class="summary" hidden></p>
           <div class="pair" id="mode"><div class="row"><button id="splats">Gaussian splats</button><button id="flat">Thin disk</button></div><button id="export">Export field</button></div>
         </div>
         <p id="caption"></p>
       </section>
       <aside class="panel">
         <div class="pair toolbar"><h2 id="controls"></h2><button id="reset">Reset</button></div>
+        <label id="families">Ring configuration <select id="configuration"></select></label>
         <div id="settings"></div>
         <p id="topic"></p>
       </aside>
@@ -64,7 +69,10 @@
   <dialog id="notes">
     <form method="dialog"><h2>Field notes</h2><button>Close</button></form>
     <h3>Look along the ring plane</h3>
-    <p>Try Broken arcs, then drag across the picture. The inner arcs overtake the outer ones. The chart shows optical depth averaged around each orbit. The thin disk samples that profile with a moving density variation. The Gaussian view spreads the same material through a layer with finite thickness. Compare the gaps at a low opening angle.</p>
+    <p>Choose Mixed to sample all configurations, or select one to explore related seeds. Inclination is measured from the planet’s equator. At 90° the ring crosses the poles. At 180° the material moves in the opposite direction. Node longitude sets the direction of the line where the two planes meet. Camera latitude changes only the observer.</p>
+    <p>In Ice bands, Vary bands draws a new number of belts, total width, spacing and moon count for each seed. Turn it off to keep the sliders fixed. The gap fraction divides the total width between open lanes and belts, with a minimum of two radial samples per gap. One band has no gaps.</p>
+    <p>Teal circles locate moons in the widest gaps. Dots on the chart mark their orbits, even when the host hides them. The inner edge of an occupied gap has a ripple ahead of the moon and the outer edge has one behind. These are illustrative density waves. Other gaps can represent distant resonances.</p>
+    <p>Try Broken arcs, then drag across the picture. The inner arcs overtake the outer ones. The chart shows optical depth averaged around each orbit. The thin disk samples that profile with a moving density variation. The Gaussian view spreads the same material through a layer with finite thickness. Compare the gaps near the ring plane.</p>
     <p>R measures distance from the host’s centre in host radii. The fluid Roche estimate is a guide. The study places an initial unit of debris in orbit, adds a steady supply and removes a fraction per unit time. Feed is in initial units per million years. The two clocks separate long-term loss from motion over hours. Host colour and shading are illustrative.</p>
     <h3>Build up a loose surface</h3>
     <p>New seed keeps your sliders fixed. Turn on Vary shape to generate proportions, ridges and impacts from the preset and displayed seed. It runs immediately and whenever the seed changes. Turn it off to keep those values while you explore other seeds.</p>

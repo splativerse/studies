@@ -1,9 +1,11 @@
 import { clamp, random, blend } from '../../atlas/paint.js'
 import { stride, tau } from '../../atlas/field.js'
 import { disk } from '../../orbis/src/rings.js'
-
+import { ringFrame, ringLayout, varyBands } from './bands.js'
 import { reliefDefaults } from './shape.js'
 const rings = {
+  node: 0,
+  inclination: 0,
   density: 0.69,
   grain: 0.91,
   inner: 1.18,
@@ -34,7 +36,7 @@ const rock = {
   position: 40,
 }
 export const examples = {
-  'Ice bands': rings,
+  'Ice bands': { ...rings, ...varyBands(1729) },
   'Dust veil': {
     ...rings,
     density: 1.33,
@@ -136,7 +138,23 @@ export const periodHours = (r, density) =>
 // the weight of one annulus, independent of tessellation and viewing angle.
 export const radialBins = 160,
   sectorCount = 144
-export function profile(p, seed, bins = radialBins) {
+export function layoutAt(p, seed, bins = radialBins) {
+  const layout = ringLayout(p, seed, bins)
+  if (!layout) return null
+  const { x, z } = ringFrame(p)
+  for (const moon of layout.moons) {
+    moon.period = periodHours(moon.r, p.density)
+    moon.angle = moon.phase + (tau * p.hours) / moon.period
+    const u = moon.r * Math.cos(moon.angle),
+      v = moon.r * Math.sin(moon.angle)
+    moon.x = u * x[0] + v * z[0]
+    moon.y = u * x[1] + v * z[1]
+    moon.z = u * x[2] + v * z[2]
+  }
+  return layout
+}
+
+export function profile(p, seed, bins = radialBins, layout = layoutAt(p, seed, bins)) {
   const rand = random(seed),
     { stock: remaining } = stock(p)
   const dr = p.width / bins
@@ -146,43 +164,68 @@ export function profile(p, seed, bins = radialBins) {
     const u = (i + 0.5) / bins,
       r = p.inner + dr * (i + 0.5)
     const stripe = 0.8 + 0.09 * Math.cos(71 * u + phase) + 0.14 * rand() + 0.09 * Math.sin(271 * u)
+    // Retain the original two divisions for legacy recipes and dust.
     const base = u < 0.22 ? 0.13 + 0.1 * Math.sin(11 * u) : u < 0.67 ? 0.95 : 0.5
     const gap = Math.abs(u - 0.67) < p.gap / 2 || Math.abs(u - 0.88) < p.gap / 7
-    const depth = gap ? 0 : p.depth * remaining * stripe * base * Math.min(1, u * 28, (1 - u) * 70)
+    const relativeDepth = layout ? layout.depths[i] : gap ? 0 : base * Math.min(1, u * 28, (1 - u) * 70)
+    const depth = p.depth * remaining * stripe * relativeDepth
+    // An inner edge leads its moon. The outer edge trails.
+    const moon = layout?.moons.find((g) => i === g.start - 1 || i === g.end)
+    const wake = moon ? moon.angle + (i < moon.start ? 0.19 : -0.19) : null
     const phase0 = phase + 1.7 * u + 0.09 * rand()
     return {
       r,
       dr,
       depth,
+      wake,
       rgb: tint.map((v) => v * (0.78 + 0.2 * stripe)),
       phase: phase0 + (tau * p.hours) / periodHours(r, p.density),
     }
   })
 }
 
-export function modulation(p, angle) {
-  return 1 + p.contrast * (0.72 * Math.cos(angle) + 0.28 * Math.cos(angle * 3))
+export function modulation(p, angle, band) {
+  const base = 1 + p.contrast * (0.72 * Math.cos(angle) + 0.28 * Math.cos(angle * 3))
+  if (band?.wake == null) return base
+  const d = angle + band.phase - band.wake
+  // A windowed ripple with no mean term, even after multiplication by
+  // the low-frequency arc profile. Keep the annular budget unchanged.
+  return base * (1 + 0.58 * Math.sin(27 * d) * (0.5 + 0.5 * Math.cos(d)) ** 20)
 }
 
-// Atlas units are primary radii, with Y normal to the ring plane.
+// Atlas units are primary radii. Y follows the host spin axis.
 // The index (radial bin, sector) is stable through time, including in gaps.
 export function ringField(p, bands, sectors = sectorCount) {
   const rows = new Float32Array(bands.length * sectors * stride)
+  const { x, z, normal } = ringFrame(p)
+  const vertical = p.thickness ** 2
   let j = 0
-  for (const { r, dr, depth, rgb, phase } of bands) {
+  for (const band of bands) {
+    const { r, dr, depth, rgb, phase } = band
     const radial = (0.61 * dr) ** 2,
       tangent = ((0.64 * tau * r) / sectors) ** 2
     for (let i = 0; i < sectors; i++, j += stride) {
       const a = (tau * i) / sectors,
         c = Math.cos(a + phase),
         s = Math.sin(a + phase)
-      rows[j] = r * c
-      rows[j + 2] = r * s
-      rows[j + 3] = radial * c * c + tangent * s * s
-      rows[j + 5] = (radial - tangent) * c * s
-      rows[j + 6] = p.thickness ** 2
-      rows[j + 8] = radial * s * s + tangent * c * c
-      rows[j + 9] = ((depth * tau * r * dr) / sectors) * modulation(p, a)
+      // Build covariance from three independently scaled orthogonal axes.
+      const rx = c * x[0] + s * z[0],
+        ry = c * x[1] + s * z[1],
+        rz = c * x[2] + s * z[2]
+      const tx = -s * x[0] + c * z[0],
+        ty = -s * x[1] + c * z[1],
+        tz = -s * x[2] + c * z[2]
+      const [nx, ny, nz] = normal
+      rows[j] = r * rx
+      rows[j + 1] = r * ry
+      rows[j + 2] = r * rz
+      rows[j + 3] = radial * rx * rx + tangent * tx * tx + vertical * nx * nx
+      rows[j + 4] = radial * rx * ry + tangent * tx * ty + vertical * nx * ny
+      rows[j + 5] = radial * rx * rz + tangent * tx * tz + vertical * nx * nz
+      rows[j + 6] = radial * ry * ry + tangent * ty * ty + vertical * ny * ny
+      rows[j + 7] = radial * ry * rz + tangent * ty * tz + vertical * ny * nz
+      rows[j + 8] = radial * rz * rz + tangent * tz * tz + vertical * nz * nz
+      rows[j + 9] = ((depth * tau * r * dr) / sectors) * modulation(p, a, band)
       rows.set(rgb, j + 10)
       rows[j + 13] = 3
     }
