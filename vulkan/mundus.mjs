@@ -1,4 +1,4 @@
-import { experiment, preset, worlds } from '../mundus/src/model.js'
+import { experiment, preset, worlds } from '../planet/src/model.js'
 import { width, height, stride, seconds, gridPoint } from '../atmos/src/flow.js'
 import { weather } from '../atmos/src/weather.js'
 

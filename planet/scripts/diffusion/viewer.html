@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planet Assembly · Terrain Diffusion</title>
+<style>
+*{box-sizing:border-box}body{margin:3vw auto;background:#0a131a;color:#e3eeee;width:94%;max-width:1350px;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,nav,main,section div,nav div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #33464e;padding-bottom:18px;color:#a3b9c4}
+h1{font:normal 36px Georgia,serif;letter-spacing:-1px}h2{font-size:16px;font-weight:500}
+button{font:inherit;color:inherit;background:none;border:1px solid #3e5058;padding:8px 12px;border-radius:6px;cursor:pointer}
+[aria-pressed=true]{border-color:#68c5b6;background:#1c3838;color:#86e3d3}
+section{flex:1;min-width:min(100%,400px)}canvas{width:100%;border-radius:5px;cursor:crosshair}
+output{color:#ffe09a}p{color:#b9cdd1;line-height:1.6}footer{font-size:13px;color:#a3b9c4;margin-top:20px}a{color:#81d7cb}
+article{position:relative}canvas{display:block}i{position:absolute;transform:translate(-50%,-50%);border-radius:100%;width:13px;height:13px;border:2px solid #ffde90;box-shadow:0 0 0 2px #05121e;pointer-events:none}
+[hidden]{display:none} #places{padding-bottom:8px}label{color:#c4d4da}button{cursor:pointer}
+input{accent-color:#80dfcd;vertical-align:middle}#percent{color:#80dfcd;display:inline-block;width:44px}#flow{padding:6px 0 8px}#flow label{color:#d1e4e5}
+</style>
+<header><span>MUNDUS　/　SURFACE REVIEW</span><span id="region"></span></header>
+<nav><h1>Terrain Diffusion</h1><div><button id="estuaries">Drainage blend</button><button id="raw">Raw 90 m</button><button id="locked">Keep coast</button><button id="guided">Coarse + procedural</button></div></nav>
+<nav id="places" hidden><div><button data-site="local">Local patch</button><button data-site="coast">Region</button><button data-site="ridge">Uplands</button><button data-site="seam">Cube seam</button></div></nav>
+<nav id="flow" hidden>
+  <label><input id="channels" type="checkbox" checked> Potential channels on raw terrain</label>
+  <label>Shelf influence <input id="amount" type="range" min="0" max="100" value="20"> <span id="percent"></span></label>
+</nav>
+<main>
+<section><div><h2 id="reference">Original terrain</h2><label><input id="line" type="checkbox"> Mark seam</label><output></output></div><article><canvas width="1024" height="768"></canvas><i hidden></i></article></section>
+<section><div><h2 id="title"></h2><output></output></div><article><canvas width="1024" height="768"></canvas><i hidden></i></article></section>
+</main>
+<p id="note"></p>
+<footer>Move across either map to compare heights. Both views use the same color and lighting scale.
+<br>Snow line · Land seed 27 · <a href="https://huggingface.co/xandergos/terrain-diffusion-90m">Terrain Diffusion 90 m</a> · Local CPU experiment with fixed climate inputs</footer>

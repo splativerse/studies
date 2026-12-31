@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geologist · Planet Lab</title>
+<link rel="stylesheet" href="tiles.css">
+<script type="importmap">{"imports":{"three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<header>
+  <div><a href="planet.html">← Planet Lab</a> <span id="world"></span></div>
+  <div><label>Geology <select id="geology"><option value="orbis">Orbis</option><option value="plates">Plates and erosion</option><option value="volcanic">Plates and volcanoes</option></select></label>
+    <label>Land seed <input id="seed" type="number" min="0" max="4294967295" step="1" required></label>
+    <button id="showMap">Geologic map</button>
+    <button id="load">Open planet</button><input id="file" hidden type="file" accept=".json"></div>
+</header>
+<div id="error" role="alert"></div>
+<section class="title">
+  <h1>Geologist</h1>
+  <nav aria-label="Reference locations">
+    <button data-site="coast">Coast</button><button data-site="ridge">Uplands</button><button data-site="seam">Cube seam</button><button data-site="shore">Shoreline · L0</button>
+    <button data-water="lake">Lake</button><button data-water="dry">Dry bed</button><button data-water="overflow">Spillway</button>
+    <button id="volcano">Volcano</button><select id="ventPick" aria-label="Inspect a volcano" hidden></select><button id="impact">Impact</button><button id="gorge">Gorge</button><button id="fracture">Fracture</button>
+  </nav>
+</section>
+<details id="tuning"><summary>Landform controls</summary><div id="knobs"></div></details>
+<section id="impactSites" hidden>
+<nav aria-label="Impact families">
+  <h2>Impact sites</h2>
+  <button data-impact="single">Single</button>
+  <button data-impact="oblique">Oblique</button>
+  <button data-impact="pair">Pair</button>
+  <button data-impact="skip">Skip chain</button>
+  <button data-impact="splash">Splash</button>
+  <button id="nextImpact">Next event →</button>
+  <label><input type="checkbox" id="history"> Impact history</label>
+  <span id="ages"></span>
+</nav>
+</section>
+<section id="survey" hidden>
+<div class="row"><nav id="keys" aria-label="Map layers"></nav><button id="geojson">Save GeoJSON</button></div>
+<svg id="vectors" viewBox="0 0 1440 720" aria-label="Geologic survey in longitude and latitude"></svg>
+<p id="featureInfo"></p>
+</section>
+<div class="layout">
+<section class="terrain">
+<div class="row">
+  <div class="switch"><button data-layer="parent">Parents</button><button data-layer="fine">Children</button><button data-layer="delta">Difference</button><button data-layer="materials">Lithos</button></div>
+  <select id="channel" aria-label="Terrain layer"><option value="">Shaded relief</option></select>
+  <label><input type="checkbox" id="drainage"> Drainage</label>
+  <label><input type="checkbox" id="grid" checked> Tile edges</label>
+</div>
+<div id="chart"><canvas id="relief" width="1024" height="768" aria-label="Shaded terrain. Select a point to zoom in."></canvas><canvas id="mark" width="1024" height="768"></canvas></div>
+<div class="zoom">
+  <button id="out" aria-label="Zoom out">−</button><input id="level" type="range" min="0" max="13" aria-label="Zoom"><button id="in" aria-label="Zoom in">+</button>
+  <output id="scale"></output>
+</div>
+<div id="legend" hidden><span>Volcanic</span><span>Basement</span><span>Sedimentary</span><span>Ice</span></div>
+<p id="hint">Select a point to zoom in. Move across the terrain to inspect a section.</p>
+</section>
+<aside>
+<section>
+<div class="row"><h2>Standpoint</h2><span id="coords"></span></div>
+<canvas id="map" width="720" height="360" aria-label="Elevation map. Select a location to inspect."></canvas>
+<p id="where"></p>
+</section>
+<section>
+<div class="row"><h2>Cross-section</h2><output id="elevation"></output></div>
+<canvas id="profile" width="720" height="224" aria-label="Elevation of parent and child samples along the highlighted row"></canvas>
+<div class="key" id="profiles"><span>Parent</span><span>Child</span><span>Sea level</span></div>
+<div class="key" id="stages" hidden><span>Before strike</span><span>Worn</span><span>Fresh</span></div>
+</section>
+<section>
+<div class="row"><h2>Subdivision</h2><button id="replay">Regenerate</button></div>
+<dl>
+<div><dt>Shared edges</dt><dd id="edges"></dd></div>
+<div><dt>Inherited heights</dt><dd id="same"></dd></div>
+<div><dt>Largest new offset</dt><dd id="offset"></dd></div>
+<div><dt>Ocean samples</dt><dd id="wet"></dd></div>
+</dl>
+<p id="report" role="status"></p>
+</section>
+</aside>
+</div>
+<footer>Surface B · Elevation relative to the planet datum · Colors and hillshade adapt to the visible range.</footer>
+</main>
+<script type="module" src="src/review-start.js"></script>
+</body>
+</html>

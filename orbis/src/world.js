@@ -159,6 +159,8 @@ export function worldSampler(
     if (!size)
       return {
         wet: !gas && broad < line,
+        // Signed scalar used to taper local relief at this exact shoreline.
+        shoreOffset: Number.isFinite(line) ? broad - line : line > 0 ? -1 : 1,
         rgb,
         relief: loose ? 0.83 + 0.15 * a + 0.039 * c + 0.008 * f : 1 + 0.025 * h,
         texture: broad,

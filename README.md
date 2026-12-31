@@ -2,7 +2,7 @@
 
 **[Open the interactive studies](https://splativerse.github.io/studies/)** · **[CLI guide](cli/README.md)** · **[Compare JavaScript and Vulkan locally](vulkan/README.md)** · **[Use the shaders in Splativerse](vulkan/ENGINE.md)**
 
-Explore twelve scales and processes, from the growth of a leaf to the filaments between galaxies. Each study lets you change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
+Explore scales and processes, from the growth of a leaf to the filaments between galaxies. Each study lets you change one condition at a time. Keep the seed fixed to compare how the same starting point responds.
 
 | Run in your browser | Try this | Documentation |
 | --- | --- | --- |
@@ -10,7 +10,8 @@ Explore twelve scales and processes, from the growth of a leaf to the filaments 
 | [Botanist](https://splativerse.github.io/studies/botanist/dist/botanist.html) | Try [palms on black sand](https://splativerse.github.io/studies/botanist/dist/botanist.html#beach) or download [30 climate profiles](https://splativerse.github.io/studies/botanist/dist/climates.json). | [Guide](botanist/) · [Field notes](botanist/STUDY.md) |
 | [Lithos](https://splativerse.github.io/studies/lithos/dist/lithos.html) | Mix [volcanic rocks and tephra](https://splativerse.github.io/studies/lithos/dist/lithos.html#lava) or compare weathering across worlds. | [Guide](lithos/) · [Field notes](lithos/STUDY.md) |
 | [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) | Build a cloud system or compare [water rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#rain) with [methane rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#methaneRain). | [Guide](atmos/) · [Field notes](atmos/STUDY.md) |
-| [Mundus](https://splativerse.github.io/studies/mundus/dist/mundus.html) | Assemble a planet. Track currents, fronts and clouds over two different surfaces in the same wind. | [Guide](mundus/) · [Field notes](mundus/STUDY.md) |
+| [Planet Lab](https://splativerse.github.io/studies/planet/dist/planet.html#lab) | Assemble a planet. Track currents, fronts and clouds over two different surfaces in the same wind. | [Guide](planet/) · [Field notes](planet/STUDY.md) |
+| [Geologist](https://splativerse.github.io/studies/planet/dist/planet.html#geologist) | Zoom from a globe into a volcanic field, trace a fracture or compare parent and child tiles. | [Tile guide](planet/TILES.md) · [90 m coast](https://splativerse.github.io/studies/planet/dist/planet.html#diffusion) |
 | [Hydros](https://splativerse.github.io/studies/hydros/dist/hydros.html) | Watch a wave cross a shelf or freeze the surface of a [methane lake](https://splativerse.github.io/studies/hydros/dist/hydros.html#ice). | [Guide](hydros/) · [Field notes](hydros/TRANSFER.md) |
 | [Sonus](https://splativerse.github.io/studies/sonus/dist/sonus.html) | Follow a crest along the shore or change a canyon slope and listen for the echo. | [Guide](sonus/) · [Field notes](sonus/STUDY.md) |
 | [Animalia](https://splativerse.github.io/studies/animalia/dist/animalia.html) | Compare a gull, a cricket chorus and a whale call at different ranges. | [Guide](animalia/) · [Field notes](animalia/STUDY.md) |

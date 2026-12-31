@@ -10,7 +10,7 @@ const examples = {
   ],
   botanist: ['Climate and plant communities', 'Prairie --set density=85 --preview prairie.png'],
   atmos: ['Clouds and weather systems', '"Towering cumulus" --preview cell.png'],
-  mundus: ['Planet assembly', '"Mixed coast" --preview planet.png'],
+  planet: ['Planet Lab', '"Mixed coast" --preview planet.png'],
   hydros: ['Waves and liquid surfaces', '"Titan freeze" --preview lake.png'],
   sonus: ['Environmental acoustics', '"Titan rain" --export audio=rain.wav'],
   animalia: ['Animal calls and propagation', '"Raven echo" --export audio=raven.wav'],
@@ -86,6 +86,7 @@ export function command(run) {
       .option('--export <button=file>', 'Run a native download (repeatable)', repeat)
       .showHelpAfterError('Run study ' + name + ' --help for examples.')
       .action((v) => run(name, v, events))
+    if (name === 'planet') cmd.alias('mundus')
     if (mod.ground)
       cmd
         .optionsGroup('Materials')

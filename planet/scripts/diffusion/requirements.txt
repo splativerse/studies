@@ -1,0 +1,13 @@
+# CPU inference on Python 3.12. Install torch and torchvision first.
+accelerate==1.16.0
+diffusers==0.36.0
+ema-pytorch==0.8.6
+h5py==3.16.0
+infinite-tensor==0.4.0
+matplotlib==3.11.2
+numba==0.68.1
+numpy==2.5.5
+pyfastnoiselite==0.0.6
+rasterio==1.5.2
+safetensors==0.8.0
+scikit-image==0.26.0

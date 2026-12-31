@@ -38,7 +38,7 @@ export function configure(name, v, tokens, source) {
   const data = record(source, 'settings')
   const native = !!v.input && !data.module && (data.version !== undefined || data.tool || data.study)
   const cfg = native ? { state: data } : data
-  if (cfg.module !== undefined && cfg.module !== name)
+  if (cfg.module !== undefined && cfg.module !== name && !(name === 'planet' && cfg.module === 'mundus'))
     throw Error('This configuration belongs to ' + cfg.module)
   const keys = ['module', 'preset', 'seed', 'parameters', 'texture', 'view', 'scale', 'actions', 'state']
   const flat =

@@ -1,0 +1,351 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --muted: #9db2bb;
+  --line: #2b3d45;
+  --mint: #80dfcd;
+  --sand: #ffda87;
+  color: #edf2f1;
+  background: #0a131a;
+  font:
+    14px system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--mint);
+}
+body,
+h1,
+h2,
+dl,
+p {
+  margin: 0;
+}
+main {
+  max-width: 1296px;
+  width: 94%;
+  margin: auto;
+  padding: 18px 0 26px;
+}
+header,
+.title,
+.row,
+header div,
+nav,
+.switch,
+.zoom,
+.key,
+label,
+dl div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+header,
+.title,
+.row,
+dl div {
+  justify-content: space-between;
+}
+header {
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+header div {
+  gap: 18px;
+}
+a {
+  color: var(--mint);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+h1 {
+  font:
+    normal 40px/1.1 Georgia,
+    serif;
+  letter-spacing: -1.4px;
+}
+.title {
+  margin: 20px 0;
+}
+h2 {
+  font:
+    600 12px ui-monospace,
+    monospace;
+  letter-spacing: 1.35px;
+  text-transform: uppercase;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input[type='number'] {
+  background: transparent;
+  border: 1px solid #3c525c;
+  padding: 7px 13px;
+  border-radius: 5px;
+}
+button {
+  cursor: pointer;
+  color: #e8eeee;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:enabled:hover {
+  border-color: var(--mint);
+}
+button[aria-pressed='true'] {
+  background: #1a3a3c;
+  border-color: #5da79e;
+  color: #a4f2e1;
+}
+input[type='number'] {
+  width: 117px;
+  padding: 6px;
+}
+.switch {
+  gap: 0;
+}
+.switch button {
+  border-radius: 0;
+  margin-right: -1px;
+}
+.switch button[aria-pressed='true'] {
+  position: relative;
+}
+.switch button:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.switch button:last-child {
+  border-radius: 0 5px 5px 0;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  gap: 30px;
+}
+aside {
+  min-width: 0;
+}
+aside section + section {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+}
+.row {
+  min-height: 33px;
+  margin-bottom: 10px;
+}
+#chart {
+  position: relative;
+  cursor: crosshair;
+}
+canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 5px;
+}
+#mark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#map {
+  cursor: crosshair;
+}
+.zoom {
+  margin: 14px 0;
+  flex-wrap: nowrap;
+}
+.zoom button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 18px;
+}
+#level {
+  flex: 1;
+  min-width: 40px;
+}
+#scale {
+  min-width: 146px;
+  text-align: right;
+}
+#elevation,
+#error {
+  color: var(--sand);
+}
+#coords,
+#where,
+.key,
+p,
+label,
+dt,
+footer {
+  color: var(--muted);
+  font-size: 13px;
+}
+p {
+  margin-top: 9px;
+  line-height: 1.5;
+}
+.key {
+  gap: 17px;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.key span:before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  border-top: 2px dashed var(--sand);
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.key span:nth-child(2):before {
+  border-top: 2px solid var(--mint);
+}
+.key span:last-child:before {
+  border-top: 1px solid #689ed4;
+}
+dl div {
+  padding: 4px 0;
+}
+dd {
+  margin: 0;
+}
+.pass {
+  color: var(--mint);
+}
+.fail {
+  color: #ff9588;
+}
+footer {
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 940px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  aside section + section {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+}
+@media (max-width: 660px) {
+  aside {
+    display: block;
+  }
+  aside section + section {
+    margin-top: 20px;
+  }
+  h1 {
+    font-size: 33px;
+  }
+  .title {
+    margin: 14px 0;
+  }
+  nav {
+    gap: 5px;
+  }
+  button {
+    font-size: 12px;
+    padding: 7px 8px;
+  }
+  #scale {
+    min-width: 103px;
+    font-size: 12px;
+  }
+  .zoom {
+    gap: 5px;
+  }
+  header div {
+    gap: 9px;
+  }
+  .row {
+    gap: 6px;
+  }
+}
+#legend {
+  margin: 10px 0;
+  font-size: 13px;
+}
+#legend span { display: inline-block; margin-right: 16px; }
+#legend span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  background: #eb6339;
+  border-radius: 2px;
+}
+#legend span:nth-child(2)::before { background: #586f8a; }
+#legend span:nth-child(3)::before { background: #dfb264; }
+#legend span:nth-child(4)::before { background: #d6f9ff; }
+#survey:not([hidden]) ~ .layout { display: none; }
+#vectors { display: block; width: 100%; background: #0e202c; border: 1px solid var(--line); cursor: crosshair; }
+#vectors line { stroke:#1d3642; }
+#vectors g > :hover { stroke: white; stroke-width: 4; }
+#keys { gap: 5px; flex: 1; }
+#keys button { border: 0; padding: 5px 7px; font-size: 12px; background: transparent; color:var(--key); }
+#keys button[aria-pressed=false] { opacity:.45; text-decoration:line-through; }
+#keys button::before { content:''; display:inline-block; width:9px; height:9px; background:currentColor; margin-right:6px; }
+#tuning { color:var(--mint); margin: 0 0 14px; }
+#tuning summary { cursor:pointer; width:fit-content; }
+#knobs { display:grid; grid-template-columns: repeat(auto-fit,minmax(265px,1fr)); gap:8px 18px; padding:14px 0; }
+#knobs label { justify-content:space-between; gap:6px; }
+#knobs input[type=range] { flex:1; min-width:60px; width:90px; }
+#knobs output { width:35px; text-align:right; }
+nav button { padding-inline: 10px; }
+
+#impactSites {margin-bottom:14px}
+#impactSites h2 {color:var(--muted); margin-right:4px}
+#impactSites button {font-size:12px; padding:5px 10px}
+#ages {color:var(--sand);font-size:13px}
+#stages span:last-child::before { border-top: 2px solid #85aefc; }
+[hidden] { display: none !important; }
+
+/* The lab supplies the shared recipe controls and its own page header. */
+:host {
+  display: block;
+  min-width: 0;
+  border-radius: 8px;
+  --muted: #9db2bb;
+  --line: #2b3d45;
+  --mint: #80dfcd;
+  --sand: #ffda87;
+  color-scheme: dark;
+  background: #0a131a;
+  color: #edf2f1;
+  accent-color: var(--mint);
+}
+:host header a, :host header label, :host #load, :host #tuning, :host h1 { display:none; }
+:host main { width: 95%; }
+:host .title { margin:12px 0; }
+:host nav { gap: 5px; }
+:host button, :host select { padding:5px 7px; font-size:12px; }
+@media(min-width:941px){
+  :host .layout {grid-template-columns:minmax(0,2fr) minmax(215px,1fr);gap:16px}
+}

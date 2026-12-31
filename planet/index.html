@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planet Lab · Studies</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../theme.css">
+<script type="importmap">{"imports":{"three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<nav id="study-nav" data-current="planet" aria-label="Planetary studies"></nav>
+<script src="../studies.js"></script>
+<main>
+<header>
+<h1>Planet Lab</h1>
+<div class="modes"><button id="orbit" aria-pressed="true">Globes</button><button id="detail" aria-pressed="false">Geologist</button></div>
+<button id="toGlobe" hidden>Centre globes here ↗</button>
+<div id="theme" role="group" aria-label="Color theme"></div>
+<button id="load">Open</button><input id="file" type="file" accept=".json" hidden>
+<button id="save">Save planet</button>
+</header>
+<div id="worlds" aria-label="Starting conditions"></div>
+<div class="workspace">
+<section id="geologist" hidden></section>
+<section id="comparison">
+<div class="bar"><div><h2 id="title"></h2><small id="summary"></small></div><select id="layer" aria-label="Display"></select></div>
+<div id="cameras"><span>Drag to rotate · Tap to inspect</span><label><input id="linked" type="checkbox" checked> Link views</label><label>Zoom <select id="magnification" aria-label="Globe zoom"></select></label><button id="openPoint">Zoom to B centre ↗</button><button id="resetView">Reset views</button></div>
+<div id="pair"></div>
+<div id="flightView" hidden>
+<canvas id="sky" aria-label="View from between the cloud decks"></canvas>
+<p id="lightMeter"></p>
+</div>
+<p id="legend"></p>
+<div id="time">
+<button id="play">Play</button><label>Tick <input id="tick" type="number" min="0" max="4294967295" required></label>
+<button id="next" title="Advance three hours">+3 h</button>
+<button id="quarter" hidden>+¼ year</button>
+<label>Longitude <input id="longitude" type="range" min="-180" max="180"><output id="angle"></output></label>
+</div>
+<section id="stormView" hidden>
+<canvas id="eyeMap" aria-label="Clouds around the selected pressure system"></canvas>
+<div><h3>B · storm detail</h3><select id="stormPick" aria-label="Track a pressure system"></select><p id="stormReadout"></p></div>
+</section>
+<div class="bar"><h3 id="inspector">Parcel inspector · east → · common scale</h3><label>Site <input id="site" type="number" min="0" max="511" required></label></div>
+<div id="values"></div>
+</section>
+<aside>
+<section id="diffusion" hidden>
+<h3>Terrain Diffusion</h3>
+<button id="demoCoast">Explore Snow line · 90 m coast</button>
+<div id="patchControls" hidden>
+<label>Local relief<select id="patchMode"><option value="off">Procedural</option><option value="raw">Raw prediction</option><option value="locked">Keep coast</option><option value="blend">Drainage blend</option></select></label>
+<label>Shelf influence<input type="range" id="shelfBlend" min="0" max="100" value="20"><output>20%</output></label>
+<small>One cached 92 km square. Scroll over the terrain to zoom. Planet weather keeps the original shoreline.</small>
+</div>
+<small id="patchStatus" role="status"></small></section>
+<details open id="bodyKnobs"><summary>Planet and camera</summary><section id="world"><button id="varyPlanet">Next seeded planet</button></section></details>
+<details id="conditions" open><summary>Surface and liquid</summary><section id="terrain"></section></details>
+<details id="geometry"><summary>Geologic processes</summary><section id="process"></section></details>
+<div id="weatherKnobs">
+<section id="depositControls"><h3>Snow and ice</h3>
+<button id="depositTest">Match surfaces · deposits on B</button></section>
+<section id="stormControls" hidden><h3>Pressure and storms</h3>
+<button id="stormDemo">Open ocean · hurricane example</button>
+<small>0 turns off the local profile. Choose a low by number. Eye diameter and wind radius use a percentage of planet radius.</small></section>
+<section id="flightControls" hidden><h3>Between decks</h3></section>
+<section id="waveControls" hidden><h3>Wind sea and swell</h3><button id="shelterTest" title="Match A to B’s surface and quiet the local wind on B">Compare exposed and sheltered</button></section>
+<section id="lower"><h3>Ventus · circulation</h3><button id="vary">Next seeded circulation</button></section>
+<details id="polarControls"><summary>Poles and equator</summary><button id="north">North pole / equator</button></details>
+<section id="upper"><h3>Vertical exchange</h3></section>
+</div></aside>
+</div>
+<footer id="exports"><span id="message" role="status">Select a point on either globe to inspect the same site on both.</span><a id="tiles" href="tiles.html" target="_blank" rel="noopener">Separate terrain window</a><button id="picture">Small globe PNG</button><button id="splats">Cloud splats ZIP</button><button id="field">Field ZIP</button></footer>
+</main>
+<template id="reviewTemplate"></template>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

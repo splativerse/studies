@@ -1,6 +1,6 @@
 # Planetary flow
 
-For terrain, currents, giant planets and coupled cloud layers, open [Mundus](../mundus/dist/mundus.html). The [field notes](../mundus/STUDY.md) document the grid and Atmos volume handoff.
+For terrain, currents, giant planets and coupled cloud layers, open [Planet Lab](../planet/dist/planet.html). The [field notes](../planet/STUDY.md) document the grid and Atmos volume handoff.
 
 [Open the comparison](dist/flow.html) · [Measured run](examples/flow/bench.json) · [Rust sampler](modules/flow.rs)
 
@@ -53,7 +53,7 @@ The fluid model uses damped, forced Burgers advection on the sphere. Each step t
 
 **Limits.** This is an illustrative forced system with replenished tracers, prescribed pressure systems and a simplified shear response. It has no mass or energy conservation guarantee, pressure solve, precipitation feedback, ocean or land interaction, or measured skill against observations. The fine detail is procedural. The experiment follows one Earth-sized water atmosphere. Individual cloud lifetimes are outside this version.
 
-[Mundus](../mundus/STUDY.md#wind-belts-and-persistent-storms) also uses this solver for trade winds, variable-speed latitude rings and persistent ovals. The default Atmos run retains its original forcing. Lowering `vortexCore` from 1 moves the peak wind inward subject to a grid resolution limit. Curved departure paths use four midpoint steps. `stormTracks(field.settings, tick)` evaluates the same centres directly at integer or fractional time. A persistent oval changes the wind outside its visible rim. The finer hurricane profile is applied separately in Mundus at the parcel scale.
+[Planet Lab](../planet/STUDY.md#wind-belts-and-persistent-storms) also uses this solver for trade winds, variable-speed latitude rings and persistent ovals. The default Atmos run retains its original forcing. Lowering `vortexCore` from 1 moves the peak wind inward subject to a grid resolution limit. Curved departure paths use four midpoint steps. `stormTracks(field.settings, tick)` evaluates the same centres directly at integer or fractional time. A persistent oval changes the wind outside its visible rim. The finer hurricane profile is applied separately in Planet Lab at the parcel scale.
 
 ## Time, cost and stability
 

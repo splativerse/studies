@@ -4,7 +4,7 @@ export const modules = {
   lithos: { sample: true, ground: true, view: 'p-scene' },
   botanist: { buttons: 'presets', ground: true, view: 'p-scene' },
   atmos: { select: 'study', view: 'stage' },
-  mundus: { buttons: 'worlds', view: 'comparison' },
+  planet: { buttons: 'worlds', view: 'comparison' },
   hydros: { select: 'preset', view: 'ocean' },
   sonus: { buttons: 'examples', view: 'listenerMap' },
   animalia: { buttons: 'examples', view: 'listenerMap' },

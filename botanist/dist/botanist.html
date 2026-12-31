@@ -739,9 +739,14 @@ td button{font:var(--mono);color:var(--accent);width:52px}
       paper: 'light-dark(#97b7d2, #23425f)', ink: 'light-dark(#123b5e, #c0e3ff)',
     },
     {
-      id: 'mundus', title: 'Mundus', field: 'Planet assembly',
-      description: 'Build a planet and follow its winds. Compare how oceans, ice and mountain ranges shape its clouds.',
+      id: 'planet', title: 'Planet Lab', field: 'Terrain and climate',
+      description: 'Build a world from its crust to its clouds. Compare winds, seas and weather on two globes.',
       paper: 'light-dark(#b5d1dc, #20394e)', ink: 'light-dark(#204557, #b5edff)',
+    },
+    {
+      id: 'geologist', title: 'Geologist', field: 'Landforms and strata',
+      description: 'Inspect a landscape from orbit to a terrain tile. Trace faults, eruptions, impacts and drainage.',
+      paper: 'light-dark(#eedbc6, #49352b)', ink: 'light-dark(#733e21, #ffd1a3)',
     },
     {
       id: 'hydros', title: 'Hydros', field: 'Liquids',
@@ -780,7 +785,7 @@ td button{font:var(--mono);color:var(--accent);width:52px}
     },
   ]
   const path = id => id + '/dist/' + id + '.html'
-  const href = id => path(id) + '?v=8'
+  const href = id => id === 'geologist' ? path('planet') + '?v=9#geologist' : path(id) + '?v=9'
   const number = n => String(n).padStart(2, '0')
   const catalog = document.getElementById('catalog')
   if (catalog) {
