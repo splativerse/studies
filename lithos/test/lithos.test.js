@@ -154,3 +154,28 @@ test('gap fill preserves primary stones and respects all footprints, seeds and m
   assert.throws(() => restore({ ...b.userData, fill: Infinity }))
   assert.throws(() => restore({ ...b.userData, secondary: 'Unknown' }))
 })
+
+test('edge rounding and cleavage act independently and earlier recipes restore at the local defaults', () => {
+  const p = {
+    ...defaults,
+    material: 'Sandstone',
+    world: 'Earth desert',
+    form: 45,
+    bedding: 97,
+    cleavage: 85,
+    roundness: 0,
+  }
+  const soft = { ...p, roundness: 100 }
+  assert.equal(derive(p).rounding, 0)
+  assert.equal(derive(soft).rounding, 1)
+  assert.equal(derive({ ...p, cleavage: 0 }).plates, 'none')
+  assert.equal(derive(p).plates, 'ledges')
+  assert.notDeepEqual(coords(mesh(p)), coords(mesh({ ...p, cleavage: 0 })))
+  assert.ok(measure(mesh(p).geometry).sphericity < measure(mesh(soft).geometry).sphericity)
+  const { cleavage, roundness, ...legacy } = p
+  assert.deepEqual(restore({ tool: 'Lithos', version: 1, seed: 1, params: legacy }).base, {
+    ...legacy,
+    cleavage: 50,
+    roundness: 50,
+  })
+})

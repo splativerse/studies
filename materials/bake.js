@@ -1,8 +1,10 @@
 import { clamp, surface, litter } from './surface.js'
+import { variation, vary } from './octaves.js'
+import { fall } from './litter.js'
 import { groundField } from './ground.js'
 import { wavelet } from './wavelet.js'
 
-export const defaults = { warp: 0, drift: 0, fine: 100, medium: 100, relief: 100 }
+export const defaults = { ...variation, warp: 0, drift: 0, fine: 100, medium: 100, relief: 100 }
 // The baker, inspector, renderer and ZIP writer use this same channel order.
 export const channelInfo = {
   albedo: { label: 'Albedo', slot: 'map', space: 'sRGB' },
@@ -49,7 +51,11 @@ function fields(recipe, seed, n, params) {
       const land = sample((x + 0.5) / n, (y + 0.5) / n, f, 5 * (x + n * y))
       if (allowed) allowed[x + n * y] = land
     }
-  if (recipe.litter?.length) litter(f, n, recipe, seed, allowed)
+  if (recipe.litter?.length) {
+    const paint = recipe.litterStyle || recipe.litter.some((l) => l.form) ? fall : litter
+    paint(f, n, recipe, seed, allowed)
+  }
+  vary(f, n, seed, params)
   if (params.warp || params.drift || params.fine !== 100 || params.medium !== 100)
     f = wavelet(f, n, seed, params)
   return f

@@ -18,6 +18,9 @@ export const bands = [
 // Reference study, substrate index, counts (large/medium/small),
 // secondary material and chance, sorting, optional size override in mm.
 export const compositions = {
+  'Sandstone ledges': ['Desert strata', 0, 4, 19, 56, 'Sandstone', 0, 47],
+  'Sandstone flakes': ['Desert strata', 0, 8, 47, 118, 'Sandstone', 0, 34],
+  'Sandstone slabs': ['Desert strata', 0, 6, 28, 90, 'Sandstone', 0, 52],
   'Mixed sizes': [null, 0, 5, 28, 120, 'Local', 0, 42],
   'Basalt over tephra': ['Basalt over tephra', 1, 5, 21, 128, 'Scoria', 38, 26],
   'Pāhoehoe · rope folds': ['Pāhoehoe · rope folds', 2, 8, 13, 37, 'Basalt', 0, 74],
@@ -32,6 +35,22 @@ export function fieldPreset(name, base) {
   const [study, bed, large, medium, small, secondary, fraction, sorting, size] = compositions[name]
   const params = study ? { ...defaults, ...studies[study][0] } : { ...base }
   if (size) params.size = size
+  if (name.startsWith('Sandstone ')) {
+    const [form, fabric, joints] = {
+      'Sandstone ledges': [37, 79, 66],
+      'Sandstone flakes': [15, 21, 81],
+      'Sandstone slabs': [46, 51, 98],
+    }[name]
+    Object.assign(params, {
+      material: 'Sandstone',
+      form,
+      fabric,
+      joints,
+      transport: 4,
+      cleavage: 84,
+      roundness: 9,
+    })
+  }
   if (name === 'Basalt strand')
     Object.assign(params, {
       world: 'Earth river',

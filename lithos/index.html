@@ -28,6 +28,7 @@
 <select id="study"></select>
 <div class="line seed"><label for="seed">Seed</label><input type="number" id="seed" min="0" max="4294967295" step="1"><button id="roll" aria-label="New random seed" title="New random seed"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h3c5 0 7 14 12 14h3m-3-3 3 3-3 3M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg></button></div>
 <button id="inspect">Inspect base sample ↗</button>
+<button id="sandstone">Sandstone fields ↗</button>
 <button id="lava" class="primary">Volcanic fields ↗</button>
 <button id="textures">PBR textures</button>
 </div>
@@ -62,6 +63,8 @@
 <label>Composition<select id="composition"></select></label>
 <label>Ground layer<select id="bed"></select></label>
 <label>Center stone <output id="centerSize"></output><input type="range" id="anchor" min="0" max="1000"></label>
+<label title="Split along planes of weakness">Cleavage <output id="cleavageOut"></output><input type="range" id="cleavage"></label>
+<label title="Sharp edges at 0, local weathering at 50, rounded edges at 100">Roundness <output id="roundnessOut"></output><input type="range" id="roundness"></label>
 <div id="populations"></div>
 <label>Spacing <output id="spacingOut"></output><input type="range" id="spacing"></label>
 <small id="fieldSummary"></small>

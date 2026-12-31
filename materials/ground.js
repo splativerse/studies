@@ -1,3 +1,5 @@
+import { litterStyles } from './litter.js'
+import { plateStyles } from './plates.js'
 import { patchSamples } from './tiling.js'
 import { clamp, noiseField, surface } from './surface.js'
 
@@ -21,6 +23,7 @@ export function compose(
     depth: Math.max(...mix.map((c) => c.recipe.depth)),
     mix,
     litter,
+    ...(litter.length ? { litterStyle: 'pockets' } : {}),
     count,
     ...context,
   }
@@ -81,7 +84,7 @@ export function groundMask(recipe, seed) {
 }
 export function groundField(recipe, seed) {
   const { sources, locate } = groundMask(recipe, seed)
-  for (const s of sources) s.sample = surface(s.recipe, (seed + Math.imul(s.index, 0x531d9)) >>> 0)
+  for (const s of sources) s.sample = surface(s.recipe, (seed + Math.imul(s.index, 0x531d9)) >>> 0, seed)
   const temp = new Float32Array(5)
   function read(s, x, y, f, i) {
     s.sample(x * s.repeat, y * s.repeat, f, i)
@@ -120,6 +123,7 @@ export function blendGround(base, manifest) {
     !other.mix.length ||
     base.mix.length + other.mix.length > 20 ||
     !Array.isArray(other.litter) ||
+    (other.litterStyle !== undefined && !Object.hasOwn(litterStyles, other.litterStyle)) ||
     other.litter.length + base.litter.length > 100 ||
     !number(other.count, 0, 600)
   )
@@ -130,9 +134,12 @@ export function blendGround(base, manifest) {
       !r ||
       !['stone', 'ground', 'gravel', 'bark'].includes(r.kind) ||
       typeof r.label !== 'string' ||
+      (r.plates !== undefined && !Object.hasOwn(plateStyles, r.plates)) ||
       !number(weight, 0, 1) ||
       !Number.isInteger(r.scale) ||
       !number(r.scale, 1, 128) ||
+      !number(r.plateDensity ?? 1, 1, 2) ||
+      !number(r.cleavage ?? 0.5, 0, 1) ||
       !number(r.roughness, 0, 2) ||
       !number(r.depth, 0.0001, 1) ||
       !number(r.base, 0, 0xffffff) ||
@@ -148,6 +155,7 @@ export function blendGround(base, manifest) {
   for (const leaf of other.litter)
     if (
       !number(leaf.width, 0, 2) ||
+      !number(leaf.stemColor ?? 0, 0, 0xffffff) ||
       !number(leaf.weight, 0, 1) ||
       !number(leaf.color, 0, 0xffffff) ||
       !number(leaf.length ?? 0, 0, 10) ||
@@ -175,5 +183,6 @@ export function blendGround(base, manifest) {
     patches: base.patches,
     count: Math.min(600, Math.round(count)),
     litter: leaves,
+    litterStyle: base.litterStyle ?? other.litterStyle,
   })
 }

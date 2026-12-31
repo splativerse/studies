@@ -212,3 +212,70 @@ test('survey and deposit use identical gravel and fines at the same sorting', ()
     }
   }
 })
+
+test('detached organs follow the plant and each litter arrangement replays through a deformed bake', () => {
+  const sources = ['Oak', 'Birch', 'Pine', 'Fan palm', 'Baobab'].map(
+    (foliage) => plantSurfaces({ ...plant, foliage })[2],
+  )
+  assert.deepEqual(
+    sources.map((b) => b.litter[0].form),
+    ['oak', 'birch', 'needle', 'strip', 'palmate'],
+  )
+  const bed = sources[0]
+  const bare = bake({ ...bed, count: 0 }, 99, 128, deformed)
+  const seen = new Set()
+  for (const litterStyle of ['scatter', 'pockets', 'drift', 'mat', 'brush']) {
+    const r = { ...bed, litterStyle }
+    const output = bake(r, 99, 128, deformed)
+    assert.deepEqual(output, bake(JSON.parse(JSON.stringify(r)), 99, 128, deformed))
+    for (const key of channels) assert.notDeepEqual(output[key], bare[key])
+    seen.add(output.height.join())
+  }
+  assert.equal(seen.size, 5)
+  const clear = bake({ ...sources[2], count: 0 }, 8, 128)
+  const changed = (litterStyle) =>
+    bake({ ...sources[2], litterStyle }, 8, 128).height.reduce((s, x, i) => s + (x > clear.height[i]), 0)
+  assert.ok(changed('mat') > changed('scatter'))
+})
+test('three plate patterns wrap on a shared bed and affect all five material channels', () => {
+  const [bed] = bedSurfaces({ ...rock, material: 'Sandstone', world: 'Earth desert', size: 830 })
+  const maps = (plates) =>
+    bake({ ...bed, mix: bed.mix.map((c) => ({ ...c, recipe: { ...c.recipe, plates } })) }, 17, 128)
+  const bare = maps('none')
+  const seen = new Set()
+  for (const plates of ['flakes', 'slabs', 'ledges']) {
+    const out = maps(plates)
+    for (const key of channels) assert.notDeepEqual(out[key], bare[key])
+    seen.add(out.height.join())
+    const field = surface({ ...bed.mix[0].recipe, plates }, 14)
+    const sample = (x, y) => {
+      const f = new Float32Array(5)
+      field(x, y, f, 0)
+      return f
+    }
+    for (let i = 0; i < 64; i++) assert.deepEqual(sample(i / 64, 0.001), sample(i / 64 + 1, -0.999))
+  }
+  assert.equal(seen.size, 3)
+  assert.throws(() =>
+    blendGround(bed, {
+      tiles: [
+        {
+          recipe: { ...bed, mix: bed.mix.map((c) => ({ ...c, recipe: { ...c.recipe, plateDensity: 120 } })) },
+        },
+      ],
+    }),
+  )
+})
+
+test('octaves close across tile edges and contribute to all maps before wavelet processing', async () => {
+  const { octaveField, variation } = await import('./octaves.js')
+  const config = { ...variation, octaves: 6, lacunarity: 1.8, persistence: 77 }
+  const noise = octaveField(934, 256, config)
+  for (let i = 0; i < 64; i++) assert.ok(Math.abs(noise(i / 64, 0.137) - noise(i / 64 - 1, 1.137)) < 1e-9)
+  const r = recipes[2]
+  const maps = bake(r, 934, 128, config)
+  for (const k of channels) assert.notDeepEqual(maps[k], bake(r, 934, 128, { ...config, octaves: 1 })[k])
+  assert.deepEqual(bake(r, 934, 64, { octaves: 1 }), bake(r, 934, 64, { persistence: 0 }))
+  assert.deepEqual(bake(r, 934, 64, { strength: 0 }), bake(r, 934, 64, { ...config, strength: 0 }))
+  assert.throws(() => bake(r, 934, 64, { octaves: 12 }))
+})

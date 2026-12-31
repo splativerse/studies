@@ -14,6 +14,7 @@ export function ground({ soil, wetness }) {
     ice,
     kind: 'ground',
     base: soilPalette[soil],
+    earth: !rock && !ice && soil !== 'Clay',
     depth: ice ? 0.017 : sand ? 0.019 : 0.046,
     scale: rock ? 9 : ice ? 6 : 22,
     cracks: ice ? 0.83 : soil === 'Clay' ? 0.91 - wetness * 0.008 : 0.31,
@@ -131,6 +132,22 @@ export function plantSurfaces(p, plant) {
       ? [
           {
             color: leafColor,
+            stemColor,
+            form: grass
+              ? 'grass'
+              : fern
+                ? 'fern'
+                : f?.kind === 'needle'
+                  ? 'needle'
+                  : f?.kind === 'fan'
+                    ? 'strip'
+                    : f?.kind === 'palmate'
+                      ? 'palmate'
+                      : f?.name === 'Oak'
+                        ? 'oak'
+                        : f?.name === 'Birch'
+                          ? 'birch'
+                          : 'leaf',
             weight: 1,
             width: grass ? 0.015 : f?.kind === 'fan' ? 0.06 : (fragment?.[1] ?? f?.width ?? p.blade / 100),
             length: grass

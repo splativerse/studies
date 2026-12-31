@@ -14,13 +14,25 @@ Try [river cobbles](https://splativerse.github.io/studies/lithos/dist/lithos.htm
 
 **Ground mix** starts from the actual study inputs. A slider changes one share and redistributes the remainder proportionally. **Patch frequency** controls the number of broad noise features per tile. A periodic noise field ranked against a sampled histogram assigns the requested area fractions approximately. The two nearest materials blend at each transition. The generator adjusts their height ranges before calculating normals and occlusion.
 
-- Lithos uses the displayed clast materials and weights them by the square of the long axis. Local sediment uses a tile width of four reference stones up to 1.25 m. Volcanic fields have independent substrate sizes. Sorting and fill change the gravel fraction.
+- Lithos uses the displayed clast materials and weights them by the square of the long axis. Local sediment uses a tile width of four reference stones up to 1.25 m. Plated fields can span 4.8 m per tile, with more independent stacks and finer grains. Volcanic fields have independent substrate sizes. Sorting and fill change the gravel fraction.
 - Plantae uses the selected members, their crown footprints and the ratio of surface stock to turnover. Lichen gets a separate host and thallus mix. The plant survey floor defaults to one metre.
 - Botanist uses the substrate frequencies of all 512 samples. Grass and leafy vegetation contribute thatch and humus. Lichen and leafless forms supply no blade litter. The preview samples up to nine vegetated plots or 25 for grassland. Prairie plots repeat local grass clumps across the sampled ground at the chosen density. Planting positions use the dominant world-space material at the root.
 
 **3 matching ground tiles** writes three five-map folders plus one recipe. Keep orientation and UV scale consistent. The first seed supplies a shared strip on all four sides. After deformation, the other two fields blend toward that strip before normal and occlusion calculation. The shared strip can still make patterns visible over large areas.
 
 To combine studies, extract `recipe.json` from a ground ZIP and choose **Mix in ground** on another ground tile. The first ground mix in the file contributes half the initial area. The active seed and wavelet controls regenerate the mixture. The smaller tile repeats an integer number of times across the larger one, so physical scale is approximate. The import supports up to 16 repeats per axis, 20 components and 100 litter types. **Reset** restores the starting mix. Export a new ZIP to keep edits. A study's specimen or survey JSON preserves the original study settings.
+
+## Surface patterns
+
+The **Litter** menu offers loose scatter, clustered fall, windrows, deep litter and woody debris. **Litter groups** controls the number of deposits. A single group can be a leaf, a bundle of needles, a forked stick or a whole fern spray. Deep litter adds successive falls, with more passes for small leaves. Each layer covers the pigment and roughness below it and compresses the available relief. The distribution represents the stand or biome mixture. It does not trace individual leaves back to tree coordinates.
+
+The **Rock** menu appears for compatible mineral components. Broad ledges follow a shared direction, thin flakes overlap in smaller stacks and broken slabs have more independent headings. The original surface exposes the substrate. Rock and plant patterns can coexist on a mixed floor. The baker applies the stone field first, then adds litter on eligible ground. Ice and designated outcrops exclude litter.
+
+## Octaves
+
+**Octaves** selects one to seven noise bands. **Persistence** sets the fraction of amplitude passed to each finer band. **Lacunarity** multiplies its frequency by 1.5 to 3. **Variation strength** controls the combined amplitude. Start at four bands, 55% persistence and 2× lacunarity. Raise persistence for finer mottling. Lower it to emphasize broad changes in tone.
+
+The tile starts at two cycles. Each finer band rounds to a whole cycle count to close the edges. The baker stops at the smaller of 256 cycles and half the pixel width. One seeded field varies pigment, roughness and height together. Normals and occlusion follow the resulting relief. World blend applies a second field across tile boundaries at a coarser scale and fades unresolved detail. The ZIP stores these controls with the recipe.
 
 ## Wavelet controls
 
@@ -65,8 +77,8 @@ Select **World blend** in a 3D sample to compare it with **Tile grid**. The swit
 
 ![Identical palm and basalt compositions with grid and world sampling](world-comparison.webp)
 
-The [sampler](tiling.js) takes X and Z in metres, the tile width and an unsigned seed. Adjacent terrain patches must use the same world origin and seed. Following [Heitz and Neyret](https://eheitzresearch.wordpress.com/722-2/) and [Mikkelsen](https://raw.githubusercontent.com/mmikk/mmikk.github.io/master/papers3d/mm_hex_compressed.pdf), each triangle of a world-space lattice selects three translated regions of the same source tile. Fourth-power weights concentrate transitions near patch boundaries. All maps share offsets and weights. Translation preserves directional features and tangent directions. Explicit gradients keep mip selection independent of the offsets. A second, slower world-space field varies the albedo.
+The [sampler](tiling.js) takes X and Z in metres, the tile width and an unsigned seed. Adjacent terrain patches must use the same world origin and seed. Following [Heitz and Neyret](https://eheitzresearch.wordpress.com/722-2/) and [Mikkelsen](https://raw.githubusercontent.com/mmikk/mmikk.github.io/master/papers3d/mm_hex_compressed.pdf), each triangle of a warped world-space lattice selects three translated and rotated regions of the same source tile. Fourth-power weights concentrate transitions near patch boundaries. All maps share offsets and weights. The shader rotates each sampled tangent normal back into the shared frame before blending. The orientation of directional features can vary across patches. Explicit gradients keep mip selection independent of the offsets. A second, slower world-space field varies the albedo.
 
 This implementation uses three lookups per channel. It omits histogram matching. Sharp features may blend at patch edges. Large worlds should preserve integer lattice coordinates across origin rebasing and evaluate local fractions near the camera to avoid float precision loss. Renderers using only the exported PNGs will still see repeats. The ZIP identifies the world sampling convention and includes the seed and tile width. Use the companion function `patchSamples` to recover UVs and weights with a top-left image origin.
 
-Run `node --test materials/tiling.test.js` to check continuity and the correlation at one tile of displacement. Over a 1,024 m synthetic sinusoidal test signal, normalized similarity falls from 1.000 for regular repetition to 0.032 for this seed. This measures the sampling pattern on a test signal, not the appearance of every material.
+Run `node --test materials/tiling.test.js` to check continuity and the correlation at one tile of displacement. Over a 1,024 m synthetic sinusoidal test signal, normalized similarity falls from 1.000 for regular repetition to −0.006 for this seed. This measures the sampling pattern on a synthetic signal. Distinctive shapes can still recur.

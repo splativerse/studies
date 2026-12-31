@@ -1,3 +1,4 @@
+import { plateField } from './plates.js'
 // All distances are fractions of a tile. Wrap lattice indices, including
 // the sites just outside the tile used by the cellular distance field.
 export const clamp = (x) => Math.max(0, Math.min(1, x))
@@ -65,7 +66,7 @@ function cells(seed, w, h) {
 }
 // Five interleaved scalar fields. Height and roughness share feature
 // positions with the pigment field. No light or occlusion enters RGB.
-export function surface(recipe, seed) {
+export function surface(recipe, seed, bedSeed = seed) {
   const { kind, base, roughness, cracks = 0, pores = 0, layers = 0, scale = 18 } = recipe
   const mid = channels(base)
   const pale = recipe.pale === undefined ? mid.map((c) => mix(c, 1, 0.36)) : channels(recipe.pale)
@@ -75,6 +76,9 @@ export function surface(recipe, seed) {
   const grain = cells(seed ^ 1117, 60, 60)
   const tau = 2 * Math.PI
   const phase = random(seed ^ 17)()
+  // Adjacent fines and gravel from one bed share strike and plate positions.
+  const plates =
+    recipe.plates && recipe.plates !== 'none' ? plateField(recipe, random(bedSeed ^ 0x427ad)) : null
   return (x, y, f, i) => {
     const broad = noise(x, y, 4),
       detail = noise(x, y, 19),
@@ -143,6 +147,14 @@ export function surface(recipe, seed) {
       pigment = 0.84 * frost + 0.16 * grit + 0.21 * sweep - 0.64 * fissure - 0.16
       h = 0.4 + 0.21 * frost + 0.11 * broad + 0.044 * sweep + 0.031 * grit - 0.19 * fissure
       rough = 0.49 * frost + 0.08 * grit
+    } else if (recipe.earth) {
+      const fleck = grain(u, v)
+      const particle = (fleck.id - 0.5) * (recipe.grain ?? 0.5)
+      const humus = noise(u, v, 9) + 0.58 * noise(u, v, 37)
+      const pocket = clamp(-2 * humus - 0.31) * pores
+      pigment = 0.34 * broad + 0.38 * humus + 0.48 * grit + particle - 0.48 * pocket
+      h = 0.43 + 0.19 * broad + 0.11 * humus + 0.059 * grit + 0.095 * particle - 0.12 * pocket
+      rough = 0.15 * grit + 0.18 * particle + 0.12 * pocket
     } else if (kind === 'gravel') {
       // A rounded crown over each grain. Cell edges truncate colliding grains.
       const size = 0.34 + 0.32 * c.id
@@ -181,6 +193,14 @@ export function surface(recipe, seed) {
         0.37 * cavity -
         0.29 * fissure
       rough = 0.21 * grit + 0.16 * grains + 0.25 * cavity + 0.16 * fissure - 0.095 * band
+    }
+    if (plates) {
+      const p = plates(x + 0.013 * broad, y + 0.009 * detail, detail, grit)
+      if (p) {
+        pigment = mix(pigment, p.tone + 0.1 * pigment, p.blend)
+        h = mix(h, p.height, p.blend)
+        rough = mix(rough, p.rough, p.blend)
+      }
     }
     const target = pigment > 0 ? pale : dark
     for (let k = 0; k < 3; k++) f[i + k] = mix(mid[k], target[k], clamp(Math.abs(pigment)))

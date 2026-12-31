@@ -56,7 +56,10 @@ export function recipe(state) {
 }
 export function restore(data) {
   if (data?.tool !== 'Lithos' || data.version !== 1) throw Error('Choose a Lithos v1 file.')
-  const { seed, params, base, axes, n, survey } = data
+  const { seed, axes, n, survey } = data
+  const migrate = (p) => p && { cleavage: 50, roundness: 50, ...p }
+  const params = migrate(data.params),
+    base = migrate(data.base)
   if (params) {
     validate(seed, params)
     if (data.composition !== undefined) {

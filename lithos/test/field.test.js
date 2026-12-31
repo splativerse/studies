@@ -118,3 +118,23 @@ test('volcanic ground fields wrap and produce distinct replayable five-map sets'
   }
   assert.equal(patterns.size, 4)
 })
+
+test('sandstone fractures vary in aspect within each field, with different median thickness across fields', () => {
+  const medians = []
+  for (const kind of ['flakes', 'ledges', 'slabs']) {
+    const options = fieldPreset('Sandstone ' + kind)
+    const g = field(42, options.params, options)
+    const [bed] = bedSurfaces(options.params, g)
+    assert.equal(bed.tileMeters, 4.8)
+    assert.ok(bed.mix.every((c) => c.recipe.plates === kind))
+    const aspects = g.children
+      .map((m) => {
+        const d = m.geometry.boundingBox.getSize(new Vector3())
+        return d.y / Math.max(d.x, d.z)
+      })
+      .sort((a, b) => a - b)
+    assert.ok(aspects.at(-1) > 3 * aspects[0])
+    medians.push(aspects[Math.floor(aspects.length / 2)])
+  }
+  assert.ok(medians[0] < medians[1] && medians[1] < medians[2])
+})

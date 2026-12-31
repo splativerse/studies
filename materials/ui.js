@@ -1,13 +1,42 @@
 import { zipSync } from 'three/addons/libs/fflate.module.js'
+import { plateStyles } from './plates.js'
+import { litterStyles } from './litter.js'
 import { blendGround } from './ground.js'
 import { studio } from './preview.js'
 import { channelInfo, channels, defaults, displacementPerTile } from './bake.js'
-const sliders = {
-  warp: 'Broad warp',
-  drift: 'Wavelet drift',
-  medium: 'Mid detail',
-  fine: 'Fine detail',
-  relief: 'Relief',
+const bands = {
+  octaves: ['Octaves', 1, 7, 1, ''],
+  persistence: ['Persistence', 0, 100],
+  lacunarity: ['Lacunarity', 1.5, 3, 0.1, '×'],
+  strength: ['Variation strength', 0, 100],
+}
+const wavelets = {
+  warp: ['Broad warp', 0, 100],
+  drift: ['Wavelet drift', 0, 100],
+  medium: ['Mid detail', 0, 200],
+  fine: ['Fine detail', 0, 200],
+  relief: ['Relief', 0, 200],
+}
+const sliders = { ...bands, ...wavelets }
+function ranges(group) {
+  return Object.entries(group)
+    .map(
+      ([k, [label, min, max, step = 1]]) =>
+        '<label>' +
+        label +
+        '<output id="p-out-' +
+        k +
+        '"></output><input id="p-' +
+        k +
+        '" type="range" min="' +
+        min +
+        '" max="' +
+        max +
+        '" step="' +
+        step +
+        '"></label>',
+    )
+    .join('')
 }
 const css = `
 #textures,#sampleTextures{width:100%;margin-top:8px}
@@ -54,25 +83,17 @@ const html = `
 </div><div id="p-tools">
 <div id="p-settings"></div>
 <div class="p-row"><label for="p-seed">Tile seed</label><input id="p-seed" type="number" min="0" max="4294967295" required><button id="p-roll">Shuffle</button></div>
+<div id="p-patterns"></div>
 <details id="p-mix" open><summary>Ground mix</summary><div id="p-parts"></div>
 <button id="p-blend">Mix in ground…</button><input id="p-file" type="file" accept=".json" hidden>
 <small>Choose recipe.json from another ground ZIP. Reset restores this sample.</small></details>
 <div class="p-line"></div>
-<div class="p-row"><b>Wavelet deformation</b><button id="p-reset">Reset</button></div>
-${Object.keys(sliders)
-  .map(
-    (k) =>
-      '<label>' +
-      sliders[k] +
-      '<output id="p-out-' +
-      k +
-      '"></output><input id="p-' +
-      k +
-      '" type="range" min="0" max="' +
-      (k === 'warp' || k === 'drift' ? 100 : 200) +
-      '"></label>',
-  )
-  .join('')}
+<div class="p-row"><b>Surface variation</b><button id="p-reset">Reset</button></div>
+${ranges(bands)}
+<small>Octaves add finer patterns. Persistence sets their strength and lacunarity sets their frequency ratio. World blend adds variation across tiles.</small>
+<div class="p-line"></div>
+<div class="p-row"><b>Wavelet deformation</b></div>
+${ranges(wavelets)}
 <small>Warp bends the whole tile. Drift shifts each detail band separately. Normals and occlusion follow the new relief.</small>
 <div class="p-line"></div>
 <div class="p-row"><label for="p-size">Export size</label><select id="p-size" style="width:auto"><option value="256">256 px</option><option value="512" selected>512 px</option><option value="1024">1024 px</option></select></div>
@@ -142,7 +163,7 @@ export function materials(workerURL = '../materials/worker.js') {
         started = true
       }
       $('info').textContent = 'Drag to orbit · scroll to zoom'
-      if (preview) world.paint(preview, active, controls.relief, seed, useWorld)
+      if (preview) world.paint(preview, active, controls, seed, useWorld)
     }
   }
   function mixture() {
@@ -150,16 +171,48 @@ export function materials(workerURL = '../materials/worker.js') {
     $('mix').hidden = $('set').hidden = !parts
     $('arrange').hidden = !(create && active.kind === 'ground')
     $('parts').replaceChildren()
+    const patterns = $('patterns')
+    patterns.replaceChildren()
+    function menu(id, label, options, value, change) {
+      const row = document.createElement('div')
+      row.className = 'p-row'
+      const title = document.createElement('label')
+      const select = document.createElement('select')
+      select.id = title.htmlFor = 'p-' + id
+      title.textContent = label
+      title.style.flexShrink = '0'
+      for (const [key, name] of Object.entries(options)) select.add(new Option(name, key))
+      select.value = value
+      select.onchange = () => {
+        change(select.value)
+        update()
+      }
+      row.append(title, select)
+      patterns.append(row)
+    }
+    if (active.litter?.length)
+      menu('litter', 'Litter', litterStyles, active.litterStyle ?? 'pockets', (v) => (active.litterStyle = v))
+    const stones = parts ? parts.map((c) => c.recipe) : [active]
+    const eligible = stones.filter((r) => r.plates !== undefined)
+    if (eligible.length) {
+      const values = new Set(eligible.map((r) => r.plates))
+      const styles = values.size === 1 ? plateStyles : { ...plateStyles, mixed: 'Mixed by rock' }
+      const initial = eligible.map((r) => r.plates)
+      menu('plates', 'Rock', styles, values.size === 1 ? eligible[0].plates : 'mixed', (v) => {
+        eligible.forEach((r, i) => (r.plates = v === 'mixed' ? initial[i] : v))
+      })
+    }
     if (!parts) return
     $('mix').querySelector('summary').textContent =
       'Ground mix · ' + Number(active.tileMeters.toPrecision(4)) + ' m per tile'
     const rows = []
-    function slider(label, max, value, onchange) {
+    function slider(id, label, max, value, onchange) {
       const el = document.createElement('label')
       el.append(label)
       const output = document.createElement('output')
       const input = document.createElement('input')
       input.type = 'range'
+      input.id = 'p-' + id
       input.max = max
       input.value = value
       input.oninput = () => {
@@ -183,7 +236,7 @@ export function materials(workerURL = '../materials/worker.js') {
     if (parts.length > 1)
       parts.forEach(({ recipe }, i) => {
         rows.push(
-          slider(recipe.label, 100, 0, (v) => {
+          slider('weight-' + (i + 1), recipe.label, 100, 0, (v) => {
             const other = parts.reduce((sum, p, k) => (k === i ? sum : sum + p.weight), 0)
             for (const [k, p] of parts.entries())
               p.weight =
@@ -191,10 +244,10 @@ export function materials(workerURL = '../materials/worker.js') {
           }),
         )
       })
-    const patches = slider('Patch frequency', 16, active.patches, (v) => (active.patches = v))
+    const patches = slider('patches', 'Patch frequency', 16, active.patches, (v) => (active.patches = v))
     patches.input.min = 1
     const litter = active.litter.length
-      ? slider('Litter pieces', 600, active.count, (v) => (active.count = v))
+      ? slider('count', 'Litter groups', 600, active.count, (v) => (active.count = v))
       : null
     sync()
   }
@@ -263,7 +316,7 @@ export function materials(workerURL = '../materials/worker.js') {
     preview = null
     for (const k in controls) {
       $(k).value = controls[k]
-      $('out-' + k).textContent = controls[k] + '%'
+      $('out-' + k).textContent = controls[k] + (sliders[k][4] ?? '%')
     }
     seeds.set(active, seed)
     $('seed').value = seed
@@ -277,7 +330,7 @@ export function materials(workerURL = '../materials/worker.js') {
         for (const b of buttons)
           b.firstChild.getContext('2d').drawImage(bitmap(result[b.dataset.map], 512), 0, 0, 90, 90)
         replan()
-        if (arranged) world.paint(preview, active, controls.relief, seed, useWorld)
+        if (arranged) world.paint(preview, active, controls, seed, useWorld)
         else paint()
         $('status').textContent = world ? '512 px preview' : 'WebGL 2 is required for lighting and 3D.'
         lock(false)
@@ -300,7 +353,8 @@ export function materials(workerURL = '../materials/worker.js') {
     const files = {},
       manifest = {
         version: 1,
-        groundSampling: 'world',
+        groundSampling: useWorld ? 'world' : 'grid',
+        worldSampler: 2,
         size: n,
         controls,
         channels,
@@ -361,7 +415,7 @@ export function materials(workerURL = '../materials/worker.js') {
     $('world').ariaPressed = String(useWorld)
     $('world').textContent = useWorld ? 'World blend' : 'Tile grid'
     // Comparison only. Keep camera and specimen transforms fixed.
-    if (preview) world.paint(preview, active, controls.relief, seed, useWorld)
+    if (preview) world.paint(preview, active, controls, seed, useWorld)
   }
   $('repeat').onclick = () => {
     repeat = !repeat
@@ -510,7 +564,7 @@ export function materials(workerURL = '../materials/worker.js') {
     return () => {
       layoutKey = null
       replan()
-      if (preview && arranged) world.paint(preview, active, controls.relief, seed, useWorld)
+      if (preview && arranged) world.paint(preview, active, controls, seed, useWorld)
     }
   }
 }

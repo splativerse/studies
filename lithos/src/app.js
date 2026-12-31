@@ -25,7 +25,7 @@ let state,
   timer
 const groups = [
   ['Parent material', ['world', 'material', 'origin', 'size']],
-  ['Structure', ['form', 'fabric', 'joints', 'bedding', 'pores']],
+  ['Structure', ['form', 'fabric', 'cleavage', 'roundness', 'joints', 'bedding', 'pores']],
   ['Weathering', ['exposure', 'transport', 'wind', 'stress', 'solution', 'impact']],
 ]
 function choose(name) {
@@ -335,6 +335,10 @@ function update(keep = false) {
   if (grouped) {
     $('anchor').value =
       (1000 * Math.log(p.size / fields.size.min)) / Math.log(fields.size.max / fields.size.min)
+    for (const key of ['cleavage', 'roundness']) {
+      $(key).value = p[key]
+      $(key + 'Out').textContent = p[key] + '%'
+    }
     $('spacingOut').textContent = $('spacing').value + '%'
     $('centerSize').textContent = format('size', p.size)
     for (const band of bands) {
@@ -373,6 +377,7 @@ function update(keep = false) {
     .map(([v, k]) => '<div><b>' + v + '</b>' + k + '</div>')
     .join('')
   $('process').innerHTML = [
+    ['Edge roundness', e.rounding],
     ['Rolling', e.roll],
     ['Wind cutting', e.cut],
     ['Cyclic stress', e.cracks],
@@ -426,16 +431,17 @@ $('composition').onchange = () => {
 $('bed').onchange = () => update()
 // Rebuild on release while dragging. Other input (including keys)
 // immediately updates both the geometry and its downloadable recipe.
-for (const k of ['large', 'medium', 'small', 'spacing', 'anchor']) {
+for (const k of ['large', 'medium', 'small', 'spacing', 'anchor', 'cleavage', 'roundness']) {
   const el = $(k)
   let changed = false
   el.onpointerdown = (e) => el.setPointerCapture(e.pointerId)
   el.oninput = () => {
+    if (k === 'cleavage' || k === 'roundness') selected[k] = +el.value
     if (k === 'anchor') selected.size = sample('size', +el.value / 1000)
     if (!el.matches(':active')) return update()
     changed = true
     if (k === 'anchor') $('centerSize').textContent = format('size', selected.size)
-    else $(k + 'Out').textContent = el.value + (k === 'spacing' ? '%' : '')
+    else $(k + 'Out').textContent = el.value + (['spacing', 'cleavage', 'roundness'].includes(k) ? '%' : '')
   }
   el.onchange = el.onlostpointercapture = () => {
     if (changed) update()
@@ -538,8 +544,12 @@ function openField(name) {
   inspect(settings.params, 'Field', settings)
   previewSample()
 }
+$('sandstone').onclick = () => openField('Sandstone ledges')
 $('lava').onclick = () => openField('Basalt over tephra')
 const links = new Map([
+  ['#sandstone', 'Sandstone ledges'],
+  ['#flakes', 'Sandstone flakes'],
+  ['#slabs', 'Sandstone slabs'],
   ['#lava', 'Basalt over tephra'],
   ['#strand', 'Basalt strand'],
   ['#pahoehoe', 'Pāhoehoe · rope folds'],

@@ -280,6 +280,8 @@ export const fields = {
     log: true,
   },
   form: scalar('Proportions', 'Thin slab → equant block → column'),
+  cleavage: scalar('Cleavage', 'Tendency to split into plates along planes of weakness, including bedding'),
+  roundness: scalar('Roundness', 'Sharp edges → local weathering at 50 → fully rounded edges'),
   joints: scalar('Jointing', 'Intact mass → angular fracture planes and seams'),
   bedding: scalar('Layering', 'Strength of planar or folded bands and differential erosion'),
   pores: scalar('Vesicles', 'Initial pits and cavities, strongest in scoria'),
@@ -298,6 +300,8 @@ export const defaults = {
   fabric: 55,
   size: 350,
   form: 44,
+  cleavage: 50,
+  roundness: 50,
   joints: 74,
   bedding: 74,
   pores: 46,
@@ -325,6 +329,10 @@ export const studies = {
   'Shape & wear': [{ material: 'Granite' }, ['form', 'exposure', 'material']],
   'Sand to boulders': [{ size: 0.24 }, ['size', 'form', 'exposure']],
   'River cobbles': [{ size: 84, exposure: 93, form: 32 }, ['transport', 'joints', 'form']],
+  'Cleavage & roundness': [
+    { world: 'Earth desert', material: 'Sandstone', size: 920, form: 36, bedding: 94, transport: 3 },
+    ['cleavage', 'roundness'],
+  ],
   'Desert strata': [
     { world: 'Earth desert', size: 1450, bedding: 100, form: 28, exposure: 84 },
     ['bedding', 'form', 'wind'],
@@ -420,7 +428,7 @@ export const mix = (x, y, t) => x + (y - x) * t
 export function validate(seed, p) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) throw Error('Invalid seed')
   for (const [key, { items, min, max }] of Object.entries(fields)) {
-    const v = p[key]
+    const v = p[key] === undefined && ['cleavage', 'roundness'].includes(key) ? defaults[key] : p[key]
     if (items ? !items.includes(v) : !Number.isFinite(v) || v < min || v > max) throw Error('Invalid ' + key)
   }
 }
@@ -487,9 +495,25 @@ export function derive(p) {
     (['Metamorphism', 'Sedimentation'].includes(origin) ? 1 : r.layers * 0.52) *
     (0.24 + 0.87 * size)
   const joint = p.joints / 100
-  const rounding = clamp(0.055 + 0.32 * (1 - joint) + 0.93 * roll + 0.19 * dissolve + 0.075 * cut)
+  const weathered = clamp(0.055 + 0.32 * (1 - joint) + 0.93 * roll + 0.19 * dissolve + 0.075 * cut)
+  const bias = ((p.roundness ?? 50) - 50) / 50
+  const rounding = mix(weathered, bias < 0 ? 0 : 1, Math.abs(bias))
+  const cleavage = (p.cleavage ?? 50) / 100
   const relief = (0.038 + 0.125 * joint + 0.07 * cracks + 0.055 * scars) * (1 - 0.94 * rounding)
+  // Coherent exposed beds can part along laminae. Strong transport
+  // rounds away the edges. Use one style for the mesh and its fines.
+  let plates = 'none'
+  if (origin === 'Block fracture' && cleavage > 0) plates = 'slabs'
+  else if (cleavage > 0 && rounding < 0.72 && (layers > 0.13 || cleavage > 0.75)) {
+    if (material === 'Sandstone' && origin === 'Sedimentation')
+      plates = p.fabric < 30 ? 'flakes' : p.joints > 87 ? 'slabs' : 'ledges'
+    else if (material === 'Gneiss' && origin === 'Metamorphism') plates = 'flakes'
+    else if (material === 'Limestone' && origin === 'Sedimentation') plates = 'slabs'
+    else if (cleavage > 0.75 && ['Basalt', 'Granite', 'Andesite'].includes(material)) plates = 'flakes'
+  }
   return {
+    plates,
+    cleavage,
     material,
     origin,
     w,

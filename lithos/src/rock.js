@@ -111,6 +111,28 @@ function geology(seed, p) {
     frost = new Color(0xcee2eb)
   const planar = column || glass || salt || block
   const texture = planar ? 0.23 : 1
+  const layered = e.plates !== 'none' && !block
+  const splitStrength = clamp(e.cleavage * 1.6) * clamp(1.22 - 1.5 * rounding)
+  const shape = stream(seed ^ 0x4b57a)
+  const split = e.plates === 'flakes',
+    jagged = e.plates === 'slabs'
+  const family = shape()
+  const shard = family < 0.27,
+    wedge = family >= 0.27 && family < 0.51,
+    blocky = family > 0.77
+  const thickness =
+    (split ? 0.4 : jagged ? 0.85 : 0.64) *
+    (blocky ? 1.65 : shard ? 0.61 : 0.77 + shape() * 0.52) *
+    (1.25 - 0.65 * e.cleavage)
+  const taper = wedge ? 0.57 : shard ? 0.28 : 0.04
+  const width = shard ? 0.29 + shape() * 0.21 : blocky ? 1.12 : 0.73 + shape() * 0.34
+  const dip = (shape() - 0.5) * (jagged ? 0.43 : 0.19)
+  // Broken corners and asymmetric abutments vary across the population.
+  const corners = Array.from({ length: 4 }, () => 0.42 + 0.59 * shape())
+  const span = blocky ? 0.94 : 0.67 + 0.29 * shape()
+  const sharpness = clamp((0.49 - rounding) * 2) * joint
+  const beds = split ? 1 : jagged ? 2 : 3 + Math.floor(shape() * 3)
+  const steps = Array.from({ length: beds }, () => 0.81 + 0.22 * shape())
   function vertex({ x, y, z }, positions, colors) {
     let face = 0
     for (const [a, b, d, h] of planes) face = Math.max(face, (x * a + y * b + z * d) / h)
@@ -216,14 +238,48 @@ function geology(seed, p) {
       crease = (1 - crest) * clamp(y * 3)
       upper = y > 0 ? 1 + birth * (0.52 * crest + 0.05 * Math.sin(3 * foldPhase) + 0.13 * medium) : 0.19
     }
-    positions.push((x + 0.52 * skew * y) * radius, y * vertical * radius * upper, depth * z * radius)
+    if (!layered && !planar && sharpness > 0) {
+      // Fresh chips and wedges retain their fracture faces. Progressive
+      // abrasion erases corners independently of their long-axis ratio.
+      radius = mix(radius, (1 + 0.018 * medium + 0.009 * small - 0.07 * seam) / face, sharpness)
+    }
+    if (layered) {
+      // Intersect the radial mesh with a slab between two near-parallel
+      // bedding planes. Recess weak seams only along its exposed sides.
+      const cap = (Math.abs(y + dip * x + 0.04 * z) + taper * x) / 0.78
+      const side = Math.max(
+        Math.abs(x + skew * z),
+        (Math.abs(z - 0.17 * x) + taper * x) / span,
+        corners[0] * (x + z),
+        corners[1] * (x - z),
+        corners[2] * (-x + z),
+        corners[3] * (-x - z),
+      )
+      const edge = side * (1 + (jagged ? 0.11 : 0.035) * medium + 0.017 * small)
+      const plane = 1 / Math.max(cap, edge)
+      const level = clamp(0.5 + (0.5 * (y + dip * x + 0.04 * z) * plane) / 0.78) * beds
+      const shelf = steps[Math.min(beds - 1, Math.floor(level))]
+      const lip = clamp((edge - cap + 0.18) * 4)
+      const recess = clamp(1 - Math.abs(level - Math.round(level)) * 7)
+      const profile = 1 + lip * (shelf - 1 - 0.14 * e.cleavage * recess)
+      const erosion = splitStrength * clamp(0.72 + layers)
+      radius = mix(radius, plane * profile * (1 + 0.005 * small - 0.018 * seam), erosion)
+      upper *= mix(1, thickness, erosion)
+      z *= mix(1, width, erosion)
+    }
+    positions.push(
+      (x + 0.52 * skew * y) * radius,
+      y * vertical * radius * upper,
+      depth * z * radius * (!layered && shard ? 1 - 0.65 * sharpness : 1),
+    )
 
     const crystal = n(19 * frequency * x, 19 * frequency * y, 19 * frequency * z)
     const grain =
       origin === 'Slow cooling'
         ? Math.round((crystal + grit * 0.34) * 3) * 0.32
         : (grit * 0.67 + speck * 0.79 + small * 0.23) * r.grain * 0.66
-    const tone = bed * layers * 0.61 + large * 0.23 + medium * 0.16 + grain
+    const tone =
+      bed * layers * (layered ? 0.26 : 0.61) + large * 0.23 + medium * 0.16 + grain * (layered ? 0.44 : 1)
     c.copy(rock).lerp(tone > 0 ? pale : dark, clamp(Math.abs(tone)))
     if (origin === 'Slow cooling' || folded)
       c.lerp(pale, 0.84 * clamp(1 - Math.abs(v - 0.29 * u + 0.18 * w + large * 0.12 + 0.024 * medium) * 18))
@@ -238,7 +294,7 @@ function geology(seed, p) {
     if (p.world === 'Pluto') c.lerp(pale, coat * clamp(1 + medium))
     c.lerp(tint, clamp(coat * (0.9 + 0.48 * medium + 0.32 * y)))
     c.multiplyScalar(
-      (0.84 + 0.18 * y + 0.15 * small + 0.23 * speck + 0.095 * grit) *
+      (0.84 + 0.18 * y + (layered ? 0.46 : 1) * (0.15 * small + 0.23 * speck + 0.095 * grit)) *
         clamp(
           1 -
             0.57 * seam -

@@ -159,9 +159,9 @@ export function studio(canvas) {
     controls.update()
     controls.saveState()
   }
-  function bind(maps, recipe, seed, world, repeat, offsetX, offsetY, displacement) {
+  function bind(maps, recipe, seed, world, repeat, offsetX, offsetY, displacement, settings) {
     const material = floor.material
-    configureTiling(seed, recipe.tileMeters ?? 1, world)
+    configureTiling(seed, recipe.tileMeters ?? 1, world, settings)
     // Moving the light, changing the comparison or toggling 2×2 only
     // changes uniforms. Keep the five images resident until the next bake.
     if (maps !== uploaded) {
@@ -200,14 +200,15 @@ export function studio(canvas) {
     renderer.render(swatch, top)
     return canvas
   }
-  function paint(maps, recipe, relief, seed, useWorld) {
+  function paint(maps, recipe, settings, seed, useWorld) {
     const meters = recipe.tileMeters ?? 1
     const repeat = floor.scale.x / meters
     // Fade unresolved displacement before vertex sampling produces false
     // ridges. The same physical resolution rule applies to every study.
     const samplesPerTile = floor.geometry.parameters.widthSegments / repeat
     const resolved = Math.min(1, (samplesPerTile / 36) ** 2)
-    const displacement = resolved * Math.min(0.013 * span, meters * displacementPerTile(recipe, relief))
+    const displacement =
+      resolved * Math.min(0.013 * span, meters * displacementPerTile(recipe, settings.relief))
     bind(
       maps,
       recipe,
@@ -217,6 +218,7 @@ export function studio(canvas) {
       0.5 - 0.5 * repeat + floor.position.x / meters,
       0.5 - 0.5 * repeat - floor.position.z / meters,
       displacement,
+      settings,
     )
     draw()
   }

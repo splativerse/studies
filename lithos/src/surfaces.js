@@ -35,6 +35,11 @@ export function rockSurfaces(p) {
     stone.crust = crust
     if (crust === 'rope') stone.roughness = 0.49
   }
+  if (['Sandstone', 'Limestone', 'Gneiss', 'Granite', 'Basalt', 'Andesite'].includes(material)) {
+    stone.plates = e.plates
+    stone.cleavage = e.cleavage
+    stone.rounding = e.rounding
+  }
   const aggregate = {
     ...stone,
     label: material + ' · loose grains',
@@ -101,12 +106,31 @@ export function bedSurfaces(p, deposit) {
     const [bed, ...layers] = volcanicGround(substrate, context)
     return [bed, ...layers, ...extras]
   }
-  const bed = compose((deposit ? 'Deposit' : 'Sample') + ' · gravel and fines', parts, {
-    // Keep grit below cobble scale under even a 64 m block.
-    tileMeters: Math.min(1.25, p.size * 0.004),
-    patches: 6,
-    ...context,
-  })
+  const plated = parts.some((c) => c.recipe.plates && c.recipe.plates !== 'none')
+  // A unique larger outcrop spans multiple blocks. Preserve the size of
+  // the fines while making room for substantially wider plate exposures.
+  const outcrop = plated && deposit?.userData.composition && p.size > 310
+  const tileMeters = Math.min(outcrop ? 4.8 : 1.25, p.size * 0.004)
+  if (outcrop)
+    for (const part of parts) {
+      const r = part.recipe
+      part.recipe = {
+        ...r,
+        scale: Math.min(128, Math.round((r.scale * tileMeters) / 1.25)),
+        plateDensity: Math.sqrt(tileMeters / 1.25),
+        depth: (r.depth * 1.25) / tileMeters,
+      }
+    }
+  const bed = compose(
+    (deposit ? 'Deposit' : 'Sample') + (plated ? ' · plates and fines' : ' · gravel and fines'),
+    parts,
+    {
+      // Keep grit below cobble scale under even a 64 m block.
+      tileMeters,
+      patches: outcrop ? 11 : 6,
+      ...context,
+    },
+  )
   return [bed, ...extras]
 }
 
@@ -183,6 +207,7 @@ export function volcanicGround(name, context) {
   const block = {
     ...basalt,
     label: 'Andesite plates',
+    plates: 'slabs',
     crust: 'block',
     base: 0x595454,
     pale: 0xb9ada1,

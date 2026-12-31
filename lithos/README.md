@@ -1,5 +1,15 @@
 # Lithos
 
+Open [sandstone ledges](https://splativerse.github.io/studies/lithos/dist/lithos.html#sandstone), [thin flakes](https://splativerse.github.io/studies/lithos/dist/lithos.html#flakes) or [broken slabs](https://splativerse.github.io/studies/lithos/dist/lithos.html#slabs). Keep the seed fixed and use **Composition** to switch between them. The [CLI](../cli/README.md) accepts the same field presets.
+
+![A sandstone field at seed 42 with angular blocks, thin wedges and a layered floor](examples/sandstone.png)
+
+The [first CLI example](../cli/README.md) renders this field with cleavage at 90, roundness at 8 and six octaves of material variation.
+
+**Cleavage** controls how readily the model splits a rock into sheets. The study uses this as a general control for planar weakness. In sandstone the planes represent parting along bedding. **Roundness** adjusts edge wear. Zero favors angular joints, 50 keeps the local weathering estimate, and 100 maximizes smoothing. **Proportions** controls the overall aspect ratio. Try the **Cleavage & roundness** study to compare both axes on one specimen.
+
+The seeded mesh varies joint faces, broken corners, taper, thickness and exposed steps. The same parent material supplies the plate pattern on the ground. Changing **Rock** in the material viewer overrides the texture alone. Editing a field parameter rebuilds the mesh and restores its ground recipe. Overlapping layers in the material use a single height per texel. The mesh generator approximates fracture surfaces and retains one connected mesh per stone.
+
 [Open a volcanic field](https://splativerse.github.io/studies/lithos/dist/lithos.html#lava). Change **Composition** to compare [pāhoehoe](https://splativerse.github.io/studies/lithos/dist/lithos.html#pahoehoe), [ʻaʻā](https://splativerse.github.io/studies/lithos/dist/lithos.html#aa), [andesite blocks](https://splativerse.github.io/studies/lithos/dist/lithos.html#blocks), [scoria](https://splativerse.github.io/studies/lithos/dist/lithos.html#scoria) and a [basalt strand](https://splativerse.github.io/studies/lithos/dist/lithos.html#strand). Change the ground independently. **World blend** switches to a repeating grid for comparison.
 
 For any existing sample, choose **Field** to keep the center stone and vary three populations around it. The numbers are counts and long-axis ranges. The spacing control changes the area searched for free positions. Close the material viewer to edit sorting, mix another material or save geometry. Field edits regenerate the default materials, so export any custom mix first.
