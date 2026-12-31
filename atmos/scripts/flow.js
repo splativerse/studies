@@ -10,11 +10,11 @@ import { globe } from '../src/globe.js'
 import { png } from '../src/packet.js'
 import { experiment } from './flow-bench.js'
 
+const settings = { ...climate, projectionPct: 0, eddyPct: 0 }
 const options = Object.fromEntries(
-  [...Object.keys(climate), 'tick', 'out', 'size', 'longitude', 'site'].map((k) => [k, { type: 'string' }]),
+  [...Object.keys(settings), 'tick', 'out', 'size', 'longitude', 'site'].map((k) => [k, { type: 'string' }]),
 )
 const { values: args } = parseArgs({ options: { ...options, bench: { type: 'boolean' } } })
-const settings = { ...climate }
 for (const key of Object.keys(settings)) if (args[key] !== undefined) settings[key] = Number(args[key])
 const tick = Number(args.tick ?? 64),
   n = Number(args.size ?? 480),

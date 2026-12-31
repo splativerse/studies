@@ -1,6 +1,7 @@
 // The field decides which fixed sites reach saturation. Only selected sites
 // pay for a full Atmos parcel, and only the inspector needs a 3D volume.
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js'
+import { cloudEddies } from './eddies.js'
 import { defaults } from './model.js'
 import { column } from './parcel.js'
 import { clamp, stream } from './volume.js'
@@ -19,6 +20,7 @@ export function weather(field) {
   const { seed, pressure, humidity, lift } = field.settings
   const noise = new SimplexNoise({ random: stream(seed ^ 0x9ec1) })
   const v = new Float64Array(stride)
+  const trace = cloudEddies(field)
   const curl = Math.max(
     field.belts ? Math.min(0.65, field.belts.mixing * 0.6) : 0,
     field.settings.eddies && field.settings.spin ? (1 - (field.settings.vortexCore ?? 1)) / 0.7 : 0,
@@ -93,6 +95,7 @@ export function weather(field) {
       ((Math.atan2(y * (x * vx + z * vz) - (1 - y * y) * vy, x * vz - z * vx) * 180) / Math.PI + 360) % 360
     field.belts?.at(u, latitude, a, y, w, field.tick)
     if (field.ovals?.length) field.belts.oval(x, y, z, w, field.ovals, field.tick)
+    trace?.(x, y, z, w)
     const detail = w.detail
     w.rh = clamp(rh + 0.255 * humidity * detail, 0, 100)
     w.temp = temp

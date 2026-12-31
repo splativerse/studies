@@ -253,6 +253,21 @@ function columnFor(medium) {
       ? { ...defaults, ...titan }
       : defaults
 }
+// Fraction of the projected solution mixed back each fluid step, and
+// fraction of upstream detail in the local cloud sample. Artistic defaults.
+export function flowDefaults(medium, humidity = 100) {
+  if (humidity < 20) return { projectionPct: 0, eddyPct: 0 }
+  const [projectionPct, eddyPct] = {
+    water: [7, 42],
+    methane: [5, 32],
+    jovian: [20, 94],
+    saturn: [14, 55],
+    uranus: [8, 30],
+    neptune: [16, 65],
+    none: [0, 0],
+  }[medium]
+  return { projectionPct, eddyPct }
+}
 export function planetDefaults(medium) {
   const { pressure, gravity } = columnFor(medium)
   return {
@@ -390,6 +405,10 @@ export function vary(p, seed) {
     crown: gas && !polygon && rng() < 0.4 ? 4 + Math.floor(5 * rng()) : 0,
     vortexCore: rng() < 0.4 ? (6 + Math.floor(10 * rng())) / 20 : 1,
   }
+  // Independent stream keeps existing storm slots and geology reproducible.
+  const fine = stream(seed ^ 0x13aa591)
+  for (const [key, value] of Object.entries(flowDefaults(p.medium, p.humidity)))
+    next[key] = Math.min(100, Math.round(value * (0.65 + 0.7 * fine())))
   // Intensifying an individual low is opt-in. Keep the chosen slot a low.
   if (p.cyclone) {
     next.eddies = Math.max(p.cyclone, next.eddies)
@@ -514,7 +533,7 @@ export function experiment(p, inputs = {}) {
   settings.dayHours = p.dayHours
   if (!giant) settings.ovalChance = 0
   settings.pressure = medium === 'none' ? 0 : medium === 'water' ? p.launchHpa : 1000
-  const flow = createFlow(settings)
+  const flow = createFlow(settings, inputs.projectVelocity)
   const bands = giant ? belts(p, reference) : undefined
   if (p.geology !== undefined && !['orbis', 'plates', 'volcanic'].includes(p.geology))
     throw Error('Unknown geology')
@@ -583,6 +602,7 @@ export function experiment(p, inputs = {}) {
         get: () => (waves ??= waveField(field, winds(), { ...p, shelter })),
       })
     }
+    if (settings.pressure && inputs.eddyField) field.eddy = inputs.eddyField(field)
     const lower = weather(field)
     if (p.layers === 2 && settings.pressure) field.upper = outflow(field, lower.at, p.upperMS, p.coupling)
     const sites = lower.sites()
@@ -606,7 +626,7 @@ export function experiment(p, inputs = {}) {
       let samples
       function winds() {
         if (p.swellPct === 0 || p.surfaceWind === 0) return []
-        past ??= history(createFlow(settings), p.mode)
+        past ??= history(createFlow(settings, inputs.projectVelocity), p.mode)
         return (samples ??= past(tick))
       }
       return [side(raw, p.left, driving, winds), side(raw, p.right, driving, winds, p.shelter, true)]

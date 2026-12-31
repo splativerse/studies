@@ -39,11 +39,28 @@ The [forcing](../atmos/src/flow.js) uses a signed zonal component, rotating lows
 
 The inspirations are [Jupiter's opposing jets](https://science.nasa.gov/photojournal/jets-at-jupiter/), [Juno's polar cyclones](https://science.nasa.gov/jupiter/jupiter-facts/) and [Saturn's north polar jet](https://science.nasa.gov/saturn/facts/). The [seeded variation](src/model.js) gives a single reverse band a 5% probability on giants. This is an artistic choice. The signed wind, vortex count, sense, spin, drift, equatorial exchange and polar structure remain editable.
 
+**Wind projection** mixes the [spectrally projected wind](../atmos/FLOW.md#how-the-experiment-works) into each fluid step. Partial projection leaves convergence to drive lift. The projected wind also drives the local sea and the sampled swell history. Analytic forcing, daily current inputs and the prescribed storm pressure map stay independent of this step.
+
+**Fine eddies** traces moisture detail upstream through the snapshot before cloud selection. It affects both wind models, the upper veil, precipitation, tile queries and cloud recipes. On giant worlds it fades in from about 37° to 64° latitude in either hemisphere. Lower latitudes retain the long streaks of the existing belt model. The ice giants retain their low optical contrast. Only the coarse wind appears in the nine-channel wind grid. The manifest stores both controls and evaluated parcel recipes. A consumer that needs new samples between sites must evaluate the tracer or use a sampled weather product.
+
+| Lab atmosphere | Projection per step | Fine eddies |
+| --- | ---: | ---: |
+| Temperate water | 7% | 42% |
+| Methane lakes | 5% | 32% |
+| Narrow jets | 20% | 94% |
+| Wide belts | 14% | 55% |
+| Retrograde | 8% | 30% |
+| Fast jets | 16% | 65% |
+
+These are artistic starting points. Rain shadow starts with zero projection to preserve its windward cloud threshold. Airless and very dry presets start with both off. Seeded variation draws each setting from 65–135% of the family value, capped at 100%, using a separate stream. Saved planets lacking the two keys and the original `preset()` fixtures retain zero. The catalogue uses `labPreset()`.
+
+On the local CPU, rendering two 210 px Narrow jets globes looking north took 106 ms with both controls off and 173 ms with the lab settings. The corresponding field pairs took 75 and 111 ms. These are indicative Node medians over ticks 65–69 after one warmup. The [controlled comparison](scripts/spectral/README.md) uses a longer trace and measures full projection separately.
+
 ## Wind belts and persistent storms
 
 **Trades and westerlies** uses the near-surface pattern in [NOAA's circulation overview](https://www.noaa.gov/jetstream/global/global-atmospheric-circulations). For a positive zonal wind setting the tropical trades and polar easterlies travel west, and midlatitude westerlies travel east. The tropical edge starts at 30° times the square root of (day hours / 24) × (6,371 km / radius), limited to 16–55°. The polar edge is halfway from there to the pole. **Counterflow** multiplies the westward portion. Eddies and meanders can still reverse the local wind. This is an Earth-calibrated approximation. A planet's rotation and size alone cannot establish its heating gradients, cell boundaries or high-altitude jets.
 
-**Latitude rings** shares one spherical grid. A seeded, monotone latitude mapping varies the widths. Each ring receives a signed rate, usually reversing the previous one. **Ring exchange** widens the transition, permits more cross-flow and adds bounded north–south diffusion in the fluid run. Zero still allows some numerical mixing. [Cloud detail](src/belts.js) samples each neighboring ring at its own absolute phase before blending. This keeps the interface from winding into arbitrarily fine stripes after a seek. The solver remains forced Burgers advection without pressure projection.
+**Latitude rings** shares one spherical grid. A seeded, monotone latitude mapping varies the widths. Each ring receives a signed rate, usually reversing the previous one. **Ring exchange** widens the transition, permits more cross-flow and adds bounded north–south diffusion in the fluid run. Zero still allows some numerical mixing. [Cloud detail](src/belts.js) samples each neighboring ring at its own absolute phase before blending. This keeps the interface from winding into arbitrarily fine stripes after a seek.
 
 For giant decks the displayed mixing angle uses a [Rhines scaling](https://iopscience.iop.org/article/10.1088/0004-637X/756/2/132) proportional to √(U / (2 Ω R)), limited to 0.035–0.25 radians. U is a fraction of the column thermal speed modulated by jet strength. Rotation, radius and local zonal velocity stretch moisture detail along the belts before condensation. The coefficients and palette are artistic. At tick 64 with seed 1729 the ratio of along-jet to cross-jet cloud cover differences fell from 0.90 at 18,000 km to 0.35 at 70,000 km. The [test](test/planet.test.js) compares equal angular offsets across 41 latitude rows.
 

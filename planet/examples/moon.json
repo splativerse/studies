@@ -9,6 +9,8 @@
     "shear": 1,
     "jets": "classic",
     "systems": "classic",
+    "projectionPct": 0,
+    "eddyPct": 0,
     "exchange": 1,
     "counterflow": 1,
     "ringExchange": 0.25,

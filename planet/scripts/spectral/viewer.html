@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planet Lab · Atmospheric flow comparison</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;background:#091017;color:#eaf1f5;font:15px/1.55 system-ui,sans-serif;max-width:1370px;padding:clamp(14px,3vw,44px)}
+header,nav,.heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+small,a{font:600 .75rem system-ui;letter-spacing:.14em;color:#88d9cd;text-transform:uppercase;text-decoration:none}
+h1,h2{font:normal clamp(2rem,4vw,3.4rem) Georgia,serif;letter-spacing:-.03em;margin:.12em 0}
+h2{font-size:1.8rem}
+nav{margin:16px 0 26px}
+button,select{color:inherit;border:1px solid #314455;background:#111d28;border-radius:6px;padding:9px 14px;cursor:pointer;font:inherit}
+button[aria-pressed=true]{background:#214941;border-color:#4d9482;color:#d3fff6}
+button:hover{border-color:#88d9cd}
+label{color:#b5c8d3}
+article{margin:22px 0;border-top:1px solid #314455;padding-top:14px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+figure{margin:0;text-align:center;background:#060b10;border-radius:8px;overflow:hidden}
+canvas{width:100%;height:auto;display:block}
+figcaption{font-size:1.04rem;padding:12px 2px 5px}
+p,footer,.metric{color:#aac0ce;margin:0}
+.metric{font-size:.89rem;display:block;padding:8px 4px 14px;font-variant-numeric:tabular-nums}
+.heading p{font-variant-numeric:tabular-nums}
+strong{color:#e2f3ef}
+#key{font-size:.92rem}
+footer{border-top:1px solid #314455;padding:20px 0;font-size:.9rem}
+@media(max-width:700px){.row{gap:5px;grid-template-columns:1fr 1fr}figure:last-child{grid-column:1/3;width:50%;margin:auto}figcaption,.metric{font-size:12px}nav button,select{padding:7px;font-size:14px}}
+</style>
+<header><div><a href="planet.html">Planet Lab ↗</a><h1>What changes with pressure projection?</h1></div>
+<small>Seed 1729 · Tick 64</small></header>
+<p>Same planet, forcing, cloud sites and camera. Both views use the fluid solver. Only the treatment of the wind changes.</p>
+<nav><div><button data-view="orbit" aria-pressed="true">Orbit</button> <button data-view="detail" aria-pressed="false">3× detail</button> <button data-view="front" aria-pressed="false">Fronts &amp; lift</button></div>
+<label>Compare <select id="pair"><option value="burgers projected">Burgers → projected</option><option value="burgers filtered">Burgers → filtered</option><option value="filtered projected">Filtered → projected</option></select></label></nav>
+<p id="key"></p>
+<main></main>
+<footer>
+<p><strong>Burgers</strong> is the current damped flow. <strong>Filtered</strong> limits the wind to degree 32 with spectral viscosity. <strong>Projected</strong> applies the same filter and removes the divergent part of the wind after each step.</p>
+<p>Bright differences show the largest changes in rendered colour. Counts come from the parcel model across all 512 sites. A site changes type only if cloudy in both runs. The preview uses a continuous cloud cover estimate.</p>
+<p id="cost"></p></footer>
+<script>
+const {images,report}=DATA
+const names={burgers:'Burgers',filtered:'Filtered',projected:'Projected'}
+let view='orbit',revision=0
+const pair=document.getElementById('pair')
+const main=document.querySelector('main')
+const buttons=document.querySelectorAll('[data-view]')
+const panels=[]
+for(const [key,title] of [['earth','Earth-like · Mixed coast'],['jupiter','Jupiter-like · Narrow jets']]){
+  const article=document.createElement('article')
+  article.innerHTML='<div class="heading"><h2>'+title+'</h2><p></p></div><div class="row">'+
+    '<figure><figcaption></figcaption><canvas width="512" height="512"></canvas><span class="metric"></span></figure>'.repeat(3)+'</div>'
+  main.append(article)
+  panels.push({key,article})
+}
+document.getElementById('cost').textContent='CPU time per simulated tick on '+report.cpu+' in Node '+report.node+'. Median of five 24-tick runs after warmup. Excludes terrain, parcels and drawing.'
+async function draw(){
+  const id=++revision, [a,b]=pair.value.split(' ')
+  for(const button of buttons)button.setAttribute('aria-pressed',button.dataset.view===view)
+  document.getElementById('key').textContent= view==='front'?'Red shows thermal fronts, green shows lift and blue shows humidity.':view==='detail'?'The close views are sampled again at 3× magnification.':'Compare the cloud band along the coast and the streaks around the giant’s oval.'
+  for(const {key,article} of panels){
+    const {rows,timing}=report.worlds[key],s=rows[0].samples
+    const changes=a==='filtered'?s.projectedVsFiltered:s[b]
+    const figures=article.querySelectorAll('figure')
+    const imgs=await Promise.all([a,b].map(async name=>{
+      const image=new Image()
+      image.src=images[key+'-'+name+'-'+view]
+      await image.decode()
+      return image
+    }))
+    if(id!==revision)return
+    article.querySelector('p').textContent=changes.gained+' gained cloud · '+changes.lost+' cleared · '+changes.retyped+' changed type'
+    function show(i,title,metric){
+      const f=figures[i]
+      f.querySelector('figcaption').textContent=title
+      f.querySelector('.metric').textContent=metric
+      const c=f.querySelector('canvas')
+      c.setAttribute('aria-label',key+' '+title+' '+view)
+      return c.getContext('2d',{willReadFrequently:true})
+    }
+    const [left,right]=[a,b].map((name,i)=>{
+      const ctx=show(i,names[name],s[name].cloudy+' cloudy · '+timing[name].stepMs.toFixed(2)+' ms / tick')
+      ctx.clearRect(0,0,512,512)
+      ctx.drawImage(imgs[i],0,0)
+      return ctx.getImageData(0,0,512,512).data
+    })
+    const ctx=show(2,'Absolute difference · 4×',changes.gained+changes.lost+' / 512 switched clear ↔ cloudy')
+    const diff=ctx.createImageData(512,512)
+    for(let i=0;i<left.length;i+=4){
+      const v=4*(Math.abs(left[i]-right[i])+Math.abs(left[i+1]-right[i+1])+Math.abs(left[i+2]-right[i+2]))/3
+      diff.data[i]=v
+      diff.data[i+1]=v
+      diff.data[i+2]=v
+      diff.data[i+3]=left[i+3]
+    }
+    ctx.putImageData(diff,0,0)
+  }
+}
+for(const button of buttons)button.onclick=()=>{view=button.dataset.view;draw()}
+pair.onchange=draw
+draw()
+</script>
+</html>

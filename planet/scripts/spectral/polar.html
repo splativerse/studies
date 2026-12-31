@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planet Lab · Polar eddies</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;background:#091017;color:#eaf1f5;font:15px/1.5 system-ui,sans-serif;max-width:1350px;padding:clamp(14px,2vw,32px)}
+header,nav,section{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+small,a{font:600 .75rem system-ui;letter-spacing:.14em;color:#88d9cd;text-transform:uppercase;text-decoration:none}
+h1,h2{font:normal clamp(2rem,4vw,3.2rem) Georgia,serif;letter-spacing:-.03em;margin:.12em 0}
+h2{font-size:1.65rem}
+nav{margin:16px 0}
+button{color:inherit;border:1px solid #314455;background:#111d28;border-radius:6px;padding:8px 12px;cursor:pointer;font:inherit}
+button[aria-pressed=true]{background:#214941;border-color:#4d9482;color:#d3fff6}
+button:hover{border-color:#88d9cd}
+article{margin:16px 0;border-top:1px solid #314455;padding-top:8px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0}
+figure{margin:0;text-align:center;background:#060b10;border-radius:8px;overflow:hidden}
+.zoom{display:block;padding:0;width:100%;border:0;overflow:hidden;cursor:zoom-in;border-radius:0}
+.zoom:focus-visible{outline-offset:-3px}
+img{width:100%;height:auto;display:block}
+.close img{transform:scale(2.5);transform-origin:var(--point,center)}
+.close .zoom{cursor:zoom-out}
+figcaption{font-size:1.04rem;padding:9px 2px}
+p,footer,section span,.count{color:#aac0ce;margin:0}
+.count{display:block;padding:8px;font-size:.9rem;font-variant-numeric:tabular-nums}
+footer{border-top:1px solid #314455;padding:16px 0;font-size:.9rem}
+@media(max-width:700px){.row{grid-template-columns:1fr}nav button{padding:7px;font-size:14px}}
+</style>
+<header><div><a href="flow-spike.html">Pressure comparison ↗</a><h1>Where do the curls come from?</h1></div>
+<small>Planet Lab · Seed 1729 · Tick 64</small></header>
+<p>Compare the same worlds under different winds. Click a point on any image to zoom all three views of that world together.</p>
+<nav aria-label="Experiment">
+<button data-mode="all" aria-pressed="true">Overview</button>
+<button data-mode="wind">Original clouds</button>
+<button data-mode="fine">Wind with eddies</button>
+<button data-mode="burgers">Add eddies to Burgers</button>
+<button data-mode="projected">Add eddies to projected wind</button>
+</nav>
+<main></main>
+<footer>Counts cover 512 sites across each globe. The images sample cloud cover continuously. The tracer follows the instantaneous wind upstream. Fine eddies add seeded rotation along that path. Neither treatment feeds back into the coarse wind. Filtered and projected winds share the same degree-32 smoothing. Only the projected wind removes the divergent modes.</footer>
+<script>
+const data=/* RESULTS */
+const variants={
+ all:['original-burgers','fine-burgers','fine-projected'],
+ wind:['original-burgers','original-filtered','original-projected'],
+ fine:['fine-burgers','fine-filtered','fine-projected'],
+ burgers:['original-burgers','tracer-burgers','fine-burgers'],
+ projected:['original-projected','tracer-projected','fine-projected']
+}
+const main=document.querySelector('main')
+function draw(mode){
+  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode)
+  main.replaceChildren()
+  for(const world of ['jupiter','earth']){
+    const article=document.createElement('article')
+    const title=world==='jupiter'?'Jupiter-like · North pole':'Earth-like · Mixed coast'
+    const change=data.counts[world+'-'+(mode==='wind'?'original':'fine')+'-projected'][mode==='all'?'vsSameTracerBurgers':'vsFiltered']
+    const note=['all','wind','fine'].includes(mode)?'Cloud cover changed at '+change.occupancy+' sites in the last pair':'Compare the last pair to isolate added rotation'
+    article.innerHTML='<section><h2>'+title+'</h2><span>'+note+'</span></section><div class="row"></div>'
+    const row=article.lastElementChild
+
+    for(const v of variants[mode]){
+      const [treatment,wind]=v.split('-')
+      const label=(wind==='burgers'?'Burgers':wind==='filtered'?'Filtered':'Projected')+' · '+({original:'original clouds',tracer:'tracer only',fine:'tracer + eddies'})[treatment]
+      const key=world+'-'+v
+      const fig=document.createElement('figure')
+      fig.innerHTML='<figcaption>'+label+'</figcaption><button class="zoom" aria-label="Toggle zoom for '+title+'"><img alt="'+title+' '+label+'"></button><span class="count">'+data.counts[key].cloudy+' cloudy sites</span>'
+      fig.querySelector('img').src=data.images[key]
+      const zoom=fig.querySelector('button')
+      zoom.onclick=e=>{
+        const r=zoom.getBoundingClientRect()
+        row.style.setProperty('--point',e.detail?100*(e.clientX-r.x)/r.width+'% '+100*(e.clientY-r.y)/r.height+'%':'center')
+        row.classList.toggle('close')
+      }
+      row.append(fig)
+    }
+    main.append(article)
+  }
+}
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>draw(b.dataset.mode)
+draw('all')
+</script>
+</html>

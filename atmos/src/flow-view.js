@@ -26,6 +26,8 @@ function draw() {
     pressure: $('air').checked ? 1000 : 0,
     lift: +$('lift').value,
     shear: +$('shear').value,
+    projectionPct: +$('projectionPct').value,
+    eddyPct: +$('eddyPct').value,
   }
   const key = JSON.stringify(settings)
   if (key !== settingsKey) {
@@ -43,6 +45,9 @@ function draw() {
   $('temp').value = settings.temperature + ' °C'
   $('ascent').value = settings.lift + '×'
   $('gradient').value = settings.shear + '×'
+  $('projection').value = settings.projectionPct + '%'
+  $('eddies').value = settings.eddyPct + '%'
+  $('projectionPct').disabled = $('eddyPct').disabled = !settings.pressure
   $('index').value = id
   $('note').textContent = notes[layer]
   for (const mode of modes) {
@@ -133,6 +138,13 @@ $('reset').onclick = (e) => {
   refresh()
 }
 for (const el of document.querySelectorAll('input,select')) el.oninput = refresh
+for (const [key, label] of [
+  ['projectionPct', 'projection'],
+  ['eddyPct', 'eddies'],
+]) {
+  $(key).oninput = () => ($(label).value = $(key).value + '%')
+  $(key).onchange = refresh
+}
 for (const mode of modes) {
   const box = $(mode)
   box.querySelector('canvas').onclick = (e) => {

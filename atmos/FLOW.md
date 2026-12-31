@@ -31,6 +31,7 @@ npm ci --prefix atmos
 node atmos/scripts/flow.js --seed 1729 --tick 64 --site 152 --out out/flow --bench
 node atmos/scripts/flow.js --seed 1729 --tick 2047 --out out/late
 node atmos/scripts/flow.js --seed 42 --tick 1000000 --longitude 110 --out out/far
+node atmos/scripts/flow.js --seed 509 --tick 1000000 --projectionPct 14 --eddyPct 62 --out out/eddies
 node atmos/scripts/flow.js --humidity 0 --out out/dry
 node atmos/scripts/flow.js --pressure 0 --out out/vacuum
 npm test --prefix atmos
@@ -49,9 +50,13 @@ Use a separate output directory per run. Each mode writes a PNG globe, field met
 
 The fluid model uses damped, forced Burgers advection on the sphere. Each step traces a departure direction, interpolates velocity, temperature contrast and moisture, projects the transported velocity back onto the tangent plane and relaxes each channel toward the current forcing. Heat contrast retains 97.9% and moisture retains 96% of the transported value each tick. Stronger wind forcing maintains circulation. Tangent-plane differences measure horizontal convergence and thermal gradients. The front signal favors steep gradients where hot and cold air meet.
 
+The optional [pressure projection](src/projection.js) uses an FFT along longitude and vector spherical harmonics through degree 32 in latitude. It retains damped rotational modes and removes the gradient modes. `projectionPct` blends that result into the initial velocity and each subsequent fluid step. Zero bypasses it. At 100% a small residual divergence remains under finite differences. The analytic field stays unchanged. Temperature and moisture travel with the modified fluid velocity.
+
+[Fine eddies](src/eddies.js) use a frozen wind snapshot plus bounded local rotation around the storm tracks and 5,400 smaller seeded vortices. The interactive tracer takes four steps on surface worlds and eight on giant decks, reusing each coarse sample at the midpoint. `eddyPct` blends the upstream detail into moisture and ascent before parcel selection. This is prescribed rotation without feedback into the wind grid. Zero bypasses the tracer. Both controls default to zero in standalone Atmos for the comparison below.
+
 [Weather](src/weather.js) couples convergence, frontal gradients and moist warm air to lift. The model diagnoses shear from wind and frontal strength. Warmth and shear affect the lapse rate, inversion height and width. Four bands of seeded 3D noise modulate local moisture and ascent before saturation is evaluated. This restores small-scale variation lost to coarse advection. Local relative humidity below 35% is outside the Atmos water control range and is treated as clear. The remaining sites use the regular parcel solver and cloud generator.
 
-**Limits.** This is an illustrative forced system with replenished tracers, prescribed pressure systems and a simplified shear response. It has no mass or energy conservation guarantee, pressure solve, precipitation feedback, ocean or land interaction, or measured skill against observations. The fine detail is procedural. The experiment follows one Earth-sized water atmosphere. Individual cloud lifetimes are outside this version.
+**Limits.** This is an illustrative forced system with replenished tracers, prescribed pressure systems and a simplified shear response. It has no mass or energy conservation guarantee, vertical pressure solve, precipitation feedback, ocean or land interaction, or measured skill against observations. The fine detail is procedural. The experiment follows one Earth-sized water atmosphere. Individual cloud lifetimes are outside this version.
 
 [Planet Lab](../planet/STUDY.md#wind-belts-and-persistent-storms) also uses this solver for trade winds, variable-speed latitude rings and persistent ovals. The default Atmos run retains its original forcing. Lowering `vortexCore` from 1 moves the peak wind inward subject to a grid resolution limit. Curved departure paths use four midpoint steps. `stormTracks(field.settings, tick)` evaluates the same centres directly at integer or fractional time. A persistent oval changes the wind outside its visible rim. The finer hurricane profile is applied separately in Planet Lab at the parcel scale.
 

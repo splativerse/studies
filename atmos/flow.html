@@ -169,7 +169,7 @@
         display: grid;
         grid-template-columns: 1fr auto;
         gap: 4px;
-        flex: 1;
+        flex: 1 1 130px;
       }
       footer input {
         width: 100%;
@@ -283,6 +283,14 @@
           ><input type="range" id="shear" min="0" max="2" value="1" step=".05"
         /></label>
         <label
+          >Projection <output id="projection"></output
+          ><input id="projectionPct" type="range" min="0" max="100" value="0"
+        /></label>
+        <label
+          >Fine eddies <output id="eddies"></output
+          ><input id="eddyPct" type="range" min="0" max="100" value="0"
+        /></label>
+        <label
           >Site <output id="index"></output><input id="site" type="range" min="0" max="511" value="152"
         /></label>
         <label style="display: block; flex: none"
@@ -291,7 +299,8 @@
       </footer>
       <p id="note"></p>
       <small
-        >Click either globe to inspect the same site in both models. Counts use 512 Atmos columns. Open a
+        >Projection mixes divergence-free wind into each forced fluid step. Fine eddies affect cloud formation on both globes.
+        Click either globe to inspect the same site in both models. Counts use 512 Atmos columns. Open a
         saved cloudy site in <a href="atmos.html">Atmos</a> to see its volume. One tick represents three
         hours.</small
       >

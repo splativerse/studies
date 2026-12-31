@@ -1,0 +1,1080 @@
+{
+  "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+  "node": "v26.14.0",
+  "worlds": {
+    "earth": {
+      "params": {
+        "seed": 1729,
+        "humidity": 74,
+        "temperature": 15,
+        "lift": 1,
+        "shear": 1,
+        "jets": "trades",
+        "systems": "paired",
+        "exchange": 1,
+        "counterflow": 1,
+        "ringExchange": 0.25,
+        "ovalChance": 0,
+        "ovalRate": 5,
+        "polar": 0,
+        "lobes": 0,
+        "crown": 0,
+        "radiusKm": 6371,
+        "bands": 1,
+        "jet": 1,
+        "eddies": 14,
+        "vortexCore": 1,
+        "spin": 1,
+        "drift": 1,
+        "inflow": 1,
+        "waveDepth": 60,
+        "surfaceWind": 30,
+        "shelter": 0,
+        "swellPct": 100,
+        "shelf": 0,
+        "cyclone": 0,
+        "arms": 0,
+        "dropPct": 7.5,
+        "eyePct": 0.6,
+        "wallPct": 0.55,
+        "deposits": "off",
+        "depositSeed": 91,
+        "axialTilt": 23,
+        "yearDays": 360,
+        "insolation": 100,
+        "chemistrySeed": 2,
+        "mixing": 1,
+        "bandContrast": 100,
+        "cloudTint": 72,
+        "gravity": 9.81,
+        "launchHpa": 1013,
+        "dayHours": 24,
+        "world": "Mixed coast",
+        "latitude": 0,
+        "linked": true,
+        "latitudeB": 0,
+        "longitudeB": 0,
+        "gaps": 52,
+        "flight": 0,
+        "heading": 0,
+        "pitch": -7,
+        "altitude": 4,
+        "elevation": 25,
+        "opacity": 0.29,
+        "night": 4,
+        "exposure": 0,
+        "lightning": "off",
+        "currentPct": 2,
+        "layers": 2,
+        "upperMS": 32,
+        "coupling": 0.8,
+        "medium": "water",
+        "coverage": 70,
+        "peakKm": 4,
+        "geology": "plates",
+        "surfaceFamily": "mixed",
+        "upliftPct": 28,
+        "superUpliftPct": 46,
+        "basinPct": 38,
+        "marginPct": 50,
+        "gorgePct": 65,
+        "impactDensity": 0,
+        "wearPct": 0,
+        "deepBasinPct": 0,
+        "basaltPct": 0,
+        "craterletsPct": 0,
+        "impactVariety": 0,
+        "preImpactPct": 0,
+        "postImpactPct": 0,
+        "craterFillPct": 0,
+        "provincePct": 0,
+        "shieldPct": 0,
+        "ventVariety": 0,
+        "resurfacePct": 0,
+        "shellPct": 0,
+        "fracturePct": 0,
+        "featureSeed": 0,
+        "landSeed": 12,
+        "left": "dry",
+        "right": "mixed",
+        "mode": "fluid",
+        "tick": 64,
+        "longitude": 0,
+        "layer": "cloud",
+        "site": 152,
+        "detailPct": 80
+      },
+      "camera": [
+        0,
+        10
+      ],
+      "rows": [
+        {
+          "seed": 1729,
+          "tick": 64,
+          "samples": {
+            "burgers": {
+              "cloudy": 257,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 9.9823,
+              "meanGridLiftKm": 0.56446,
+              "rmsSpeedMS": 32.501,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 261,
+              "gained": 10,
+              "lost": 6,
+              "retyped": 37,
+              "rmsConvergencePerMillionSeconds": 9.5954,
+              "meanGridLiftKm": 0.56578,
+              "rmsSpeedMS": 32.314,
+              "rmsChangeMS": 0.56877
+            },
+            "projected": {
+              "cloudy": 237,
+              "gained": 57,
+              "lost": 77,
+              "retyped": 78,
+              "rmsConvergencePerMillionSeconds": 0.20098,
+              "meanGridLiftKm": 0.54061,
+              "rmsSpeedMS": 32.743,
+              "rmsChangeMS": 10.373
+            },
+            "projectedVsFiltered": {
+              "cloudy": 237,
+              "gained": 57,
+              "lost": 81,
+              "retyped": 81,
+              "rmsConvergencePerMillionSeconds": 0.20098,
+              "meanGridLiftKm": 0.54061,
+              "rmsSpeedMS": 32.743,
+              "rmsChangeMS": 10.243
+            }
+          }
+        },
+        {
+          "seed": 1729,
+          "tick": 72,
+          "samples": {
+            "burgers": {
+              "cloudy": 229,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 10.033,
+              "meanGridLiftKm": 0.54386,
+              "rmsSpeedMS": 32.786,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 235,
+              "gained": 18,
+              "lost": 12,
+              "retyped": 23,
+              "rmsConvergencePerMillionSeconds": 9.6303,
+              "meanGridLiftKm": 0.54556,
+              "rmsSpeedMS": 32.601,
+              "rmsChangeMS": 0.59867
+            },
+            "projected": {
+              "cloudy": 214,
+              "gained": 63,
+              "lost": 78,
+              "retyped": 59,
+              "rmsConvergencePerMillionSeconds": 0.20335,
+              "meanGridLiftKm": 0.51807,
+              "rmsSpeedMS": 33.037,
+              "rmsChangeMS": 10.481
+            },
+            "projectedVsFiltered": {
+              "cloudy": 214,
+              "gained": 58,
+              "lost": 79,
+              "retyped": 65,
+              "rmsConvergencePerMillionSeconds": 0.20335,
+              "meanGridLiftKm": 0.51807,
+              "rmsSpeedMS": 33.037,
+              "rmsChangeMS": 10.35
+            }
+          }
+        },
+        {
+          "seed": 1729,
+          "tick": 1000000,
+          "samples": {
+            "burgers": {
+              "cloudy": 230,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 9.2711,
+              "meanGridLiftKm": 0.5607,
+              "rmsSpeedMS": 31.735,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 239,
+              "gained": 18,
+              "lost": 9,
+              "retyped": 20,
+              "rmsConvergencePerMillionSeconds": 8.8193,
+              "meanGridLiftKm": 0.56379,
+              "rmsSpeedMS": 31.54,
+              "rmsChangeMS": 0.59826
+            },
+            "projected": {
+              "cloudy": 239,
+              "gained": 72,
+              "lost": 63,
+              "retyped": 61,
+              "rmsConvergencePerMillionSeconds": 0.18922,
+              "meanGridLiftKm": 0.53714,
+              "rmsSpeedMS": 32.184,
+              "rmsChangeMS": 8.1445
+            },
+            "projectedVsFiltered": {
+              "cloudy": 239,
+              "gained": 68,
+              "lost": 68,
+              "retyped": 67,
+              "rmsConvergencePerMillionSeconds": 0.18922,
+              "meanGridLiftKm": 0.53714,
+              "rmsSpeedMS": 32.184,
+              "rmsChangeMS": 7.9853
+            }
+          }
+        },
+        {
+          "seed": 42,
+          "tick": 64,
+          "samples": {
+            "burgers": {
+              "cloudy": 230,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 8.5351,
+              "meanGridLiftKm": 0.55489,
+              "rmsSpeedMS": 31.889,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 236,
+              "gained": 16,
+              "lost": 10,
+              "retyped": 22,
+              "rmsConvergencePerMillionSeconds": 8.1661,
+              "meanGridLiftKm": 0.55694,
+              "rmsSpeedMS": 31.708,
+              "rmsChangeMS": 0.46937
+            },
+            "projected": {
+              "cloudy": 238,
+              "gained": 75,
+              "lost": 67,
+              "retyped": 81,
+              "rmsConvergencePerMillionSeconds": 0.17792,
+              "meanGridLiftKm": 0.54659,
+              "rmsSpeedMS": 32.387,
+              "rmsChangeMS": 7.8478
+            },
+            "projectedVsFiltered": {
+              "cloudy": 238,
+              "gained": 75,
+              "lost": 73,
+              "retyped": 83,
+              "rmsConvergencePerMillionSeconds": 0.17792,
+              "meanGridLiftKm": 0.54659,
+              "rmsSpeedMS": 32.387,
+              "rmsChangeMS": 7.7048
+            }
+          }
+        },
+        {
+          "seed": 42,
+          "tick": 72,
+          "samples": {
+            "burgers": {
+              "cloudy": 226,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 8.6191,
+              "meanGridLiftKm": 0.53802,
+              "rmsSpeedMS": 31.759,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 226,
+              "gained": 12,
+              "lost": 12,
+              "retyped": 22,
+              "rmsConvergencePerMillionSeconds": 8.2373,
+              "meanGridLiftKm": 0.53928,
+              "rmsSpeedMS": 31.578,
+              "rmsChangeMS": 0.47544
+            },
+            "projected": {
+              "cloudy": 233,
+              "gained": 69,
+              "lost": 62,
+              "retyped": 78,
+              "rmsConvergencePerMillionSeconds": 0.17902,
+              "meanGridLiftKm": 0.524,
+              "rmsSpeedMS": 32.282,
+              "rmsChangeMS": 7.784
+            },
+            "projectedVsFiltered": {
+              "cloudy": 233,
+              "gained": 67,
+              "lost": 60,
+              "retyped": 79,
+              "rmsConvergencePerMillionSeconds": 0.17902,
+              "meanGridLiftKm": 0.524,
+              "rmsSpeedMS": 32.282,
+              "rmsChangeMS": 7.6374
+            }
+          }
+        },
+        {
+          "seed": 42,
+          "tick": 1000000,
+          "samples": {
+            "burgers": {
+              "cloudy": 213,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 10.131,
+              "meanGridLiftKm": 0.5318,
+              "rmsSpeedMS": 30.469,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 218,
+              "gained": 11,
+              "lost": 6,
+              "retyped": 27,
+              "rmsConvergencePerMillionSeconds": 9.6805,
+              "meanGridLiftKm": 0.53509,
+              "rmsSpeedMS": 30.262,
+              "rmsChangeMS": 0.57736
+            },
+            "projected": {
+              "cloudy": 230,
+              "gained": 77,
+              "lost": 60,
+              "retyped": 65,
+              "rmsConvergencePerMillionSeconds": 0.19095,
+              "meanGridLiftKm": 0.53208,
+              "rmsSpeedMS": 30.773,
+              "rmsChangeMS": 9.1827
+            },
+            "projectedVsFiltered": {
+              "cloudy": 230,
+              "gained": 75,
+              "lost": 63,
+              "retyped": 62,
+              "rmsConvergencePerMillionSeconds": 0.19095,
+              "meanGridLiftKm": 0.53208,
+              "rmsSpeedMS": 30.773,
+              "rmsChangeMS": 9.0273
+            }
+          }
+        },
+        {
+          "seed": 509,
+          "tick": 64,
+          "samples": {
+            "burgers": {
+              "cloudy": 238,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 13.523,
+              "meanGridLiftKm": 0.57677,
+              "rmsSpeedMS": 38.486,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 239,
+              "gained": 12,
+              "lost": 11,
+              "retyped": 25,
+              "rmsConvergencePerMillionSeconds": 12.942,
+              "meanGridLiftKm": 0.58184,
+              "rmsSpeedMS": 38.296,
+              "rmsChangeMS": 0.72394
+            },
+            "projected": {
+              "cloudy": 239,
+              "gained": 91,
+              "lost": 90,
+              "retyped": 57,
+              "rmsConvergencePerMillionSeconds": 0.17728,
+              "meanGridLiftKm": 0.55726,
+              "rmsSpeedMS": 39.22,
+              "rmsChangeMS": 14.375
+            },
+            "projectedVsFiltered": {
+              "cloudy": 239,
+              "gained": 88,
+              "lost": 88,
+              "retyped": 61,
+              "rmsConvergencePerMillionSeconds": 0.17728,
+              "meanGridLiftKm": 0.55726,
+              "rmsSpeedMS": 39.22,
+              "rmsChangeMS": 14.203
+            }
+          }
+        },
+        {
+          "seed": 509,
+          "tick": 72,
+          "samples": {
+            "burgers": {
+              "cloudy": 246,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 13.771,
+              "meanGridLiftKm": 0.56835,
+              "rmsSpeedMS": 38.967,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 245,
+              "gained": 13,
+              "lost": 14,
+              "retyped": 27,
+              "rmsConvergencePerMillionSeconds": 13.168,
+              "meanGridLiftKm": 0.57348,
+              "rmsSpeedMS": 38.778,
+              "rmsChangeMS": 0.74989
+            },
+            "projected": {
+              "cloudy": 252,
+              "gained": 94,
+              "lost": 88,
+              "retyped": 66,
+              "rmsConvergencePerMillionSeconds": 0.17909,
+              "meanGridLiftKm": 0.54027,
+              "rmsSpeedMS": 39.725,
+              "rmsChangeMS": 14.755
+            },
+            "projectedVsFiltered": {
+              "cloudy": 252,
+              "gained": 95,
+              "lost": 88,
+              "retyped": 66,
+              "rmsConvergencePerMillionSeconds": 0.17909,
+              "meanGridLiftKm": 0.54027,
+              "rmsSpeedMS": 39.725,
+              "rmsChangeMS": 14.582
+            }
+          }
+        },
+        {
+          "seed": 509,
+          "tick": 1000000,
+          "samples": {
+            "burgers": {
+              "cloudy": 216,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 11.969,
+              "meanGridLiftKm": 0.52759,
+              "rmsSpeedMS": 35.483,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 219,
+              "gained": 13,
+              "lost": 10,
+              "retyped": 24,
+              "rmsConvergencePerMillionSeconds": 11.406,
+              "meanGridLiftKm": 0.53027,
+              "rmsSpeedMS": 35.297,
+              "rmsChangeMS": 0.72733
+            },
+            "projected": {
+              "cloudy": 229,
+              "gained": 79,
+              "lost": 66,
+              "retyped": 61,
+              "rmsConvergencePerMillionSeconds": 0.17879,
+              "meanGridLiftKm": 0.53104,
+              "rmsSpeedMS": 36.107,
+              "rmsChangeMS": 12.933
+            },
+            "projectedVsFiltered": {
+              "cloudy": 229,
+              "gained": 78,
+              "lost": 68,
+              "retyped": 56,
+              "rmsConvergencePerMillionSeconds": 0.17879,
+              "meanGridLiftKm": 0.53104,
+              "rmsSpeedMS": 36.107,
+              "rmsChangeMS": 12.785
+            }
+          }
+        }
+      ],
+      "timing": {
+        "burgers": {
+          "seekMs": 66.721,
+          "stepMs": 3.7888
+        },
+        "filtered": {
+          "seekMs": 97.604,
+          "stepMs": 5.2747
+        },
+        "projected": {
+          "seekMs": 97.471,
+          "stepMs": 5.1993
+        }
+      }
+    },
+    "jupiter": {
+      "params": {
+        "seed": 1729,
+        "humidity": 82,
+        "temperature": 21,
+        "lift": 1,
+        "shear": 1,
+        "jets": "rings",
+        "systems": "paired",
+        "exchange": 0.1,
+        "counterflow": 1,
+        "ringExchange": 0.25,
+        "ovalChance": 35,
+        "ovalRate": 5,
+        "polar": 0.55,
+        "lobes": 0,
+        "crown": 8,
+        "radiusKm": 69911,
+        "bands": 5,
+        "jet": 0.65,
+        "eddies": 18,
+        "vortexCore": 1,
+        "spin": 0.23,
+        "drift": 1,
+        "inflow": 0.35,
+        "waveDepth": 60,
+        "surfaceWind": 30,
+        "shelter": 0,
+        "swellPct": 100,
+        "shelf": 0,
+        "cyclone": 0,
+        "arms": 0,
+        "dropPct": 7.5,
+        "eyePct": 0.6,
+        "wallPct": 0.55,
+        "deposits": "off",
+        "depositSeed": 91,
+        "axialTilt": 23,
+        "yearDays": 360,
+        "insolation": 100,
+        "chemistrySeed": 2,
+        "mixing": 1,
+        "bandContrast": 100,
+        "cloudTint": 72,
+        "gravity": 24.8,
+        "launchHpa": 8000,
+        "dayHours": 10,
+        "world": "Narrow jets",
+        "latitude": 0,
+        "linked": true,
+        "latitudeB": 0,
+        "longitudeB": 0,
+        "gaps": 52,
+        "flight": 0,
+        "heading": 0,
+        "pitch": -7,
+        "altitude": 4,
+        "elevation": 25,
+        "opacity": 0.29,
+        "night": 4,
+        "exposure": 0,
+        "lightning": "off",
+        "currentPct": 2,
+        "layers": 2,
+        "upperMS": 32,
+        "coupling": 0.8,
+        "medium": "jovian",
+        "coverage": 61,
+        "peakKm": 4,
+        "geology": "orbis",
+        "surfaceFamily": "mixed",
+        "upliftPct": 0,
+        "superUpliftPct": 0,
+        "basinPct": 0,
+        "marginPct": 0,
+        "gorgePct": 0,
+        "impactDensity": 0,
+        "wearPct": 0,
+        "deepBasinPct": 0,
+        "basaltPct": 0,
+        "craterletsPct": 0,
+        "impactVariety": 0,
+        "preImpactPct": 0,
+        "postImpactPct": 0,
+        "craterFillPct": 0,
+        "provincePct": 0,
+        "shieldPct": 0,
+        "ventVariety": 0,
+        "resurfacePct": 0,
+        "shellPct": 0,
+        "fracturePct": 0,
+        "featureSeed": 0,
+        "landSeed": 27,
+        "left": "dry",
+        "right": "mixed",
+        "mode": "fluid",
+        "tick": 64,
+        "longitude": 0,
+        "layer": "cloud",
+        "site": 152,
+        "detailPct": 0
+      },
+      "camera": [
+        0,
+        0
+      ],
+      "rows": [
+        {
+          "seed": 1729,
+          "tick": 64,
+          "samples": {
+            "burgers": {
+              "cloudy": 373,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 4.2986,
+              "meanGridLiftKm": 0.52554,
+              "rmsSpeedMS": 146.66,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 364,
+              "gained": 18,
+              "lost": 27,
+              "retyped": 60,
+              "rmsConvergencePerMillionSeconds": 3.0726,
+              "meanGridLiftKm": 0.51499,
+              "rmsSpeedMS": 137.17,
+              "rmsChangeMS": 33.237
+            },
+            "projected": {
+              "cloudy": 379,
+              "gained": 40,
+              "lost": 34,
+              "retyped": 104,
+              "rmsConvergencePerMillionSeconds": 0.14164,
+              "meanGridLiftKm": 0.51632,
+              "rmsSpeedMS": 135.62,
+              "rmsChangeMS": 41.698
+            },
+            "projectedVsFiltered": {
+              "cloudy": 379,
+              "gained": 40,
+              "lost": 25,
+              "retyped": 98,
+              "rmsConvergencePerMillionSeconds": 0.14164,
+              "meanGridLiftKm": 0.51632,
+              "rmsSpeedMS": 135.62,
+              "rmsChangeMS": 24.348
+            }
+          }
+        },
+        {
+          "seed": 1729,
+          "tick": 72,
+          "samples": {
+            "burgers": {
+              "cloudy": 372,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 4.3861,
+              "meanGridLiftKm": 0.52436,
+              "rmsSpeedMS": 147.28,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 371,
+              "gained": 21,
+              "lost": 22,
+              "retyped": 70,
+              "rmsConvergencePerMillionSeconds": 3.1325,
+              "meanGridLiftKm": 0.51252,
+              "rmsSpeedMS": 137.85,
+              "rmsChangeMS": 33.335
+            },
+            "projected": {
+              "cloudy": 393,
+              "gained": 42,
+              "lost": 21,
+              "retyped": 108,
+              "rmsConvergencePerMillionSeconds": 0.14609,
+              "meanGridLiftKm": 0.51438,
+              "rmsSpeedMS": 136.24,
+              "rmsChangeMS": 42.029
+            },
+            "projectedVsFiltered": {
+              "cloudy": 393,
+              "gained": 42,
+              "lost": 20,
+              "retyped": 98,
+              "rmsConvergencePerMillionSeconds": 0.14609,
+              "meanGridLiftKm": 0.51438,
+              "rmsSpeedMS": 136.24,
+              "rmsChangeMS": 24.733
+            }
+          }
+        },
+        {
+          "seed": 1729,
+          "tick": 1000000,
+          "samples": {
+            "burgers": {
+              "cloudy": 368,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 4.16,
+              "meanGridLiftKm": 0.52833,
+              "rmsSpeedMS": 146.76,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 359,
+              "gained": 13,
+              "lost": 22,
+              "retyped": 75,
+              "rmsConvergencePerMillionSeconds": 2.9648,
+              "meanGridLiftKm": 0.52062,
+              "rmsSpeedMS": 137.23,
+              "rmsChangeMS": 33.345
+            },
+            "projected": {
+              "cloudy": 374,
+              "gained": 35,
+              "lost": 29,
+              "retyped": 105,
+              "rmsConvergencePerMillionSeconds": 0.14176,
+              "meanGridLiftKm": 0.52157,
+              "rmsSpeedMS": 136.12,
+              "rmsChangeMS": 39.52
+            },
+            "projectedVsFiltered": {
+              "cloudy": 374,
+              "gained": 35,
+              "lost": 20,
+              "retyped": 85,
+              "rmsConvergencePerMillionSeconds": 0.14176,
+              "meanGridLiftKm": 0.52157,
+              "rmsSpeedMS": 136.12,
+              "rmsChangeMS": 20.298
+            }
+          }
+        },
+        {
+          "seed": 42,
+          "tick": 64,
+          "samples": {
+            "burgers": {
+              "cloudy": 367,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 4.2074,
+              "meanGridLiftKm": 0.53454,
+              "rmsSpeedMS": 145.17,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 373,
+              "gained": 20,
+              "lost": 14,
+              "retyped": 71,
+              "rmsConvergencePerMillionSeconds": 2.9816,
+              "meanGridLiftKm": 0.52637,
+              "rmsSpeedMS": 135.62,
+              "rmsChangeMS": 28.452
+            },
+            "projected": {
+              "cloudy": 368,
+              "gained": 33,
+              "lost": 32,
+              "retyped": 95,
+              "rmsConvergencePerMillionSeconds": 0.16026,
+              "meanGridLiftKm": 0.53026,
+              "rmsSpeedMS": 134.19,
+              "rmsChangeMS": 35.568
+            },
+            "projectedVsFiltered": {
+              "cloudy": 368,
+              "gained": 25,
+              "lost": 30,
+              "retyped": 88,
+              "rmsConvergencePerMillionSeconds": 0.16026,
+              "meanGridLiftKm": 0.53026,
+              "rmsSpeedMS": 134.19,
+              "rmsChangeMS": 20.126
+            }
+          }
+        },
+        {
+          "seed": 42,
+          "tick": 72,
+          "samples": {
+            "burgers": {
+              "cloudy": 362,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 4.2961,
+              "meanGridLiftKm": 0.5325,
+              "rmsSpeedMS": 146.2,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 365,
+              "gained": 16,
+              "lost": 13,
+              "retyped": 77,
+              "rmsConvergencePerMillionSeconds": 3.0319,
+              "meanGridLiftKm": 0.52458,
+              "rmsSpeedMS": 136.77,
+              "rmsChangeMS": 28.586
+            },
+            "projected": {
+              "cloudy": 390,
+              "gained": 51,
+              "lost": 23,
+              "retyped": 105,
+              "rmsConvergencePerMillionSeconds": 0.16331,
+              "meanGridLiftKm": 0.5284,
+              "rmsSpeedMS": 135.34,
+              "rmsChangeMS": 35.753
+            },
+            "projectedVsFiltered": {
+              "cloudy": 390,
+              "gained": 45,
+              "lost": 20,
+              "retyped": 93,
+              "rmsConvergencePerMillionSeconds": 0.16331,
+              "meanGridLiftKm": 0.5284,
+              "rmsSpeedMS": 135.34,
+              "rmsChangeMS": 20.207
+            }
+          }
+        },
+        {
+          "seed": 42,
+          "tick": 1000000,
+          "samples": {
+            "burgers": {
+              "cloudy": 367,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 4.2926,
+              "meanGridLiftKm": 0.53668,
+              "rmsSpeedMS": 144.26,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 365,
+              "gained": 21,
+              "lost": 23,
+              "retyped": 82,
+              "rmsConvergencePerMillionSeconds": 3.067,
+              "meanGridLiftKm": 0.52884,
+              "rmsSpeedMS": 134.5,
+              "rmsChangeMS": 28.611
+            },
+            "projected": {
+              "cloudy": 387,
+              "gained": 40,
+              "lost": 20,
+              "retyped": 91,
+              "rmsConvergencePerMillionSeconds": 0.17028,
+              "meanGridLiftKm": 0.53107,
+              "rmsSpeedMS": 133.21,
+              "rmsChangeMS": 35.74
+            },
+            "projectedVsFiltered": {
+              "cloudy": 387,
+              "gained": 34,
+              "lost": 12,
+              "retyped": 94,
+              "rmsConvergencePerMillionSeconds": 0.17028,
+              "meanGridLiftKm": 0.53107,
+              "rmsSpeedMS": 133.21,
+              "rmsChangeMS": 20.242
+            }
+          }
+        },
+        {
+          "seed": 509,
+          "tick": 64,
+          "samples": {
+            "burgers": {
+              "cloudy": 349,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 4.5157,
+              "meanGridLiftKm": 0.52464,
+              "rmsSpeedMS": 157.02,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 349,
+              "gained": 23,
+              "lost": 23,
+              "retyped": 79,
+              "rmsConvergencePerMillionSeconds": 3.2147,
+              "meanGridLiftKm": 0.51158,
+              "rmsSpeedMS": 148.37,
+              "rmsChangeMS": 37.519
+            },
+            "projected": {
+              "cloudy": 365,
+              "gained": 44,
+              "lost": 28,
+              "retyped": 96,
+              "rmsConvergencePerMillionSeconds": 0.14325,
+              "meanGridLiftKm": 0.51123,
+              "rmsSpeedMS": 147.16,
+              "rmsChangeMS": 45.942
+            },
+            "projectedVsFiltered": {
+              "cloudy": 365,
+              "gained": 37,
+              "lost": 21,
+              "retyped": 81,
+              "rmsConvergencePerMillionSeconds": 0.14325,
+              "meanGridLiftKm": 0.51123,
+              "rmsSpeedMS": 147.16,
+              "rmsChangeMS": 26.082
+            }
+          }
+        },
+        {
+          "seed": 509,
+          "tick": 72,
+          "samples": {
+            "burgers": {
+              "cloudy": 355,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 4.5947,
+              "meanGridLiftKm": 0.52175,
+              "rmsSpeedMS": 157.95,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 356,
+              "gained": 27,
+              "lost": 26,
+              "retyped": 82,
+              "rmsConvergencePerMillionSeconds": 3.2686,
+              "meanGridLiftKm": 0.5091,
+              "rmsSpeedMS": 149.37,
+              "rmsChangeMS": 37.553
+            },
+            "projected": {
+              "cloudy": 360,
+              "gained": 44,
+              "lost": 39,
+              "retyped": 98,
+              "rmsConvergencePerMillionSeconds": 0.14301,
+              "meanGridLiftKm": 0.51003,
+              "rmsSpeedMS": 148.12,
+              "rmsChangeMS": 46.336
+            },
+            "projectedVsFiltered": {
+              "cloudy": 360,
+              "gained": 30,
+              "lost": 26,
+              "retyped": 80,
+              "rmsConvergencePerMillionSeconds": 0.14301,
+              "meanGridLiftKm": 0.51003,
+              "rmsSpeedMS": 148.12,
+              "rmsChangeMS": 26.704
+            }
+          }
+        },
+        {
+          "seed": 509,
+          "tick": 1000000,
+          "samples": {
+            "burgers": {
+              "cloudy": 376,
+              "gained": 0,
+              "lost": 0,
+              "retyped": 0,
+              "rmsConvergencePerMillionSeconds": 3.9367,
+              "meanGridLiftKm": 0.52282,
+              "rmsSpeedMS": 152.03,
+              "rmsChangeMS": 0
+            },
+            "filtered": {
+              "cloudy": 365,
+              "gained": 14,
+              "lost": 25,
+              "retyped": 62,
+              "rmsConvergencePerMillionSeconds": 2.8321,
+              "meanGridLiftKm": 0.51452,
+              "rmsSpeedMS": 142.63,
+              "rmsChangeMS": 37.997
+            },
+            "projected": {
+              "cloudy": 378,
+              "gained": 34,
+              "lost": 32,
+              "retyped": 88,
+              "rmsConvergencePerMillionSeconds": 0.13733,
+              "meanGridLiftKm": 0.51631,
+              "rmsSpeedMS": 141.92,
+              "rmsChangeMS": 43.928
+            },
+            "projectedVsFiltered": {
+              "cloudy": 378,
+              "gained": 29,
+              "lost": 16,
+              "retyped": 80,
+              "rmsConvergencePerMillionSeconds": 0.13733,
+              "meanGridLiftKm": 0.51631,
+              "rmsSpeedMS": 141.92,
+              "rmsChangeMS": 21.859
+            }
+          }
+        }
+      ],
+      "timing": {
+        "burgers": {
+          "seekMs": 102.27,
+          "stepMs": 4.6122
+        },
+        "filtered": {
+          "seekMs": 133.74,
+          "stepMs": 6.159
+        },
+        "projected": {
+          "seekMs": 131.47,
+          "stepMs": 6.124
+        }
+      }
+    }
+  }
+}

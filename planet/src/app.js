@@ -11,7 +11,17 @@ import { stormDefaults } from './storms.js'
 import { waveDefaults } from './waves.js'
 import { arrows, seaProfiles } from './sea-view.js'
 import { view, rotate, project } from './view.js'
-import { experiment, worlds, preset, media, vary, varyPlanet, planetLimits, planetDefaults } from './model.js'
+import {
+  experiment,
+  worlds,
+  preset,
+  media,
+  vary,
+  varyPlanet,
+  planetLimits,
+  planetDefaults,
+  flowDefaults,
+} from './model.js'
 import { masks, trail } from './ventus.js'
 import { vista, display } from './deck.js'
 import { render } from './render.js'
@@ -151,6 +161,12 @@ control('waveControls', 'swellPct', 'Swell input', [0, 100], 1, '%')
 control('waveControls', 'waveDepth', 'Basin depth', [1, 100], 1, ' m')
 control('waveControls', 'shelf', 'Shelf depth loss', [0, 98], 1, '%')
 control('lower', 'mode', 'Flow model', { fluid: 'Forced fluid', analytic: 'Analytic' })
+control('lower', 'projectionPct', 'Wind projection', circulationLimits.projectionPct, 1, '%')
+$('projectionPct').title =
+  'Fraction of the filtered, incompressible wind mixed in each fluid step. Zero preserves local compression.'
+control('lower', 'eddyPct', 'Fine eddies', circulationLimits.eddyPct, 1, '%')
+$('eddyPct').title =
+  'Follow rotating currents upstream for cloud formation. On giants this blends into the polar decks.'
 control('lower', 'seed', 'Weather seed', uint)
 control('lower', 'jets', 'Jets', jets)
 control('lower', 'counterflow', 'Counterflow', circulationLimits.counterflow, 0.05, '×')
@@ -251,6 +267,7 @@ function sync() {
             p.geology !== 'volcanic') ||
           ((bare || !p.coverage || p.coverage === 100) && ['marginPct', 'gorgePct'].includes(id)))) ||
       (id !== 'deposits' && Object.hasOwn(depositDefaults, id) && p.deposits === 'off') ||
+      (id === 'projectionPct' && !gas && p.mode === 'analytic') ||
       (id === 'counterflow' && p.jets !== 'trades') ||
       (id === 'bands' && p.jets === 'trades' && !gas) ||
       (id === 'ringExchange' && p.jets !== 'rings') ||
@@ -735,14 +752,22 @@ for (const id of controls) {
       flight(true, id === 'exposure')
       return
     }
-    if (id === 'medium') Object.assign(next, planetDefaults(next.medium), { chemistrySeed: p.chemistrySeed })
+    if (id === 'medium')
+      Object.assign(
+        next,
+        planetDefaults(next.medium),
+        flowDefaults(next.medium, p.medium === 'none' ? 74 : p.humidity),
+        {
+          chemistrySeed: p.chemistrySeed,
+        },
+      )
     if (id === 'layer' && next.layer === 'deposits' && p.deposits === 'off') next.deposits = 'right'
     if (id === 'cyclone') selectedSlot = 'V' + next.cyclone
     if (id === 'medium' && next.medium !== 'none' && p.medium === 'none') next.humidity = 74
     choose(next)
   }
   // Rebuild the terrain once on release, even for dense crater surveys.
-  if (id === 'detailPct' || Object.hasOwn(landformControls, id)) {
+  if (['detailPct', 'eddyPct', 'projectionPct'].includes(id) || Object.hasOwn(landformControls, id)) {
     el.onchange = el.oninput
     el.oninput = () => (el.nextElementSibling.value = el.value + '%')
   }
@@ -951,6 +976,8 @@ $('file').onchange = async (e) => {
           id === 'geology' ||
           id === 'surfaceFamily' ||
           Object.hasOwn(landformDefaults, id) ||
+          id === 'eddyPct' ||
+          id === 'projectionPct' ||
           id === 'vortexCore' ||
           id === 'ringExchange' ||
           id === 'counterflow' ||
@@ -1041,7 +1068,10 @@ else if (location.hash === '#plates')
   choose({ ...labPreset('Snow line'), geology: 'plates', layer: 'surface', longitude: 18, latitude: 0 })
 else if (location.hash === '#deposits') choose(labPreset('Snow line'))
 else if (location.hash === '#ice') choose(labPreset('Fast jets'))
-else if (location.hash === '#belts') choose(labPreset('Narrow jets'))
+else if (location.hash === '#pole') {
+  zoom.value = '2'
+  choose({ ...labPreset('Narrow jets'), latitude: 90 })
+} else if (location.hash === '#belts') choose(labPreset('Narrow jets'))
 else choose(labPreset('Mixed coast'))
 // Yield between thumbnails so the first experiment is immediately usable.
 const icons = $('worlds').dataset.icons?.split(' ')

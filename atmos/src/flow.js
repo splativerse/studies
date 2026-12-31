@@ -1,28 +1,24 @@
 // Air on a unit sphere. Longitudes increase from +X toward +Z, north is +Y.
 // Integrate Cartesian tangent velocity (planet radii/tick) and two tracers.
 // Only the diagnostic output has physical units. No renderer or clock here.
+import { count, points, sampleGrid as read, step, stride, width, seconds } from './flow-grid.js'
+export {
+  width,
+  height,
+  seconds,
+  radiusM,
+  channels,
+  stride,
+  gridPoint,
+  sampleGrid,
+  sample,
+  windStep,
+} from './flow-grid.js'
+import { projector } from './projection.js'
 import { clamp, stream } from './volume.js'
 
 const { sin, cos, PI, sqrt } = Math
 const tau = 2 * PI
-export const width = 128,
-  height = 65,
-  seconds = 10800,
-  radiusM = 6371000
-export const channels = [
-  'vxMS',
-  'vyMS',
-  'vzMS',
-  'tempC',
-  'rhPct',
-  'convergenceS',
-  'liftKm',
-  'shearMSKm',
-  'front',
-]
-export const stride = channels.length
-const count = width * height,
-  step = tau / width
 const prime = 16,
   overlap = 8,
   period = prime + overlap
@@ -45,6 +41,8 @@ export const systems = {
 export const circulation = {
   jets: 'classic',
   systems: 'classic',
+  projectionPct: 0,
+  eddyPct: 0,
   exchange: 1,
   counterflow: 1,
   ringExchange: 0.25,
@@ -63,6 +61,8 @@ export const circulation = {
   inflow: 1,
 }
 export const circulationLimits = {
+  projectionPct: [0, 100],
+  eddyPct: [0, 100],
   exchange: [0, 1],
   counterflow: [0, 1.5],
   ringExchange: [0, 1],
@@ -80,15 +80,6 @@ export const circulationLimits = {
   drift: [-3, 3],
   inflow: [0, 2],
 }
-export const gridPoint = (i) => points.subarray(3 * i, 3 * i + 3)
-export { read as sampleGrid }
-const points = new Float64Array(count * 3)
-for (let j = 0; j < height; j++) {
-  const y = sin(j * step - PI / 2),
-    r = sqrt(1 - y * y)
-  for (let i = 0; i < width; i++) points.set([cos(i * step) * r, y, sin(i * step) * r], (j * width + i) * 3)
-}
-
 function validate(p) {
   for (const [key, min, max] of [
     ...Object.entries(circulationLimits).map(([key, limits]) => [key, ...limits]),
@@ -107,50 +98,6 @@ function validate(p) {
     throw Error('Invalid rotation period')
   if (!Number.isInteger(p.eddies)) throw Error('Invalid eddies')
   if (!Number.isInteger(p.seed) || (p.pressure && p.pressure < 500)) throw Error('Invalid seed or pressure')
-}
-
-// Periodic longitude, explicit pole rows. Direction need not have unit length.
-function read(data, n, x, y, z, out) {
-  const u = Math.atan2(z, x) / step + width
-  const v = Math.atan2(y, sqrt(x * x + z * z)) / step + (height - 1) / 2
-  const i = Math.floor(u),
-    j = Math.min(height - 2, Math.max(0, Math.floor(v)))
-  const a = (j * width + (i % width)) * n,
-    b = (j * width + ((i + 1) % width)) * n
-  const du = u - i,
-    dv = v - j,
-    row = n * width
-  for (let k = 0; k < n; k++)
-    out[k] =
-      (1 - dv) * ((1 - du) * data[a + k] + du * data[b + k]) +
-      dv * ((1 - du) * data[a + row + k] + du * data[b + row + k])
-  return out
-}
-
-export function sample(field, x, y, z, out = new Float64Array(stride)) {
-  const norm = x * x + y * y + z * z
-  if (!(norm > 0) || !Number.isFinite(norm)) throw Error('Expected a direction')
-  read(field.data, stride, x, y, z, out)
-  // Interpolating neighbouring tangent vectors introduces a radial component.
-  const dot = (out[0] * x + out[1] * y + out[2] * z) / norm
-  out[0] -= x * dot
-  out[1] -= y * dot
-  out[2] -= z * dot
-  return out
-}
-
-// Follow a snapshot of the lower wind with a midpoint step. The caller
-// provides the tangent sample at (x,y,z) in scratch. Negative h traces upwind.
-// h converts metres per second to radii travelled during the step.
-export function windStep(field, x, y, z, h, scratch) {
-  sample(field, x + 0.5 * h * scratch[0], y + 0.5 * h * scratch[1], z + 0.5 * h * scratch[2], scratch)
-  x += h * scratch[0]
-  y += h * scratch[1]
-  z += h * scratch[2]
-  const inv = 1 / sqrt(x * x + y * y + z * z)
-  scratch[0] = x * inv
-  scratch[1] = y * inv
-  scratch[2] = z * inv
 }
 
 // Distort spacing monotonically so each interval wraps the planet, with
@@ -455,7 +402,7 @@ function forcing({ phase, storms, p, trades, reverse, rings }, tick, a) {
 
 // Forced, damped surface Burgers flow. Advect velocity by itself, project
 // into the new tangent plane, and replenish heat and moisture continuously.
-// No pressure projection: local compression is a useful lift signal.
+// The optional pressure step runs on the result, before the next departure.
 function advance(state, target, viscosity) {
   const old = state.current,
     next = state.scratch,
@@ -536,7 +483,7 @@ function diagnose(raw, p, data) {
 
 // Overlap two finite histories. A seek starts from the same absolute
 // forcing ticks as playback, even at an epoch boundary. Keep at most two.
-export function createFlow(settings = {}) {
+export function createFlow(settings = {}, projectVelocity) {
   const p = Object.freeze({ ...climate, ...circulation, ...settings })
   validate(p)
   const src = sources(p),
@@ -548,11 +495,15 @@ export function createFlow(settings = {}) {
       throw Error('Expected analytic or fluid and a uint32 tick')
     const field = { mode, tick, settings: p, data: new Float32Array(count * stride), steps: 0 }
     if (!p.pressure) return field
+    // Analytic snapshots and airless worlds never allocate spectral buffers.
+    if (mode === 'fluid' && p.projectionPct && !projectVelocity)
+      projectVelocity = projector({ strength: p.projectionPct / 100 })
     function history(start) {
       let state = windows.get(start)
       if (!state || state.tick > tick) {
         const current = new Float32Array(target.length)
         forcing(src, start - prime, current)
+        projectVelocity?.(current)
         state = { tick: start - prime, current, scratch: new Float32Array(target.length) }
         windows.set(start, state)
       }
@@ -562,6 +513,7 @@ export function createFlow(settings = {}) {
           forcing(src, forcingTick, target)
         }
         advance(state, target, src.rings ? 0.12 * p.ringExchange : 0)
+        projectVelocity?.(state.current)
         field.steps++
       }
       return state.current

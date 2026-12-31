@@ -18,7 +18,7 @@ The [coast example](dist/planet.html#diffusion) opens at 20% shelf influence. Sw
 
 [Compare windward clouds](dist/planet.html#uplift) · [Inspect a mountain coast](dist/planet.html#inlets)
 
-At tick 71 in **Rain shadow**, watch the parcel inspector at site 163 on B. Set **Super uplift** to 0% and the parcel has 0.94 km of lift and clear air. Return it to 94% for 1.05 km of lift and a shallow layer. The wind and humidity stay fixed. Changing **Diffusion detail** alone leaves the regional weather unchanged.
+At tick 71 in **Rain shadow**, watch the parcel inspector at site 163 on B. Set **Super uplift** to 0% and the parcel has 0.92 km of lift and clear air. Return it to 94% for 1.03 km of lift and a shallow layer. The wind and humidity stay fixed. Changing **Diffusion detail** alone leaves the regional weather unchanged.
 
 ![Six Geologist windows from the same offline lab](examples/terrain-styles.jpg)
 
@@ -29,6 +29,18 @@ All 14 ground presets use plates. Geologist looks for an actual shore, upland, v
 The four gas giants retain their pressure decks. Zoom to 16× to see smaller filaments follow the moving belts. The preview uses **Band mixing** and **Band contrast**. These optical details stay out of the cloud records.
 
 The browser and CLI use [labPreset](src/catalogue.js). Direct callers of `preset()` retain the earlier solver fixtures, and saved planets without `detailPct` keep the procedural detail. New tile identities include the relief revision and strength. This experiment runs in JavaScript.
+
+## Polar weather
+
+[Open the north pole at 2×](dist/planet.html#pole) · [Compare the solvers](scripts/spectral/README.md) · [Circulation settings](STUDY.md#ventus-circulation)
+
+![Analytic and forced winds above the north pole of Narrow jets](examples/polar-flow.jpg)
+
+In **Ventus · circulation**, lower **Fine eddies** to zero to see how the jet bands hide the eight polar systems. Restore it to 94% and move **Wind projection** from 0% to 100%. Only B uses the pressure step on giant worlds. On a solid world both sides use the same wind, so you can still isolate the surface response. Use **Next seeded circulation** for a new repeatable arrangement.
+
+```sh
+./study planet --preset "Narrow jets" --seed 1729 --set latitude=90 --set projectionPct=15 --set eddyPct=90 --json out/pole.json --preview out/pole.png --export field=out/pole.zip
+```
 
 ## Weather and oceans
 
