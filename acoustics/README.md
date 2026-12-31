@@ -1,6 +1,6 @@
 # How the listener signal is calculated
 
-[Sonus](../sonus/) and [Animalia](../animalia/) share this propagation code and interface. Each study has its own source generator, measurements and standalone build.
+[Sonus](https://splativerse.github.io/studies/sonus/dist/sonus.html) and [Animalia](https://splativerse.github.io/studies/animalia/dist/animalia.html) share this propagation code and interface. Each study has its own source generator, measurements and standalone build.
 
 ## Nature sounds mixers
 

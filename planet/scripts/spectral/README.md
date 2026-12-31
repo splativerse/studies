@@ -1,6 +1,6 @@
 # Does pressure projection help the clouds?
 
-[Interactive lab](../../dist/planet.html#pole) · [All runs](measure.json) · [Projection](../../../atmos/src/projection.js)
+[Interactive lab](https://splativerse.github.io/studies/planet/dist/planet.html#pole) · [All runs](measure.json) · [Projection](../../../atmos/src/projection.js)
 
 ![Matched atmospheric renders and amplified differences for two planets](../../examples/flow-spike.jpg)
 
@@ -43,7 +43,7 @@ Open `planet/dist/flow-spike.html` directly. The file embeds the two fixed snaps
 
 ## Can we see the polar vortices?
 
-[Interactive north pole](../../dist/planet.html#pole) · [Tracer implementation](../../../atmos/src/eddies.js)
+[Interactive north pole](https://splativerse.github.io/studies/planet/dist/planet.html#pole) · [Tracer implementation](../../../atmos/src/eddies.js)
 
 ![North polar view and mixed coast with the original and experimental cloud treatments](../../examples/polar-spike.jpg)
 

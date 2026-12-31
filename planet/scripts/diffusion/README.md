@@ -114,7 +114,7 @@ The six-face guide took 69–71 s on a Ryzen 9 9950X3D CPU using two Torch threa
 
 ## Offline browser preview
 
-[Open the coast in Geologist](../../dist/planet.html#diffusion). The standalone page embeds one fixed Snow line plate prediction, 1,024 samples per side at 90 m spacing. JavaScript decodes the signed 16-bit heights in 5 cm increments on first use. It samples the same grid at every zoom and blends back to procedural relief near the boundary. Finer zoom interpolates the stored heights. The browser needs neither model weights nor an inference server.
+[Open the coast in Geologist](https://splativerse.github.io/studies/planet/dist/planet.html#diffusion). The standalone page embeds one fixed Snow line plate prediction, 1,024 samples per side at 90 m spacing. JavaScript decodes the signed 16-bit heights in 5 cm increments on first use. It samples the same grid at every zoom and blends back to procedural relief near the boundary. Finer zoom interpolates the stored heights. The browser needs neither model weights nor an inference server.
 
 At 0% shelf influence the drainage blend returns raw relief. At 100% it applies the full estuary adjustment. The local prediction affects tile relief. The planet's weather, global shoreline and geological process layers still use the procedural planet. A different terrain identity disables the prediction.
 

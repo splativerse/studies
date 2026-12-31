@@ -22,7 +22,7 @@ The scales and patterns draw on [NSSL storm types](https://www.nssl.noaa.gov/edu
 
 ## Cold front passage
 
-Open the [cold front example](dist/atmos.html#coldfront). Set **Evolution** to zero, press **Play** and follow the blue triangles. Turn on **Cell sites** to compare clear sites with those producing cloud. Pause, move the section, then open **Cell volume** to track one site as the front passes. The selected site stays fixed even when its cloud disappears.
+Open the [cold front example](https://splativerse.github.io/studies/atmos/dist/atmos.html#coldfront). Set **Evolution** to zero, press **Play** and follow the blue triangles. Turn on **Cell sites** to compare clear sites with those producing cloud. Pause, move the section, then open **Cell volume** to track one site as the front passes. The selected site stays fixed even when its cloud disappears.
 
 With seed 1729, the preset holds the starting air at 24 °C, humidity at 76%, background forced lift at 0.15 km and the inversion at 7 km. It sets the sensible share of sunlight to zero to isolate mechanical lift. At 30 minutes, the following runs keep the same 360 opportunities for cloud.
 
@@ -54,7 +54,7 @@ Surface-fed scenes use a flat plane at zero height, even over a ridge. Pressure-
 
 ## Where the updraft begins
 
-Compare the [surface-fed cell](dist/atmos.html#isolated) with the [deep water deck](dist/atmos.html#jupiter). To isolate the source effect, open the first example, set **Sensible share** to zero and switch **Surface-fed** to **Pressure layer**. Keep the seed, lift, humidity and composition fixed. Both parcels first saturate at the same height. Look for the difference in the shape of the base. Then add heat and change **Source thickness** to see the condensation level move.
+Compare the [surface-fed cell](https://splativerse.github.io/studies/atmos/dist/atmos.html#isolated) with the [deep water deck](https://splativerse.github.io/studies/atmos/dist/atmos.html#jupiter). To isolate the source effect, open the first example, set **Sensible share** to zero and switch **Surface-fed** to **Pressure layer**. Keep the seed, lift, humidity and composition fixed. Both parcels first saturate at the same height. Look for the difference in the shape of the base. Then add heat and change **Source thickness** to see the condensation level move.
 
 - **Surface-fed** uses local terrain and the mass of a 250 m layer at launch density. The source can be over land or liquid. A cloud first becomes visible where the lifted parcel reaches saturation, often well above the surface. See [Stull on the lifting condensation level](https://www.eoas.ubc.ca/books/Practical_Meteorology/mse3/Ch04-Moist.pdf#page=7).
 - **Pressure layer** places zero height at the lower boundary of the sounding. Terrain and ridge lift drop out. The horizontal pressure gradient and central low still affect local pressure. Source thickness ranges from 1 to 10% of that pressure. At 6 bar and 2%, the pressure interval is 120 hPa. With g = 24.8 m/s² the layer contains 12,000 / 24.8 ≈ 484 kg/m². The local gradient converts that interval into an approximate geometric thickness. The hydrostatic pressure force balances gravity. Ascent depends on imposed lift, vertical motion and parcel buoyancy.
@@ -72,11 +72,11 @@ The pressure windows below are study assumptions. The last two columns show gene
 
 | Example | Condensate | Launch | Allowed pressure | Cloud base to top above launch | Cloud base to top pressure |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [Jupiter](dist/atmos.html#jupiter) | Water | 8 bar | 2–12 bar | 1.5–30.7 km | 7.73–3.62 bar |
-| [Saturn](dist/atmos.html#saturn) | Water | 18 bar | 4–30 bar | 5.3–85.5 km | 17.14–7.27 bar |
-| [Uranus](dist/atmos.html#uranus) | Methane ice | 1.6 bar | 0.35–2.5 bar | 1.5–42.2 km | 1.53–0.35 bar |
-| [Neptune](dist/atmos.html#neptune) | Methane ice | 1.7 bar | 0.12–2.5 bar | 0.7–39.1 km | 1.65–0.25 bar |
-| [Super-Earth](dist/atmos.html#superearth) | Water | 25 bar | 0.5–60 bar | 4.6–44.0 km | 23.40–12.53 bar |
+| [Jupiter](https://splativerse.github.io/studies/atmos/dist/atmos.html#jupiter) | Water | 8 bar | 2–12 bar | 1.5–30.7 km | 7.73–3.62 bar |
+| [Saturn](https://splativerse.github.io/studies/atmos/dist/atmos.html#saturn) | Water | 18 bar | 4–30 bar | 5.3–85.5 km | 17.14–7.27 bar |
+| [Uranus](https://splativerse.github.io/studies/atmos/dist/atmos.html#uranus) | Methane ice | 1.6 bar | 0.35–2.5 bar | 1.5–42.2 km | 1.53–0.35 bar |
+| [Neptune](https://splativerse.github.io/studies/atmos/dist/atmos.html#neptune) | Methane ice | 1.7 bar | 0.12–2.5 bar | 0.7–39.1 km | 1.65–0.25 bar |
+| [Super-Earth](https://splativerse.github.io/studies/atmos/dist/atmos.html#superearth) | Water | 25 bar | 0.5–60 bar | 4.6–44.0 km | 23.40–12.53 bar |
 
 - The [outer planet probes white paper](https://www.lpi.usra.edu/decadal/opag/OutrPlan_Probes_Whiteppr19a.pdf#page=4) discusses composition-dependent Jovian water clouds and the deeper water ice and ammonia solution layers expected on Saturn. Here both use the existing water model with a 235.15 K cutoff. It omits ammonia, water ice formation aloft and ammonia–water solution chemistry.
 - [Ice giant cloud simulations](https://iopscience.iop.org/article/10.3847/PSJ/ad0ed3) motivate a methane ice layer near a bar and possible higher clouds. The study uses a constant sublimation enthalpy of 9.7 kJ/mol and a triple-point anchor near 90.67 K and 11,690 Pa from [NIST methane phase data](https://webbook.nist.gov/cgi/cbook.cgi?ID=C74828&Mask=4). The frost calculation stops at 54 K. The particle density of 492 kg/m³ and spherical extinction are approximations. The legacy liquid methane path still describes Titan. Other ice giant decks such as hydrogen sulfide remain outside this experiment.

@@ -1,6 +1,6 @@
 # Atmos · From condensate to precipitation
 
-Open [water rain](dist/atmos.html#rain) or [methane rain](dist/atmos.html#methaneRain). In Systems select [Isolated cell](dist/atmos.html#isolated) or **Cell volume**. The precipitation panel below the cell section or in the atlas inspector reads the original extinction field. Orbit, lighting and Gaussian fits leave the source inventory unchanged.
+Open [water rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#rain) or [methane rain](https://splativerse.github.io/studies/atmos/dist/atmos.html#methaneRain). In Systems select [Isolated cell](https://splativerse.github.io/studies/atmos/dist/atmos.html#isolated) or **Cell volume**. The precipitation panel below the cell section or in the atlas inspector reads the original extinction field. Orbit, lighting and Gaussian fits leave the source inventory unchanged.
 
 Move **Drop diameter** between 0.2 and 4 mm. **Collection threshold** controls how much condensate stays suspended as cloud. The blue map shows the mass reaching the lower boundary before lateral displacement, scaled to its peak. The amber profiles start at cloud base and trace the percentage of each population remaining as it falls. A zero value above the lower boundary represents complete evaporation. The outputs are total mass per area for one source event. The flight time is additional to the 15 minute formation window.
 

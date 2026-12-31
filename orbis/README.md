@@ -2,7 +2,7 @@
 
 [Open the planetary atlas](https://splativerse.github.io/studies/orbis/dist/orbis.html). Select **Gas capture** and watch the ten-Earth-mass solid inventory grow. Read across for faster or slower assembly, down for longer access to gas. Press **Evolve** to advance the grid from 10,000 years to 10 billion years. The mass graph extends across the full experiment. Its vertical line shows the selected age.
 
-[Temperature grid](dist/orbis.html#grid) groups worlds by surface or envelope. Open [Frost plains](dist/orbis.html#frost) to compare volatile deposits with a water-ice crust. [Preview](examples/frost.jpg)
+[Temperature grid](https://splativerse.github.io/studies/orbis/dist/orbis.html#grid) groups worlds by surface or envelope. Open [Frost plains](https://splativerse.github.io/studies/orbis/dist/orbis.html#frost) to compare volatile deposits with a water-ice crust. [Preview](examples/frost.jpg)
 
 [Planet classes](https://splativerse.github.io/studies/orbis/dist/orbis.html#classes) lets you change a world’s temperature, exposed liquids, bulk composition and mass. Compare **Ice below** with **Steam veil** to see how the same water budget can yield a Super-Earth or a Mini-Neptune. Choose **Edit in Planet classes** on any growth track or impact remnant to explore a copy. The [classification guide](STUDY.md#classification) explains the thresholds.
 

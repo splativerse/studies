@@ -1,14 +1,14 @@
 # Hydros · Matter and energy across an interface
 
-[Swell lab](dist/hydros.html) follows a volatile material through a gas column, a mixed liquid layer and a solid phase. The atmospheric gas and bed temperatures are imposed boundary conditions. Two clocks separate a thermal exposure in hours and the subsequent wave motion in seconds. Moving the wave slider replays a fixed thermal state.
+[Swell lab](https://splativerse.github.io/studies/hydros/dist/hydros.html) follows a volatile material through a gas column, a mixed liquid layer and a solid phase. The atmospheric gas and bed temperatures are imposed boundary conditions. Two clocks separate a thermal exposure in hours and the subsequent wave motion in seconds. Moving the wave slider replays a fixed thermal state.
 
 [Engineering recommendations](#engineering-recommendations) cover viewing distance, fit quality, physical state, coupling priorities and Splativerse benchmarks.
 
 ## Three comparisons
 
-1. Open [a passing wave group](dist/hydros.html#packet) and rewind to zero. Press Play. Individual crests pass through the moving envelope. Drag the plot probe to compare group speed, crest speed, significant height Hs and power. The chart scales each line to its own maximum. The section underneath is a central cut through the square. Thin deposits and the vertical scale are enlarged.
-2. Compare [compact methane ice](dist/hydros.html#ice) with [15% trapped gas](dist/hydros.html#floes). Only porosity changes. Hold the seed fixed. Try **Freezing lake** with water. Raise stellar flux to explore melting and inspect the mass and heat ledgers. The **Liquid atlas** can sweep pressure against wind or trapped gas against exposure time, with a third axis unrolled as panels.
-3. Try [Hybrid](dist/hydros.html#hybrid), then **Close up** and **Reset view**. Select **Gaussian fit** to hold the approximation at all distances. **Near optics** toggles extra shading on the source. The wave and thermal budgets always use the physical model. **Export fit** records the kernel rows and errors, **Save study** records the atmospheric and phase history and spectral cells. Open these JSON files to regenerate a case. **Export GLB** retains the 256-cell source.
+1. Open [a passing wave group](https://splativerse.github.io/studies/hydros/dist/hydros.html#packet) and rewind to zero. Press Play. Individual crests pass through the moving envelope. Drag the plot probe to compare group speed, crest speed, significant height Hs and power. The chart scales each line to its own maximum. The section underneath is a central cut through the square. Thin deposits and the vertical scale are enlarged.
+2. Compare [compact methane ice](https://splativerse.github.io/studies/hydros/dist/hydros.html#ice) with [15% trapped gas](https://splativerse.github.io/studies/hydros/dist/hydros.html#floes). Only porosity changes. Hold the seed fixed. Try **Freezing lake** with water. Raise stellar flux to explore melting and inspect the mass and heat ledgers. The **Liquid atlas** can sweep pressure against wind or trapped gas against exposure time, with a third axis unrolled as panels.
+3. Try [Hybrid](https://splativerse.github.io/studies/hydros/dist/hydros.html#hybrid), then **Close up** and **Reset view**. Select **Gaussian fit** to hold the approximation at all distances. **Near optics** toggles extra shading on the source. The wave and thermal budgets always use the physical model. **Export fit** records the kernel rows and errors, **Save study** records the atmospheric and phase history and spectral cells. Open these JSON files to regenerate a case. **Export GLB** retains the 256-cell source.
 
 ## Results to reproduce
 
@@ -26,7 +26,7 @@ The two methane examples are sensitivity tests. The assumed cover and damping la
 
 ## Engineering recommendations
 
-Start with [Hybrid](dist/hydros.html#hybrid) at 1,024 kernels. Keep the seed, time, camera and lighting fixed while switching representations. Then play the same sequence and move the camera through the transition. A single still can hide a drifting reflection or a change in wave speed.
+Start with [Hybrid](https://splativerse.github.io/studies/hydros/dist/hydros.html#hybrid) at 1,024 kernels. Keep the seed, time, camera and lighting fixed while switching representations. Then play the same sequence and move the camera through the transition. A single still can hide a drifting reflection or a change in wave speed.
 
 ### Choose a representation by what the viewer can resolve
 

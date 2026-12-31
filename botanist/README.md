@@ -20,13 +20,13 @@ How far into the tundra would you still expect to see a conifer? Choose **Treeli
 
 Choose any two Köppen–Geiger codes or select a row under **All 30 climate profiles** to start from one reference site. The bands show the fraction of 512 local climates in each class. The title describes the climate at the mean.
 
-The 32 marks are individual draws. A portrait shows a representative of each possible growth form, its probability and its observed count in those draws. Select a mark or portrait to inspect that individual in [Plantae](../plantae/). Each portrait fits its frame, so compare the heights in metres.
+The 32 marks are individual draws. A portrait shows a representative of each possible growth form, its probability and its observed count in those draws. Select a mark or portrait to inspect that individual in [Plantae](https://splativerse.github.io/studies/plantae/dist/plantae.html). Each portrait fits its frame, so compare the heights in metres.
 
 **Shuffle** changes the seed. **Save survey** records the settings, mean environment, class weights, form probabilities, individual sites and Plantae recipes. **Open** regenerates the survey from the saved settings.
 
 ## Use the data
 
-The version 1 [reference file](dist/climates.json) contains a `profiles` array indexed here by climate code. All values describe hypothetical sites. See the [field definitions](STUDY.md#environmental-values) before using them in a simulation.
+The version 1 [reference file](https://splativerse.github.io/studies/botanist/dist/climates.json) contains a `profiles` array indexed here by climate code. All values describe hypothetical sites. See the [field definitions](STUDY.md#environmental-values) before using them in a simulation.
 
 ```js
 const data = await fetch('https://splativerse.github.io/studies/botanist/dist/climates.json').then(r => r.json())

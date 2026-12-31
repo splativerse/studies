@@ -1,10 +1,10 @@
 # Planetary flow
 
-For terrain, currents, giant planets and coupled cloud layers, open [Planet Lab](../planet/dist/planet.html). The [field notes](../planet/STUDY.md) document the grid and Atmos volume handoff.
+For terrain, currents, giant planets and coupled cloud layers, open [Planet Lab](https://splativerse.github.io/studies/planet/dist/planet.html). The [field notes](../planet/STUDY.md) document the grid and Atmos volume handoff.
 
-[Open the comparison](dist/flow.html) · [Measured run](examples/flow/bench.json) · [Rust sampler](modules/flow.rs)
+[Open the comparison](https://splativerse.github.io/studies/atmos/dist/flow.html) · [Measured run](examples/flow/bench.json) · [Rust sampler](modules/flow.rs)
 
-Can a coarse planetary field decide **where** a cloud appears and **which** cloud grows there? Compare the two globes with seed 1729 at tick 64. Click a front, switch to **Fronts & lift**, then press **Play**. Follow the same site in both models. Save a cloudy site and open its JSON in [Atmos](dist/atmos.html) to inspect a 96³ extinction field.
+Can a coarse planetary field decide **where** a cloud appears and **which** cloud grows there? Compare the two globes with seed 1729 at tick 64. Click a front, switch to **Fronts & lift**, then press **Play**. Follow the same site in both models. Save a cloudy site and open its JSON in [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) to inspect a 96³ extinction field.
 
 ![Two planetary flow models and their different clouds at site 152](examples/flow/pair.png)
 

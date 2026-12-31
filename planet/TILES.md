@@ -13,7 +13,7 @@ The source samples the **B** surface. The Standpoint map and the tiles are two v
 
 ## Visual review
 
-Open [Surface review](dist/tiles.html) locally. Click the world map to jump to a region, then click the terrain to zoom or use the slider to keep the same target. Move across the terrain to compare the child profile with the dashed parent profile. The map shows the heights used for the Standpoint export before sea masking and rounding. The terrain uses adaptive colors and hillshade. Lithos shows material weights on the same surface. Final placements and Ray shading are outside this view.
+Open [Surface review](https://splativerse.github.io/studies/planet/dist/tiles.html) locally. Click the world map to jump to a region, then click the terrain to zoom or use the slider to keep the same target. Move across the terrain to compare the child profile with the dashed parent profile. The map shows the heights used for the Standpoint export before sea masking and rounding. The terrain uses adaptive colors and hillshade. Lithos shows material weights on the same surface. Final placements and Ray shading are outside this view.
 
 The four reference buttons use fixed coordinates chosen on **Snow line**, land seed 27. Other planets can have different terrain at those coordinates.
 
@@ -24,7 +24,7 @@ The four reference buttons use fixed coordinates chosen on **Snow line**, land s
 
 ## Plates and erosion
 
-Open the [plate terrain review](dist/tiles.html#plates). **Geology** switches between the original geography and the reconstruction. Use **Coast** or **Cube seam** for the corresponding seed 27 locations. The reconstruction has its own reference coordinates since it moves the coast. Select a point on the map to hold an arbitrary location across changes.
+Open the [plate terrain review](https://splativerse.github.io/studies/planet/dist/tiles.html#plates). **Geology** switches between the original geography and the reconstruction. Use **Coast** or **Cube seam** for the corresponding seed 27 locations. The reconstruction has its own reference coordinates since it moves the coast. Select a point on the map to hold an arbitrary location across changes.
 
 1. [Geology](src/geology.js) seeds 18 plate centres, rotation vectors and elongated regions of buoyant crust on the sphere. It projects relative motion onto the normal between nearby plates. Closing boundaries raise mountain belts and depress adjacent forelands. Spreading lowers continental rifts and raises submarine ridges. The rotation vectors describe a static scenario. There is no time integration of continental drift.
 2. A sea level estimated from 16,384 equal-area samples sets the target area before erosion. Regional height depends on uplift, crust age, plateau extent, shelf depth and local texture. Local peaks can exceed the relief setting and deposition can move the final shoreline.
@@ -36,7 +36,7 @@ Use `geology: "plates"` with `tileSource` or [the saved example](examples/plates
 
 ## Seeded landforms and vector geology
 
-[Explore the vector map](dist/tiles.html#geology) · [Planet recipe](examples/landforms.json) · [Terrain processes](src/landforms.js) · [Survey code](src/geologic-map.js) · [Verification](test/landforms.test.js)
+[Explore the vector map](https://splativerse.github.io/studies/planet/dist/tiles.html#geology) · [Planet recipe](examples/landforms.json) · [Terrain processes](src/landforms.js) · [Survey code](src/geologic-map.js) · [Verification](test/landforms.test.js)
 
 Choose a plate geology on a solid world and expand **Landform controls** in the tile review. The main study saves the same controls in planet JSON. **Next seeded planet** draws the new parameters on plate worlds. **Next seeded circulation** leaves them alone. Previous recipes use zero for all new strengths and keep their terrain keys. The original Orbis and pressure decks skip the passes.
 
@@ -111,7 +111,7 @@ node planet/scripts/tiles.js --input planet/examples/moon.json --out moon-survey
 
 ## Runtime surface fields
 
-[Volcano](dist/tiles.html#volcano) · [Lithos weights](dist/tiles.html#materials) · [Closed lake](dist/tiles.html#lake) · [Exposed bed](dist/tiles.html#dry) · [Spillway](dist/tiles.html#overflow) · [Replay tests](test/surface.test.js)
+[Volcano](https://splativerse.github.io/studies/planet/dist/tiles.html#volcano) · [Lithos weights](https://splativerse.github.io/studies/planet/dist/tiles.html#materials) · [Closed lake](https://splativerse.github.io/studies/planet/dist/tiles.html#lake) · [Exposed bed](https://splativerse.github.io/studies/planet/dist/tiles.html#dry) · [Spillway](https://splativerse.github.io/studies/planet/dist/tiles.html#overflow) · [Replay tests](test/surface.test.js)
 
 Use one source per planet recipe. The source constructs its global guides once and retains no tile history. Request any tile directly. No ancestor, sibling, image or learned checkpoint is needed.
 

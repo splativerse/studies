@@ -4,7 +4,7 @@ An independent, offline cloud study for procedural worlds. Open [Atmos](https://
 
 ## Planetary flow
 
-[Compare analytic winds and a forced fluid](dist/flow.html) on the same seeded planet. Pick a cloudy site and open its saved recipe here. [CLI, visual results, timing and Modules handoff](FLOW.md)
+[Compare analytic winds and a forced fluid](https://splativerse.github.io/studies/atmos/dist/flow.html) on the same seeded planet. Pick a cloudy site and open its saved recipe here. [CLI, visual results, timing and Modules handoff](FLOW.md)
 
 ## Deep atmospheres
 
@@ -16,7 +16,7 @@ Each experiment follows one condensate layer. **Condensate retained** controls t
 
 [Play a cold front](https://splativerse.github.io/studies/atmos/dist/atmos.html#coldfront). Move **Evolution** to zero and press **Play**. Watch the band form, then try **Cold air contrast** at 0 K. Click a site to compare its lift, growth stage and time of first cloud. **Limit growth by ascent time** also works in the other systems.
 
-In the [Cloud atlas](dist/atmos.html), click **Shuffle tiles** for a new main seed and one reproducible seed per sample. Toggle **Vary by tile** to switch between independent and shared seeds with the same main seed. Hover to see a tile’s seed or select the tile to inspect and export it.
+In the [Cloud atlas](https://splativerse.github.io/studies/atmos/dist/atmos.html), click **Shuffle tiles** for a new main seed and one reproducible seed per sample. Toggle **Vary by tile** to switch between independent and shared seeds with the same main seed. Hover to see a tile’s seed or select the tile to inspect and export it.
 
 Open **Shape & size seeds** to shuffle the cloud outline or width independently. A blank field follows the main seed. **Save group** or **Save array** keeps those choices. [Reproduce the experiment](SYSTEMS.md#cold-front-passage)
 

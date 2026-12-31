@@ -10,7 +10,7 @@ Choose the pulse train to measure separate arrivals, or the 70 Hz to 9.5 kHz swe
 
 The **Environment mixer** uses the environmental generators from [Nature sounds](https://github.com/hummat/nature-sounds/blob/44205bccec332bb572743b431343ee4be9678a98/engine.js). **After the rain** starts with wind at 45%, leaf impacts at 25% and water plinks at 22%. Humt’s leaf generator scatters short filtered noise bursts with up to two softer taps 12–45 ms later. A bed of many unresolved impacts lies underneath. Water plinks use short ringing tones. The **Distant rain** fader starts at zero in this scene. Raise it to add a broader layer of hiss and scattered impacts.
 
-Use **In the tent**, **Under the roof** and **Summer storm** to compare surfaces. For a controlled comparison, stay in one scene, mute all but one surface and match the fader levels. The original blackbirds and other animals have a [separate mixer](../animalia/).
+Use **In the tent**, **Under the roof** and **Summer storm** to compare surfaces. For a controlled comparison, stay in one scene, mute all but one surface and match the fader levels. The original blackbirds and other animals have a [separate mixer](https://splativerse.github.io/studies/animalia/dist/animalia.html).
 
 ## Precipitation and propagation
 

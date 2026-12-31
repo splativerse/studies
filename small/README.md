@@ -1,6 +1,6 @@
 # Small Bodies
 
-Open [the lab](dist/small.html) directly in a browser. The local build runs offline. Start with **Ice bands** and seed 1729. Drag horizontally to follow two moons through five belts. Teal circles locate the visible moons. Dots in the chart keep their orbital radii visible even behind the host. **Vary bands** starts on. Enter a seed or press **New seed** to change the ring layout and orientation. Switch it off to keep the sliders fixed while exploring different internal spacing and densities.
+Open [the lab](https://splativerse.github.io/studies/small/dist/small.html) directly in a browser. The local build runs offline. Start with **Ice bands** and seed 1729. Drag horizontally to follow two moons through five belts. Teal circles locate the visible moons. Dots in the chart keep their orbital radii visible even behind the host. **Vary bands** starts on. Enter a seed or press **New seed** to change the ring layout and orientation. Switch it off to keep the sliders fixed while exploring different internal spacing and densities.
 
 Choose **Mixed** to explore different configurations or select a family to stay within it. Set **Ring inclination** to 90° for a polar orbit. Change **Node longitude** to pivot the tilted plane around the planet’s spin axis. **Camera latitude** changes your vantage point independently. The portrait automatically fits the system. Compare the planet’s size in each frame.
 
@@ -12,7 +12,7 @@ Choose **Broken arcs**. Drag the image horizontally to advance time. Compare the
 
 For solid bodies, **New seed** keeps all sliders fixed by default. Check **Vary shape** to set the shape sliders from the preset and current seed. While checked, every seed change also varies the proportions, clumps, ridges and impacts. Length, material, orbit and camera stay fixed. Uncheck to keep a shape recipe and try other placements. Save a study to keep manual edits too.
 
-Try [Loose aggregate](dist/small.html#rubble) and lower **Rubble clumps** to compare the fused shape with a solid body. Drag to roll it, then tilt to 90° to look along its length. In [Ridged oblong](dist/small.html#ridges), raise **Impact count** from zero to two to cut through the crest. Compare [Battered remnant](dist/small.html#craters) at different wear settings.
+Try [Loose aggregate](https://splativerse.github.io/studies/small/dist/small.html#rubble) and lower **Rubble clumps** to compare the fused shape with a solid body. Drag to roll it, then tilt to 90° to look along its length. In [Ridged oblong](https://splativerse.github.io/studies/small/dist/small.html#ridges), raise **Impact count** from zero to two to cut through the crest. Compare [Battered remnant](https://splativerse.github.io/studies/small/dist/small.html#craters) at different wear settings.
 
 ![Ridged oblong, battered remnant and loose aggregate. Each row shows the initial view, a tilted view and an end view at seed 1729, then a second example at seed 44261](examples/relief.jpg)
 

@@ -1,6 +1,6 @@
 # From a planet to a cloud
 
-[Run Planet Lab](dist/planet.html) · [Reproduce the comparison](README.md) · [Measurements](examples/measure.json)
+[Run Planet Lab](https://splativerse.github.io/studies/planet/dist/planet.html) · [Reproduce the comparison](README.md) · [Measurements](examples/measure.json)
 
 ## Starting conditions
 

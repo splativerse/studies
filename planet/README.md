@@ -1,8 +1,8 @@
 # Planet Lab
 
-[Open the standalone study](dist/planet.html) · [Field notes and handoff](STUDY.md) · [Measurements](examples/measure.json)
+[Open the standalone study](https://splativerse.github.io/studies/planet/dist/planet.html) · [Field notes and handoff](STUDY.md) · [Measurements](examples/measure.json)
 
-[Build a planet](dist/planet.html#lab) · [Inspect a volcanic field](dist/planet.html#geologist) · [Try the 90 m coast](dist/planet.html#diffusion)
+[Build a planet](https://splativerse.github.io/studies/planet/dist/planet.html#lab) · [Inspect a volcanic field](https://splativerse.github.io/studies/planet/dist/planet.html#geologist) · [Try the 90 m coast](https://splativerse.github.io/studies/planet/dist/planet.html#diffusion)
 
 ## From orbit to a tile
 
@@ -12,11 +12,11 @@ Scroll over a globe to zoom up to 64×. Select a point and choose **Zoom to sele
 
 ![Geologist showing the Snow line coast, tile cross-section and shelf control](examples/lab.jpg)
 
-The [coast example](dist/planet.html#diffusion) opens at 20% shelf influence. Switch **Local relief** to compare the procedural surface, raw prediction, preserved coastline and drainage blend. One [cached Terrain Diffusion prediction](scripts/diffusion/README.md#offline-browser-preview) supplies local heights. Changing the terrain invalidates the patch. **Explore Snow line · 90 m coast** restores the example.
+The [coast example](https://splativerse.github.io/studies/planet/dist/planet.html#diffusion) opens at 20% shelf influence. Switch **Local relief** to compare the procedural surface, raw prediction, preserved coastline and drainage blend. One [cached Terrain Diffusion prediction](scripts/diffusion/README.md#offline-browser-preview) supplies local heights. Changing the terrain invalidates the patch. **Explore Snow line · 90 m coast** restores the example.
 
 ## Detail across the catalogue
 
-[Compare windward clouds](dist/planet.html#uplift) · [Inspect a mountain coast](dist/planet.html#inlets)
+[Compare windward clouds](https://splativerse.github.io/studies/planet/dist/planet.html#uplift) · [Inspect a mountain coast](https://splativerse.github.io/studies/planet/dist/planet.html#inlets)
 
 At tick 71 in **Rain shadow**, watch the parcel inspector at site 163 on B. Set **Super uplift** to 0% and the parcel has 0.92 km of lift and clear air. Return it to 94% for 1.03 km of lift and a shallow layer. The wind and humidity stay fixed. Changing **Diffusion detail** alone leaves the regional weather unchanged.
 
@@ -32,7 +32,7 @@ The browser and CLI use [labPreset](src/catalogue.js). Direct callers of `preset
 
 ## Polar weather
 
-[Open the north pole at 2×](dist/planet.html#pole) · [Compare the solvers](scripts/spectral/README.md) · [Circulation settings](STUDY.md#ventus-circulation)
+[Open the north pole at 2×](https://splativerse.github.io/studies/planet/dist/planet.html#pole) · [Compare the solvers](scripts/spectral/README.md) · [Circulation settings](STUDY.md#ventus-circulation)
 
 ![Analytic and forced winds above the north pole of Narrow jets](examples/polar-flow.jpg)
 
@@ -44,7 +44,7 @@ In **Ventus · circulation**, lower **Fine eddies** to zero to see how the jet b
 
 ## Weather and oceans
 
-Keep the wind fixed and change what lies beneath it. In **Mixed coast**, press **Play** and follow a front inland. Click either globe to inspect the same parcel on both. The white profiles show integrated extinction viewed from the south at a common scale. Open a cloudy site's **Atmos JSON** in [Atmos](../atmos/dist/atmos.html) for the full 96³ volume.
+Keep the wind fixed and change what lies beneath it. In **Mixed coast**, press **Play** and follow a front inland. Click either globe to inspect the same parcel on both. The white profiles show integrated extinction viewed from the south at a common scale. Open a cloudy site's **Atmos JSON** in [Atmos](https://splativerse.github.io/studies/atmos/dist/atmos.html) for the full 96³ volume.
 
 Drag either globe to rotate both. Uncheck **Link views** to turn just one globe over a pole, or use the tilt and longitude sliders for precise angles. Both views share the tick and selected parcel. Recheck **Link views** to align B with A, or use **Reset views** to return both to the equator at 0° longitude. **Save planet** remembers the views.
 
@@ -57,7 +57,7 @@ Drag either globe to rotate both. Uncheck **Link views** to turn just one globe 
 
 ## Plates and erosion
 
-[Turn the globe](dist/planet.html#plates) · [Inspect the tiles](dist/tiles.html#plates) · [Saved planet](examples/plates.json) · [Orbital and 90 m comparisons](scripts/diffusion/README.md#plates-and-drainage)
+[Turn the globe](https://splativerse.github.io/studies/planet/dist/planet.html#plates) · [Inspect the tiles](https://splativerse.github.io/studies/planet/dist/tiles.html#plates) · [Saved planet](examples/plates.json) · [Orbital and 90 m comparisons](scripts/diffusion/README.md#plates-and-drainage)
 
 Choose **Geology → Plates and erosion** on a solid world. Change **Terrain seed** to rearrange continental blocks and plate motions, **Liquid coverage** to move sea level, and **Peak relief** to scale uplands. The same geography drives atmospheric lift, liquid availability, snow and ground tiles. Existing saves default to Orbis.
 
@@ -71,21 +71,21 @@ The optional offline comparison also covers the coarse six-face prediction. See 
 
 ## Surface families
 
-[Dense impacts](dist/planet.html#bombardment) · [Dust plains](dist/planet.html#dust) · [Volcanic plains](dist/planet.html#lava) · [Fractured ice](dist/planet.html#shell)
+[Dense impacts](https://splativerse.github.io/studies/planet/dist/planet.html#bombardment) · [Dust plains](https://splativerse.github.io/studies/planet/dist/planet.html#dust) · [Volcanic plains](https://splativerse.github.io/studies/planet/dist/planet.html#lava) · [Fractured ice](https://splativerse.github.io/studies/planet/dist/planet.html#shell)
 
 ![Four dry worlds with terrain seed 27, from dense impacts to dust, volcanic plains and a fractured ice crust](examples/surface-families.jpg)
 
 Choose a **Surface family** on a solid world, then **Reroll surface · keep plates**. This draws a new set of strengths from the family and increments the feature seed. It keeps terrain seed, liquid budget, rock scale, weather settings, time and view. Adjust any of the controls afterward. **Next seeded planet** also changes the underlying planet. A family sets starting conditions only. Saves contain all the resolved values.
 
-Open **Geologist** to inspect surface B. Select [a single crater](dist/tiles.html#single), [an oblique strike](dist/tiles.html#oblique), [a pair](dist/tiles.html#pair), [a skip chain](dist/tiles.html#skip) or [a splash](dist/tiles.html#splash). **Next event** steps through the same kind. Select an impact on the geologic map to inspect its event. **Impact history** compares three elevations along the pointer row. Uncheck it for the parent and child section.
+Open **Geologist** to inspect surface B. Select [a single crater](https://splativerse.github.io/studies/planet/dist/tiles.html#single), [an oblique strike](https://splativerse.github.io/studies/planet/dist/tiles.html#oblique), [a pair](https://splativerse.github.io/studies/planet/dist/tiles.html#pair), [a skip chain](https://splativerse.github.io/studies/planet/dist/tiles.html#skip) or [a splash](https://splativerse.github.io/studies/planet/dist/tiles.html#splash). **Next event** steps through the same kind. Select an impact on the geologic map to inspect its event. **Impact history** compares three elevations along the pointer row. Uncheck it for the parent and child section.
 
-- At the [dusty crater](dist/tiles.html#dust), open **Landform controls** and reduce **Crater sediment** to zero. The floor drops while the original strike stays put.
-- At the [ice fracture](dist/tiles.html#shell), compare the groove and banks with the ice weight in **Lithos**. The fractures can cross dry ground at any elevation.
-- At [vent 57365](dist/tiles.html#summit), compare the tile relief with the same site centred below at 1×, 6× and 90×. The planetary renderer fades the summit contribution according to an estimated pixel footprint. Tile elevations and the geologic map retain the full cone.
+- At the [dusty crater](https://splativerse.github.io/studies/planet/dist/tiles.html#dust), open **Landform controls** and reduce **Crater sediment** to zero. The floor drops while the original strike stays put.
+- At the [ice fracture](https://splativerse.github.io/studies/planet/dist/tiles.html#shell), compare the groove and banks with the ice weight in **Lithos**. The fractures can cross dry ground at any elevation.
+- At [vent 57365](https://splativerse.github.io/studies/planet/dist/tiles.html#summit), compare the tile relief with the same site centred below at 1×, 6× and 90×. The planetary renderer fades the summit contribution according to an estimated pixel footprint. Tile elevations and the geologic map retain the full cone.
 
 ![One fixed vent at 28.2 km, 4.7 km and 314 m per pixel](examples/summit.png)
 
-[Turn the moon](dist/planet.html#moon) · [Saved planet](examples/moon.json) · [Both hemispheres](examples/moon.png) · [Data model and limits](TILES.md#surface-history)
+[Turn the moon](https://splativerse.github.io/studies/planet/dist/planet.html#moon) · [Saved planet](examples/moon.json) · [Both hemispheres](examples/moon.png) · [Data model and limits](TILES.md#surface-history)
 
 The former mundus CLI command remains an alias. Old standalone links redirect here. The v1 planet format keeps its original identifier for existing readers.
 
@@ -97,17 +97,17 @@ node planet/scripts/summit.js | magick ppm:- out/summit.png
 
 ## Geologic map
 
-[Explore the map](dist/tiles.html#geology) · [Saved planet](examples/landforms.json) · [Vector and tile API](TILES.md#seeded-landforms-and-vector-geology)
+[Explore the map](https://splativerse.github.io/studies/planet/dist/tiles.html#geology) · [Saved planet](examples/landforms.json) · [Vector and tile API](TILES.md#seeded-landforms-and-vector-geology)
 
 Select a feature to visit its terrain. Toggle plate contacts, coast, erosion, sediment fill, uplift, high ranges, gorges, vents and impacts. **Save GeoJSON** exports the complete vector map. Open **Landform controls** to vary the same processes at a fixed terrain seed.
 
 ![Seeded global survey with plate contacts, landform contours, impact centres and vents](examples/geology.png)
 
-Compare the [fresh cone](dist/tiles.html#volcano) with the [weathered cone](dist/tiles.html#weathered). Try the [impact crater](dist/tiles.html#impact) on an airless body or a [deep gorge](dist/tiles.html#gorge). Vary **Local weathering** or **Feature seed** to hold the location and change the relief.
+Compare the [fresh cone](https://splativerse.github.io/studies/planet/dist/tiles.html#volcano) with the [weathered cone](https://splativerse.github.io/studies/planet/dist/tiles.html#weathered). Try the [impact crater](https://splativerse.github.io/studies/planet/dist/tiles.html#impact) on an airless body or a [deep gorge](https://splativerse.github.io/studies/planet/dist/tiles.html#gorge). Vary **Local weathering** or **Feature seed** to hold the location and change the relief.
 
 ## Volcanic terrain and inland water
 
-[Five volcanic fields](dist/tiles.html#fields) · [Saved planet](examples/fields.json) · [Giant shield](dist/tiles.html#shield) · [Individual vents](dist/tiles.html#summit)
+[Five volcanic fields](https://splativerse.github.io/studies/planet/dist/tiles.html#fields) · [Saved planet](examples/fields.json) · [Giant shield](https://splativerse.github.io/studies/planet/dist/tiles.html#shield) · [Individual vents](https://splativerse.github.io/studies/planet/dist/tiles.html#summit)
 
 The five panels show actual terrain on one dry planet with land seed 29. Each panel fits the feature to the frame. The stepped plateau spans a much larger area than the peak field. In Geologist, use the vent menu to visit the IDs below. Move the pointer to compare the elevation sections.
 
@@ -135,7 +135,7 @@ node planet/scripts/vents.js | magick ppm:- out/vents.png
 node planet/scripts/tiles.js --input planet/examples/fields.json --out field-survey --geology --surface --tile 3,14,20,11
 ```
 
-[Open a crater](dist/tiles.html#volcano) · [Inspect Lithos weights](dist/tiles.html#materials) · [Lake](dist/tiles.html#lake) · [Dry bed](dist/tiles.html#dry) · [Spillway](dist/tiles.html#overflow)
+[Open a crater](https://splativerse.github.io/studies/planet/dist/tiles.html#volcano) · [Inspect Lithos weights](https://splativerse.github.io/studies/planet/dist/tiles.html#materials) · [Lake](https://splativerse.github.io/studies/planet/dist/tiles.html#lake) · [Dry bed](https://splativerse.github.io/studies/planet/dist/tiles.html#dry) · [Spillway](https://splativerse.github.io/studies/planet/dist/tiles.html#overflow)
 
 Choose **Plates and volcanoes** to add seeded cones and shields along moving plate boundaries. Try **Volcano** in the surface review, then switch between **Children** and **Lithos**. Move across the crater to see a tile address and the four material bytes. The [runtime tile example](TILES.md#runtime-surface-fields) queries the same location from a saved planet.
 
@@ -143,7 +143,7 @@ Choose **Plates and volcanoes** to add seeded cones and shields along moving pla
 
 ## Follow the snow line
 
-Open [Snow line](dist/planet.html#deposits) or load the [saved planet](examples/snow.json). Both globes have the same coast, reservoir, seasonal heating and wind. A keeps the prescribed surface. B adds estimated snow and sea ice. White marks seasonal snow, blue shows snow surviving the modeled year and turquoise shows floating ice.
+Open [Snow line](https://splativerse.github.io/studies/planet/dist/planet.html#deposits) or load the [saved planet](examples/snow.json). Both globes have the same coast, reservoir, seasonal heating and wind. A keeps the prescribed surface. B adds estimated snow and sea ice. White marks seasonal snow, blue shows snow surviving the modeled year and turquoise shows floating ice.
 
 ![Snow line at day nine with a paired cloud profile at site 100](examples/snow.png)
 
@@ -161,7 +161,7 @@ On a different water or methane world, **Match surfaces · deposits on B** copie
 
 [See Snow line from orbit](scripts/diffusion/README.md#snow-line-from-orbit) and compare Terrain Diffusion across a cube seam. The globe shows both hemispheres and links to the 90 m drainage studies.
 
-Open the [interactive surface review](dist/tiles.html) or choose **Geologist** in Planet Lab to inspect the current planet's B surface. Try **Coast**, then **Shoreline · L0** to examine the same spot at two scales. Switch on **Drainage** in the regional view to see potential flow paths.
+Open the [interactive surface review](https://splativerse.github.io/studies/planet/dist/tiles.html) or choose **Geologist** in Planet Lab to inspect the current planet's B surface. Try **Coast**, then **Shoreline · L0** to examine the same spot at two scales. Switch on **Drainage** in the regional view to see potential flow paths.
 
 ![Snow line coast with a linked section, global locator and subdivision checks](examples/tiles.png)
 
@@ -169,25 +169,25 @@ Open the [interactive surface review](dist/tiles.html) or choose **Geologist** i
 
 ## Change the planet or just the weather
 
-[Trades and westerlies](dist/planet.html#trades) opens the wind map. Gold flows east and blue flows west. Under **Jets**, choose **Trades and westerlies** to expose **Counterflow**. Set it to zero to remove the prescribed westward component. Change **Rotation (h)** or **Radius (km)** and watch the latitude estimate. Gravity and pressure set the launch column within the range for the selected atmosphere.
+[Trades and westerlies](https://splativerse.github.io/studies/planet/dist/planet.html#trades) opens the wind map. Gold flows east and blue flows west. Under **Jets**, choose **Trades and westerlies** to expose **Counterflow**. Set it to zero to remove the prescribed westward component. Change **Rotation (h)** or **Radius (km)** and watch the latitude estimate. Gravity and pressure set the launch column within the range for the selected atmosphere.
 
 **Next seeded planet** draws properties within the selected family. **Next seeded circulation** keeps those properties, the terrain and chemistry, and changes the weather. Both advance the seed by one. **Save planet** captures the actual settings. Changing the weather seed by hand repositions weather under the current controls.
 
 ## Follow a giant storm
 
-Open [Narrow jets](dist/planet.html#belts) and switch between Weather, [Wind trails](dist/planet.html#rings) and Pressure and storms. Seed 1729 has a persistent oval called P1. Set **Persistent storms** to 0% to remove it or 100% to guarantee at least one. At the same tick compare **Oval spin** at +5, 0 and −5°/h. Look for the winds changing on opposite sides of the storm. **Ring exchange** changes how strongly neighboring jets interact. **Band mixing** changes the moisture structure.
+Open [Narrow jets](https://splativerse.github.io/studies/planet/dist/planet.html#belts) and switch between Weather, [Wind trails](https://splativerse.github.io/studies/planet/dist/planet.html#rings) and Pressure and storms. Seed 1729 has a persistent oval called P1. Set **Persistent storms** to 0% to remove it or 100% to guarantee at least one. At the same tick compare **Oval spin** at +5, 0 and −5°/h. Look for the winds changing on opposite sides of the storm. **Ring exchange** changes how strongly neighboring jets interact. **Band mixing** changes the moisture structure.
 
 ![Narrow jets with two radii and two chemistry seeds](examples/belts.png)
 
 The top row has an 18,000 km radius and the bottom row 70,000 km. Left and right use chemistry seeds 2 and 5, with the same weather seed. **Cloud tint** controls how much of the surrounding color reaches the bright clouds.
 
-[Fast jets](dist/planet.html#ice) starts at 9% **Band contrast**. Raise the slider to reveal the bands or switch to **Between decks** to fly below the veil. **Openings** changes the local density.
+[Fast jets](https://splativerse.github.io/studies/planet/dist/planet.html#ice) starts at 9% **Band contrast**. Raise the slider to reveal the bands or switch to **Between decks** to fly below the veil. **Openings** changes the local density.
 
 ![The same ice giant at 100%, 40%, 9% and 0% contrast in reading order](examples/ice.png)
 
 ## Inspect a hurricane
 
-[Open the hurricane example](dist/planet.html#hurricane) or load the [saved planet](examples/hurricane.json). Pick an H or L on either globe to track a system. A shows signed pressure anomalies and B shows gradient magnitude. The detail view follows B and samples the eye more finely than the global grid. **Forced low #** intensifies an eligible V slot. Zero disables the local profile. Eye diameter and wind radius are independent percentages of planet radius. **Spiral arms** at Auto blends neighboring counts as spin changes.
+[Open the hurricane example](https://splativerse.github.io/studies/planet/dist/planet.html#hurricane) or load the [saved planet](examples/hurricane.json). Pick an H or L on either globe to track a system. A shows signed pressure anomalies and B shows gradient magnitude. The detail view follows B and samples the eye more finely than the global grid. **Forced low #** intensifies an eligible V slot. Zero disables the local profile. Eye diameter and wind radius are independent percentages of planet radius. **Spiral arms** at Auto blends neighboring counts as spin changes.
 
 ![Pressure contours, gradients and the eye of low V2 over warm liquid](examples/pressure.png)
 
@@ -229,7 +229,7 @@ Choose **Mixed coast** and **Wind sea and swell**, then press **Compare exposed 
 
 ![Matched coasts under the same offshore winds, with only B sheltered](examples/waves.png)
 
-Amber indicates local wind waves and turquoise indicates incoming swell. Arrows show the net direction of swell energy. Click water to inspect a local profile. Increase **Shelf depth loss** to see how shallow water changes the outgoing power. **Hydros JSON** opens that site's local experiment in the [Swell lab](../hydros/dist/hydros.html). The [field notes](STUDY.md#wind-sea-and-swell) describe the separate regional and local scales.
+Amber indicates local wind waves and turquoise indicates incoming swell. Arrows show the net direction of swell energy. Click water to inspect a local profile. Increase **Shelf depth loss** to see how shallow water changes the outgoing power. **Hydros JSON** opens that site's local experiment in the [Swell lab](https://splativerse.github.io/studies/hydros/dist/hydros.html). The [field notes](STUDY.md#wind-sea-and-swell) describe the separate regional and local scales.
 
 ```sh
 ./study planet --preset "Mixed coast" --set layer=waves --set left=mixed --set shelter=100 \
