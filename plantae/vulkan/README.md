@@ -39,3 +39,26 @@ The benchmark alternates six runs per path at 768 px. Each run discards three wa
 For Prairie grass at seed 42, Stand, Seed heads, density 70, nine founders share 1,856 blade records across 107 poses. Regrowing uses 22,048 blade records. The active blade and pose byte ratio is 11.7×. Both draw 4,893,216 vertices per pass. A local RX 7900 XTX run measured about 1.20 ms shared and 1.24 ms regrown. Another workload was using the GPU. Treat these as approximate observations. Repeat on an idle device before ranking either path.
 
 At seed 42 the preset checks match total live plus shed leaf counts. Two presets differ in which leaves have dropped. Lichen growth, windfall and fallen material are approximations. Ground materials, browser animation and full PBR lighting remain outside this comparison. Use the JS model as the visual reference. Splativerse can retain deterministic graph decisions upstream and reuse the expansion and instancing stages separately.
+
+## Shared Ray compatibility check
+
+From the Studies root, run `node plantae/vulkan/prairie.mjs` to create `plantae/vulkan/build/prairie.json`. This fixed case uses seed 42, Prairie grass, Stand, Seed heads and density 70. It contains nine root-local shapes and 107 placements including the founders. Each shape has untessellated blade parameters, linear RGB, seed head anchors and full reference geometry. For an independent comparison, set `PLANTAE` to the compiled Modules example executable and run the following.
+
+```sh
+d=$(mktemp -d)
+"$PLANTAE" stand --preset "Prairie grass" --seed 42 --set mode=Stand \
+  --set "reproduction=Seed heads" --set grassDensity=70 --json "$d/stand.json" \
+  --export "blades=$d/blades.bin" --export "poses=$d/poses.bin"
+node plantae/vulkan/prairie.mjs "$d/stand.json" "$d/blades.bin" "$d/poses.bin"
+```
+
+The check compares the Rust exporter at Modules `b949d3e` with the JS study. It checks the founder seeds, blade shapes, head attachments, side length, placement sources, transforms and packed blade and pose data. The full mesh is provided for downstream checks. It uses full detail on all nine founders. The ordinary comparison viewer simplifies some repeats.
+
+- Positions and lengths are in local metres, Y up. Apply the pose's positive Y rotation in radians, then translate by (x, 0, z). The worker owns the conversion to its tile coordinates, scale and yaw in degrees. Keep the world origin in double precision.
+- Shape and placement IDs are separate opaque strings scoped to this fixed example. In a live world the provider must preserve identity across tile and detail changes. GPU append order is unstable.
+- Rust's 64-byte upright blade record holds origin and length, direction and half-width, side and bend, linear RGB and twist. Its 16-byte pose starts with a uint32 founder index followed by x, z and turn as float32. The Studies shader instead groups poses by founder and reads (x, z, turn, unused). Repack before uploading.
+- Each blade's `firstTriangle` and `triangleCount` refer to the original triangle order of its founder's Blades mesh. These are grouping hints for Ray's `parametric::OpticalPiece`. The one-sided area, spatial covariance in square metres, facing distribution and material matter for lighting. Preserve the original triangles for close views.
+
+At Ray `378ea0e5`, `src/apps/ray/splat_levels.h` builds levels by material. `LevelPass::pick` in `splat.cpp` selects detail and `live_land.cpp` manages terrain and stand transitions. Ray owns culling, transitions and packing the per-frame `LevelDraw`. The planetary worker supplies model references and placements. Direct submission of arbitrary curves or a study-built hierarchy would require a separate interface.
+
+A CPU check of the 37,120 founder blade triangles alone, in their local frames with one material and no repeated poses, produced 1,856 → 464 → 116 → 29 → 8 → 2 → 1 splats. The summed one-sided area was 1.66504 m² at every level. This verifies grouping and area conservation only. Compare placed extents, silhouette coverage and shadow at fixed views before choosing a transition. A mixed forest needs an explicit material approximation to collapse its final per-material levels into one splat.
