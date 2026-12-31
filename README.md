@@ -62,6 +62,18 @@ Open `dist/hydros.html` to check the result. Substitute the corresponding folder
 
 Botanist uses Plantae to generate its specimens. Install dependencies in both directories and rebuild Botanist when changing the plant generator.
 
+## Develop shaders for Splativerse
+
+Studies owns the JavaScript models, the Vulkan shader sources and the checks that compare them. The goal is for a Splativerse developer to reproduce a known result from each study and use the relevant shader stage in the engine.
+
+Start with [Why Studies uses splats](SPLATS.md) for the shapes, the lighting data they carry and illustrated examples of what gets lost when detail is reduced.
+
+1. **Explore in JavaScript.** Pick a feature to preserve, such as the gaps between seed heads or the dust lanes in a galaxy. Save the seed and controls once the result looks right.
+2. **Match the reference in Vulkan.** [Freeze a local target](vulkan/README.md#first-comparison), adjust the shader and compare both outputs at the same settings. Check another seed and scale before handing it over.
+3. **Share a reproducible case.** [Verify the native output](vulkan/ENGINE.md#build-and-run) and give the engine team the Studies revision, replay command, expected result and known differences. Identify which inputs still come from JavaScript.
+
+The Splativerse provider owns stable identities and placement decisions. The worker and Ray handle world transforms, materials and [transitions from nearby geometry to distant splats](vulkan/README.md#rays-level-of-detail-hierarchy). Check those transitions in Ray. The local comparisons cover individual shader stages.
+
 ## Add a study
 
 Add one entry to [studies.js](studies.js) and a matching `previews/<id>.png`. The launcher and navigation use the same list. Follow an existing study’s layout, set `data-current` on the navigation to its ID, and build `<id>/dist/<id>.html` with [embedShell](embed.mjs). Rebuild every study after changing the shared files so the offline pages include the new links.

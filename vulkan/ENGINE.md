@@ -39,6 +39,8 @@ For changes to a study, prototype in JavaScript, freeze the visual reference, th
 
 ## Compute buffers
 
+For the physical meaning of the outputs and how to combine them, see [Why Studies uses splats](../SPLATS.md).
+
 [dispatch.hpp](dispatch.hpp) records the non-plant passes on a caller-owned command buffer. The caller provides a pipeline, layout and descriptor set. Use exact byte ranges since several kernels use the bound length as their row count. At set 0 bind these storage buffers in order.
 
 | Binding | Contents |

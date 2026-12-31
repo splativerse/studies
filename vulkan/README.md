@@ -29,6 +29,24 @@ Use the [CLI setup](../cli/README.md) to locate Chromium if needed. The shader r
 
 Only replay targets created locally. Keep the whole target directory together. Compute targets store the actual float32 input in `input.bin` and expected output in `reference.bin`. Plantae stores the recipe, camera and reference image and repacks the recipe through the local model tables. A fresh run accepts `--input` JSON with module, preset, seed and parameters, then applies `--set key=value` overrides. The builder handles model controls for the stages below. Browser actions, textures, panels and saved UI state are outside this format.
 
+## Hand off one case
+
+For example, follow a Cosmos galaxy group from a frozen preview to unprojected Gaussian rows. Run from the repository root after setup.
+
+```sh
+case_dir=$(mktemp -d)
+node vulkan/compare.mjs cosmos --preset "Galaxy group" --seed 42 \
+  --set count=2000 --js-only --out "$case_dir/reference"
+node vulkan/compare.mjs cosmos --target "$case_dir/reference" --out "$case_dir/candidate"
+make -C vulkan engine
+node vulkan/engine.mjs cosmos --input "$case_dir/reference/target.json" \
+  --check --out "$case_dir/native"
+```
+
+Inspect `candidate/comparison.png` under `$case_dir`. The preview replays the frozen buffers. The native run uses the saved controls to regenerate the field from the current JavaScript. At seed 42 this example yielded 2,144 sources including 468 curves and expanded to 4,052 Gaussian rows. The count control sets the generation budget. Coupling and curve expansion change the output count.
+
+Share the source revision, commands, observed result and any visible differences. The [native case](ENGINE.md#build-and-run) includes the dispatch arguments and a reference buffer. For a change that affects both source generation and shader behaviour, keep the original target and generate a second one so the engine team can distinguish the two changes.
+
 ## What runs on the GPU
 
 | Study | JavaScript supplies | Shader and comparison |
@@ -57,6 +75,8 @@ node vulkan/compare.mjs animalia --preset "Raven echo"
 Compute panels show the target, GPU result and absolute display difference amplified 32 times. The report uses the original channel values. A few faint edge differences are expected because the JS atlas uses lookup tables and 8-bit output. Atomic additions may also round differently across runs. Audio uses a fixed 640 × 120 spectrogram at 24 kHz. `--size` controls spatial images.
 
 ## Ray's level-of-detail hierarchy
+
+See [Why Studies uses splats](../SPLATS.md) for the choice of shape, lighting channels and illustrated surface and cloud comparisons.
 
 Up close, Ray draws detailed geometry. As the projected footprint shrinks, a surface can become many splats, then progressively fewer, then a single splat for the whole object. Coarsening continues across object boundaries. One splat can stand for a tree, then a grove, and eventually an entire patch of forest on the horizon.
 
