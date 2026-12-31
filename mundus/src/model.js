@@ -3,6 +3,7 @@ import { weather } from '../../atmos/src/weather.js'
 import { defaults, titan } from '../../atmos/src/model.js'
 import { deckParams, decks } from '../../atmos/src/decks.js'
 import { clamp, stream } from '../../atmos/src/volume.js'
+import { waveField, history, waveDefaults } from './waves.js'
 import { geography, reservoir } from './inputs.js'
 import { surface, outflow, shapeCloud } from './ventus.js'
 
@@ -107,6 +108,7 @@ export function preset(name) {
   return {
     ...air,
     ...circulation,
+    ...waveDefaults,
     world: name,
     latitude: 0,
     linked: true,
@@ -216,6 +218,16 @@ export function experiment(p, inputs = {}) {
   if (!Number.isInteger(p.layers) || !Number.isInteger(p.landSeed))
     throw Error('Expected integer layers and terrain seed')
   const { medium } = p
+  for (const [key, min, max] of [
+    ['waveDepth', 1, 100],
+    ['shelf', 0, 98],
+    ['surfaceWind', 0, 100],
+    ['shelter', 0, 100],
+    ['swellPct', 0, 100],
+  ]) {
+    const value = p[key] ?? waveDefaults[key]
+    if (!Number.isFinite(value) || value < min || value > max) throw Error('Invalid ' + key)
+  }
   if (!Object.hasOwn(media, medium)) throw Error('Unknown atmosphere')
   const giant = Object.hasOwn(decks, medium)
   const base = giant ? deckParams(medium) : medium === 'methane' ? titan : null
@@ -247,9 +259,16 @@ export function experiment(p, inputs = {}) {
   const wind = interpolate(giant ? 'fluid' : p.mode, 1)
   const analytic = interpolate('analytic', 1)
   const daily = interpolate('analytic', 8)
-  function side(raw, mask, driving) {
+  let past
+  function side(raw, mask, driving, winds, shelter = 0) {
     const ground = giant ? { adjust() {} } : surface(raw, mask, terrain, source, driving, p.currentPct)
     const field = { ...raw, medium, terrain, boundary: atmosphere(base, ground) }
+    if (winds && mask !== 'dry' && terrain.wet.some(Boolean)) {
+      let waves
+      Object.defineProperty(field, 'waves', {
+        get: () => (waves ??= waveField(field, winds(), { ...p, shelter })),
+      })
+    }
     const lower = weather(field)
     if (p.layers === 2 && settings.pressure) field.upper = outflow(field, lower.at, p.upperMS, p.coupling)
     const sites = lower.sites()
@@ -270,7 +289,13 @@ export function experiment(p, inputs = {}) {
       const raw = wind(tick)
       const driving = source && p.currentPct ? daily(tick).data : null
       if (!source) return [side(raw, 'flat'), side(raw, 'dry')]
-      return [side(raw, p.left, driving), side(raw, p.right, driving)]
+      let samples
+      function winds() {
+        if (p.swellPct === 0 || p.surfaceWind === 0) return []
+        past ??= history(createFlow(settings), p.mode)
+        return (samples ??= past(tick))
+      }
+      return [side(raw, p.left, driving, winds), side(raw, p.right, driving, winds, p.shelter)]
     },
   }
 }

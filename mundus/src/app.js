@@ -1,3 +1,5 @@
+import { waveDefaults } from './waves.js'
+import { arrows, seaProfiles } from './sea-view.js'
 import { view, rotate, project } from './view.js'
 import { experiment, worlds, preset, media, vary } from './model.js'
 import { masks, trail } from './ventus.js'
@@ -15,12 +17,15 @@ const views = {
   deck: 'Between decks',
   wind: 'Wind trails',
   current: 'Liquid currents',
+  waves: 'Wind sea and swell',
   front: 'Fronts',
   supply: 'Surface response',
   surface: 'Base globe',
   upper: 'Upper veil',
 }
 const notes = {
+  waves:
+    'Amber shows local wind waves, turquoise incoming swell. Brighter seas have greater significant wave height (Hs). Arrows follow net swell power. Ice is pale and land is grey.',
   cloud: 'Estimated cover above the surface. Counts come from 512 Atmos parcels across the entire sphere.',
   current:
     'Cyan shows faster currents. White trails trace twelve days at the current velocity. Ice and shores interrupt flow.',
@@ -67,6 +72,11 @@ control('world', 'peakKm', 'Peak relief', [0, 10], 0.1, ' km')
 control('world', 'currentPct', 'Wind to liquid', [0, 5], 0.1, '%')
 control('world', 'left', 'A · surface', masks)
 control('world', 'right', 'B · surface', masks)
+control('waveControls', 'surfaceWind', 'Wind fraction', [0, 100], 1, '%')
+control('waveControls', 'shelter', 'B · local shelter', [0, 100], 1, '%')
+control('waveControls', 'swellPct', 'Swell input', [0, 100], 1, '%')
+control('waveControls', 'waveDepth', 'Basin depth', [1, 100], 1, ' m')
+control('waveControls', 'shelf', 'Shelf depth loss', [0, 98], 1, '%')
 control('lower', 'mode', 'Flow model', { fluid: 'Forced fluid', analytic: 'Analytic' })
 control('lower', 'seed', 'Weather seed', uint)
 control('lower', 'jets', 'Jets', jets)
@@ -152,12 +162,17 @@ function sync() {
     +(base + (p.temperature - 21) * (cold ? 0.18 : 1)).toFixed(1) + (cold ? ' K' : ' °C')
   $('polarControls').hidden = $('lower').hidden = $('upper').hidden = bare
   $('layer').querySelector('[value=deck]').disabled = !gas
+  $('layer').querySelector('[value=waves]').disabled = gas || bare
   $('layer').querySelector('[value=current]').disabled = gas || bare
   $('layer').querySelector('[value=supply]').disabled = gas || bare
   $('layer').querySelector('[value=upper]').disabled = bare || p.layers === 1
   for (const id of ['front', 'wind']) $('layer').querySelector('[value=' + id + ']').disabled = bare
   if ($('layer').selectedOptions[0]?.disabled) $('layer').value = p.layer = 'cloud'
   const flying = p.layer === 'deck'
+  $('waveControls').hidden = p.layer !== 'waves'
+  $('shelterTest').disabled = bare || gas || p.right === 'dry' || !p.coverage
+  $('inspector').textContent =
+    p.layer === 'waves' ? 'Wave inspector · common height scale' : 'Parcel inspector · east → · common scale'
   $('pair').hidden = flying
   $('flightView').hidden = $('flightControls').hidden = !flying
   $('longitude').parentNode.hidden = flying
@@ -230,15 +245,21 @@ function draw(fraction = 0, dragging = null) {
         ' · ' +
         changed +
         ' sites changed type')
+  if (layer === 'waves')
+    $('summary').textContent =
+      media[p.medium] + ' · ' + p.radiusKm.toLocaleString('en-US') + ' km radius · up to 48 h swell history'
   $('legend').textContent = bare ? 'No atmospheric column. Both views show exposed terrain.' : notes[layer]
   $('splats').disabled = layer !== 'deck' && !pair[1].sites[site].recipe
   $('splats').textContent = layer === 'deck' ? 'Deck splats ZIP' : 'B · cloud splats ZIP'
-  if (!dragging) sections(pair.map((side) => side.sites[site].recipe))
+  const drawSea = !dragging && layer === 'waves' && seaProfiles(pair, site)
+  if (!dragging && layer !== 'waves') sections(pair.map((side) => side.sites[site].recipe))
   if (layer === 'deck') flight()
   $('message').textContent =
     layer === 'deck'
       ? 'Preview only. Relative height uses the middle cloud deck as zero. Night level 4 means 0.01% of incident light.'
       : 'Drag to rotate. Click or tap to inspect the same parcel on both planets.'
+  if (layer === 'waves')
+    $('message').textContent = 'Select liquid on either globe. Open Hydros JSON in the Swell lab.'
   pair.forEach(({ field, sites, count }, index) => {
     const id = names[index],
       canvas = $(id + 'Disc'),
@@ -249,6 +270,7 @@ function draw(fraction = 0, dragging = null) {
       const n = dragging ? 144 : timer ? 210 : 480,
         ctx = paint(canvas, field, n, camera.longitude, layer, camera.latitude)
       ctx.scale(n, n)
+      if (layer === 'waves') arrows(ctx, field.waves, sites, camera)
       if (layer === 'wind' || layer === 'upper' || layer === 'current') {
         for (const cell of sites) {
           let prev
@@ -287,13 +309,23 @@ function draw(fraction = 0, dragging = null) {
             : 'Flat terrain'
           : masks[p[id]]
       box.querySelector('strong').textContent = (index ? 'B' : 'A') + ' · ' + title
-      box.querySelector('small').textContent = count + ' cloudy sites'
+      box.querySelector('small').textContent =
+        layer === 'waves'
+          ? field.waves
+            ? field.waves.period.toFixed(1) + ' s swell · ' + field.waves.shelter + '% local shelter'
+            : 'No liquid'
+          : count + ' cloudy sites'
       canvas.setAttribute('aria-label', title + ', ' + views[layer])
     }
     const cell = sites[site],
       w = cell.local,
       point = layer === 'deck' || project(cell.xyz, camera)
     const btn = $(id + 'Site')
+    btn.textContent = layer === 'waves' ? 'Hydros JSON' : 'Atmos JSON'
+    if (layer === 'waves') {
+      if (drawSea) drawSea(btn, index, point)
+      return
+    }
     btn.disabled = !cell.recipe
     btn.parentNode.querySelector('strong').textContent =
       (layer === 'deck' ? (index ? 'Fluid · ' : 'Analytic · ') : '') +
@@ -401,6 +433,7 @@ for (const id of controls) {
     choose(next)
   }
 }
+$('shelterTest').onclick = () => choose({ ...p, left: p.right, shelter: 100 })
 $('linked').oninput = () =>
   choose({ ...p, linked: $('linked').checked, latitudeB: p.latitude, longitudeB: p.longitude })
 $('resetView').onclick = () => choose({ ...p, latitude: 0, longitude: 0, latitudeB: 0, longitudeB: 0 })
@@ -464,8 +497,11 @@ for (const id of names) {
     choose({ ...p, site })
   }
   canvas.onpointercancel = canvas.onlostpointercapture = canvas.onpointerup = finish
-  $(id + 'Site').onclick = () =>
-    save(id + '-site-' + p.site + '.json', pair[names.indexOf(id)].sites[p.site].recipe)
+  $(id + 'Site').onclick = () => {
+    const { field, sites } = pair[names.indexOf(id)]
+    const cell = sites[p.site]
+    save(id + '-site-' + p.site + '.json', p.layer === 'waves' ? field.waves.recipe(cell) : cell.recipe)
+  }
 }
 function advance() {
   if (p.tick === 4294967295) stop()
@@ -547,7 +583,13 @@ $('file').onchange = async (e) => {
       next.linked = params.linked
     }
     for (const id of controls) {
-      if ((flightKeys.includes(id) || id === 'latitudeB' || id === 'longitudeB') && params[id] === undefined)
+      if (
+        (Object.hasOwn(waveDefaults, id) ||
+          flightKeys.includes(id) ||
+          id === 'latitudeB' ||
+          id === 'longitudeB') &&
+        params[id] === undefined
+      )
         continue
       const el = $(id).cloneNode(true)
       el.disabled = false

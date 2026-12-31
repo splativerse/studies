@@ -40,6 +40,20 @@ node vulkan/compare.mjs mundus --target vulkan/build/mundus-js --out vulkan/buil
 node vulkan/engine.mjs mundus --seed 1729 --check
 ```
 
+## Watch swell arrive in calm air
+
+Choose **Mixed coast** and **Wind sea and swell**, then press **Compare exposed and sheltered**. This copies B's surface to A and shelters B from local wind. Both globes receive the same offshore weather. Press **Play** or jump to a tick. At site 152, try lowering **Swell input** to zero. Only the exposed side should still have waves.
+
+![Matched coasts under the same offshore winds, with only B sheltered](examples/waves.png)
+
+Amber indicates local wind waves and turquoise indicates incoming swell. Arrows show the net direction of swell energy. Click water to inspect a local profile. Increase **Shelf depth loss** to see how shallow water changes the outgoing power. **Hydros JSON** opens that site's local experiment in the [Swell lab](../hydros/dist/hydros.html). The [field notes](STUDY.md#wind-sea-and-swell) describe the separate regional and local scales.
+
+```sh
+./study mundus --preset "Mixed coast" --set layer=waves --set left=mixed --set shelter=100 \
+  --set site=152 --preview out/waves.png --export rightSite=out/calm.json --export field=out/waves.zip
+./study hydros --input out/calm.json --export report=out/swell-budget.json
+```
+
 ## Fly between the clouds
 
 ![Upper streaks and the middle cloud deck on Fast jets](examples/flight.jpg)

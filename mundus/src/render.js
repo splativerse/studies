@@ -25,6 +25,7 @@ export const palettes = {
 export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0) {
   const { settings, medium, boundary, terrain } = field
   const { at } = weather(field)
+  const waves = layer === 'waves' && field.waves
   const w = {},
     air = !!settings.pressure,
     gas = palettes[medium],
@@ -56,6 +57,28 @@ export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0) {
         y = ct * up + st * d,
         x = c * forward - s * u,
         z = c * u + s * forward
+      if (layer === 'waves') {
+        const sea = waves && waves.sample(x, y, z, w)
+        const light = 0.55 + 0.45 * d
+        if (!sea) {
+          const h =
+            1 +
+            0.22 * noise(16 * x, 16 * y, 16 * z) +
+            0.1 * noise(48 * x, 48 * y, 48 * z) +
+            0.48 * boundary.sample(x, y, z, w).heightKm
+          pixels.set([63 * h * light, 67 * h * light, 70 * h * light, 255], p)
+        } else {
+          const energy = sea.windSeaJm2 + sea.swellJm2
+          const warm = clamp((sea.windSeaJm2 / Math.max(1e-10, energy) - 0.2) * 2.5)
+          const gain = 1 - Math.exp(-sea.hsM * 2)
+          const ice = boundary.sample(x, y, z, w).ice / Math.max(w.wet, 0.001)
+          const red = mix(9 + gain * mix(24, 255, warm), 202, ice)
+          const green = mix(35 + gain * mix(215, 120, warm), 221, ice)
+          const blue = mix(72 + gain * mix(153, -40, warm), 241, ice)
+          pixels.set([red * light, green * light, blue * light, 255], p)
+        }
+        continue
+      }
       at(x, y, z, w)
       if (!air) boundary.sample(x, y, z, w)
       const sun = 0.12 + 0.9 * Math.pow(clamp(-0.65 * u + 0.37 * up + 0.68 * d), 0.72)

@@ -35,12 +35,13 @@
 <button id="next" title="Advance three hours">+3 h</button>
 <label>Longitude <input id="longitude" type="range" min="-180" max="180"><output id="angle"></output></label>
 </div>
-<div class="bar"><h3>Parcel inspector · east → · common scale</h3><label>Site <input id="site" type="number" min="0" max="511" required></label></div>
+<div class="bar"><h3 id="inspector">Parcel inspector · east → · common scale</h3><label>Site <input id="site" type="number" min="0" max="511" required></label></div>
 <div id="values"></div>
 </section>
 <aside>
 <section id="world"><h3>Planet</h3></section>
 <section id="flightControls" hidden><h3>Between decks</h3></section>
+<section id="waveControls" hidden><h3>Wind sea and swell</h3><button id="shelterTest" title="Match A to B’s surface and quiet the local wind on B">Compare exposed and sheltered</button></section>
 <section id="lower"><h3>Ventus · circulation</h3><button id="vary">Next seeded circulation</button></section>
 <details id="polarControls"><summary>Poles and equator</summary><button id="north">North pole / equator</button></details>
 <section id="upper"><h3>Vertical exchange</h3></section>
