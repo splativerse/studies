@@ -3,7 +3,7 @@ import { classify, defaults, surface } from './model.js'
 
 // Orbis conventions. World inventories are percentages of total mass.
 export const jupiterMass = 318
-const bands = ['Frigid', 'Cold', 'Cool', 'Temperate', 'Warm', 'Hot', 'Torrid']
+export const bands = ['Frigid', 'Cold', 'Cool', 'Temperate', 'Warm', 'Hot', 'Torrid']
 export const temperature = (kelvin) => bands[[90, 170, 250, 330, 500, 1000].filter((t) => kelvin >= t).length]
 const scales = {
   Earth: [0.002, 0.02, 0.2, 2, 10],
@@ -41,6 +41,7 @@ export const blank = {
   liquid: 'Water',
   depth: 3.7,
   floor: 'None',
+  surfaceIce: 'Unspecified',
 }
 export const choices = {
   shape: ['Auto', 'Round', 'Irregular'],
@@ -49,13 +50,14 @@ export const choices = {
   heating: ['Unknown', 'Radiative', 'Greenhouse', 'Runaway greenhouse', 'Internally heated'],
   liquid: ['Water', 'Methane', 'Hydrocarbons', 'Ammonia', 'Other'],
   floor: ['None', 'VI', 'VII'],
+  surfaceIce: ['Unspecified', 'Water ice', 'Nitrogen ice', 'Methane ice'],
 }
 export function silicates(q) {
   const left = 100 - (q.metal + q.carbon + q.water + q.other + q.gas)
   return Math.abs(left) < 1e-12 ? 0 : left
 }
 export function validateWorld(input) {
-  input = { ...climateDefaults, ...input }
+  input = { ...climateDefaults, surfaceIce: blank.surfaceIce, ...input }
   const q = {}
   for (const k of Object.keys(blank)) {
     const v = input[k]
@@ -98,6 +100,19 @@ function exposure(q, hidden) {
     return 'Ice-floored ocean'
   return 'Global ocean'
 }
+// The grid groups by the exposed terrain or envelope. Keep the pressure,
+// liquid, bulk and mass labels independent of this browsing category.
+function regime(q, surface, family) {
+  if (surface === 'No exposed surface') return family === 'Jupiter' ? 'Hydrogen giants' : 'Deep envelopes'
+  if (surface === 'Lakes') return 'Lake basins'
+  if (surface === 'Seas') return 'Coastlands'
+  if (surface.endsWith('ocean')) return 'Ocean cover'
+  if (q.surfaceIce === 'Water ice') return 'Ice crust'
+  if (q.surfaceIce === 'Nitrogen ice' || q.surfaceIce === 'Methane ice') return 'Volatile ice'
+  if (surface === 'Airless') return 'Bare ground'
+  if (surface === 'Dry') return 'Dry ground'
+  return 'Unknown'
+}
 export function taxonomy(q) {
   const [composition, ...overlap] = bulk(q)
   const family =
@@ -109,15 +124,32 @@ export function taxonomy(q) {
   const wet = ['Lakes', 'Seas', 'Ice-floored ocean', 'Global ocean'].includes(surface)
   const thermal = temperature(q.temp ?? q.equilibrium)
   const conditions = climate(q, hidden)
+  const group = regime(q, surface, family)
+  const ice = hidden || (wet && q.coverage === 100) ? 'Unspecified' : (q.surfaceIce ?? 'Unspecified')
   const name = [
     q.temp === null ? thermal + ' (equilibrium)' : thermal,
-    surface === 'Unknown' ? 'Surface unknown' : surface,
+    ...(surface === 'Dry' && ice !== 'Unspecified'
+      ? []
+      : [surface === 'Unknown' ? 'Surface unknown' : surface]),
+    ...(ice === 'Unspecified' ? [] : [ice]),
     composition,
     mass ? mass.name + ' class' : 'Irregular body',
     ...(['Unknown', 'Airless', 'Deep envelope'].includes(conditions.pressure) ? [] : [conditions.air]),
     ...(conditions.heating === 'Unknown' ? [] : [conditions.heating]),
   ].join(' · ')
-  const t = { thermal, surface, composition, overlap, mass, name, hidden, wet, ...conditions }
+  const t = {
+    thermal,
+    regime: group,
+    ice,
+    surface,
+    composition,
+    overlap,
+    mass,
+    name,
+    hidden,
+    wet,
+    ...conditions,
+  }
   return { ...t, check: screen(q, t) }
 }
 

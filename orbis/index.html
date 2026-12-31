@@ -71,6 +71,19 @@
           grid-template-columns: repeat(6, minmax(0,1fr));
           gap: 6px;
         }
+        #examples[hidden], #classGrid button[hidden] { display: none; }
+        #gridToggle { color: #94e5d0; background: #ffffff08; border: 1px solid #ffffff26; padding: 5px 10px; font-size: 12px; }
+        #classPanel { min-width: 0; }
+        #gridPanel { max-width: 100%; overflow-x: auto; }
+        #gridPanel p { color: #b8cada; font-size: 12px; margin: 8px 0; }
+        #classGrid { width: 100%; min-width: 540px; table-layout: fixed; border-collapse: collapse; }
+        #classGrid th { color: #c7d5e4; font-weight: 500; font-size: 12px; padding: 6px 0; }
+        #classGrid th:first-child { width: 110px; text-align: left; }
+        #classGrid td, #classGrid tbody th { border-top: 1px solid #ffffff14; }
+        #classGrid td { padding: 1px; }
+        #classGrid button { display: block; width: 100%; padding: 1px; border: 1px solid transparent; background: transparent; }
+        #classGrid canvas { display: block; width: 100%; max-width: 58px; margin: auto; aspect-ratio: 1; }
+        #classGrid button:is(:hover,[aria-pressed=true]) { background: #84ead719; border-color: #86e5cf; }
         #examples button {
           background: #ffffff06;
           border: 1px solid #ffffff18;
@@ -410,7 +423,12 @@
       <div class="grid">
         <section id="classPanel" hidden>
           <div class="space">
-            <div class="kicker">Reference worlds · shared seed</div>
+            <div class="pair"><div class="kicker">Planet classes · shared seed</div>
+              <button id="gridToggle" aria-controls="gridPanel">Temperature grid</button></div>
+            <div id="gridPanel" hidden>
+              <table id="classGrid" aria-label="Worlds by surface or envelope and temperature"></table>
+              <p>Select a world to edit it. The outline tracks your inputs. Empty cells have no example in this set.</p>
+            </div>
             <div id="examples"></div>
           </div>
           <h2 id="designation" aria-live="polite"></h2>
@@ -433,7 +451,7 @@
             <div id="worldBudget" class="planetInputs"></div>
             <div id="worldPhase" class="planetInputs"></div>
             <hr />
-            <h3>Surface liquids</h3>
+            <h3>Surface ice and liquids</h3>
             <div id="worldSurface" class="planetInputs"></div>
             <p id="surfaceHelp" class="summary"></p>
             <p class="summary">The check uses pure liquids at a single temperature. It cannot establish long-term climate stability.</p>
@@ -577,7 +595,7 @@
           <label><input type="checkbox" id="hold-body" /> Mass and composition</label>
           <label><input type="checkbox" id="hold-thermal" /> Temperatures and heating</label>
           <label><input type="checkbox" id="hold-air" /> Pressure and gas</label>
-          <label><input type="checkbox" id="hold-surface" /> Liquids</label>
+          <label><input type="checkbox" id="hold-surface" /> Surface ice and liquids</label>
           <button id="generateCases">Generate table</button>
         </div>
         <small id="held"></small>
@@ -596,6 +614,7 @@
       <section id="rings" class="panel" style="margin-top: 16px">
         <div class="pair">
           <h2>Debris rings</h2>
+          <a href="../../small/dist/small.html">Inspect ring profiles in Small Bodies ↗</a>
           <div class="row">
             <button id="disk-impact">Collision debris</button
             ><button id="disk-tides">Tidal disruption</button>

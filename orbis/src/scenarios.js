@@ -48,7 +48,13 @@ const surfaces = [
   [30, 'Ammonia', 1],
   [100, 'Water', 30],
   [100, 'Water', 220, 'VII'],
-].map(([coverage, liquid, depth, floor = 'None']) => ({ coverage, liquid, depth, floor }))
+].map(([coverage, liquid, depth, floor = 'None']) => ({
+  coverage,
+  liquid,
+  depth,
+  floor,
+  surfaceIce: blank.surfaceIce,
+}))
 
 export function scenarios(fixed = null) {
   const rows = []
@@ -90,6 +96,7 @@ export function csv(rows, seed) {
       'classification',
       'temperatureBasis',
       'pressureClass',
+      'regime',
       ...fields,
     ]),
     ...rows.map(({ id, q, t }) =>
@@ -101,6 +108,7 @@ export function csv(rows, seed) {
         t.name,
         t.basis,
         t.pressure,
+        t.regime,
         ...fields.map((k) => q[k]),
       ]),
     ),

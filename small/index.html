@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Small Bodies · Rings and visitors</title>
+  <script src="../theme.js"></script>
+  <style>/* STYLE */</style>
+  <link rel="stylesheet" href="../theme.css">
+  <style>
+    main {max-width:1500px}
+    #sky {width:100%;display:block;border-radius:12px;touch-action:pan-y;cursor:ew-resize}
+    #settings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+    #settings label {margin:0; font-size:13px}
+    #settings h3 {grid-column:1/-1;margin:10px 0 0}
+    #settings output {display:block;float:none;margin-bottom:1px;font-size:14px}
+    #settings input {margin:4px 0}
+    .pair {gap:12px}
+    .grid {grid-template-columns:minmax(0,1fr) minmax(360px,30%)}
+    .facts {margin:14px 0}
+    #chart {display:block;width:100%;height:68px;margin:8px 0}
+    #readings {grid-template-columns: repeat(auto-fit,minmax(130px,1fr))}
+    #caption {margin-top:14px}
+    .toolbar {margin-bottom:14px}
+    #topic {margin-top:18px}
+    #seed {width:110px}
+    #mode[hidden] {display:none}
+    @media(max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:580px){header{flex-wrap:wrap}.tag{display:none}#settings{gap:8px}}
+  </style>
+</head>
+<body>
+  <nav id="study-nav" data-current="small" aria-label="Studies"></nav>
+  <script src="../studies.js"></script>
+  <header>
+    <div class="brand">Small Bodies</div><span class="tag">Rings and visitors</span>
+    <div id="theme" role="group" aria-label="Color theme"></div>
+    <nav><button id="guide">Field notes</button><button id="open">Open</button><input type="file" hidden id="file" accept=".json"><button id="save" class="primary">Save study</button></nav>
+  </header>
+  <main>
+    <div class="pair">
+      <div><div class="kicker" id="kind"></div><h1 id="title"></h1></div>
+      <div class="row"><label>Seed <input type="number" id="seed" value="1729" min="1" max="4294967295"></label><button id="roll">New seed</button><label id="varyLabel" hidden><input type="checkbox" id="vary"> Vary shape</label></div>
+    </div>
+    <div class="row tabs" id="cases"></div>
+    <div class="grid">
+      <section>
+        <canvas id="sky" width="1080" height="608" aria-label="Drag horizontally to change orbital time or rotate the body"></canvas>
+        <div class="facts" id="readings"></div>
+        <div class="panel" id="profile">
+          <div class="pair"><h3>Normal optical depth</h3><span id="bounds" class="muted"></span></div>
+          <canvas id="chart" width="1000" height="80" aria-label="Mean optical depth by radius from inside to outside"></canvas>
+          <div class="pair" id="mode"><div class="row"><button id="splats">Gaussian splats</button><button id="flat">Thin disk</button></div><button id="export">Export field</button></div>
+        </div>
+        <p id="caption"></p>
+      </section>
+      <aside class="panel">
+        <div class="pair toolbar"><h2 id="controls"></h2><button id="reset">Reset</button></div>
+        <div id="settings"></div>
+        <p id="topic"></p>
+      </aside>
+    </div>
+  </main>
+  <dialog id="notes">
+    <form method="dialog"><h2>Field notes</h2><button>Close</button></form>
+    <h3>Look along the ring plane</h3>
+    <p>Try Broken arcs, then drag across the picture. The inner arcs overtake the outer ones. The chart shows optical depth averaged around each orbit. The thin disk samples that profile with a moving density variation. The Gaussian view spreads the same material through a layer with finite thickness. Compare the gaps at a low opening angle.</p>
+    <p>R measures distance from the host’s centre in host radii. The fluid Roche estimate is a guide. The study places an initial unit of debris in orbit, adds a steady supply and removes a fraction per unit time. Feed is in initial units per million years. The two clocks separate long-term loss from motion over hours. Host colour and shading are illustrative.</p>
+    <h3>Build up a loose surface</h3>
+    <p>New seed keeps your sliders fixed. Turn on Vary shape to generate proportions, ridges and impacts from the preset and displayed seed. It runs immediately and whenever the seed changes. Turn it off to keep those values while you explore other seeds.</p>
+    <p>Choose Loose aggregate. Move Rubble clumps to zero to reveal the underlying figure. Raise it to grow two sizes of overlapping metaballs. Rotate the mesh and use View tilt to inspect the ends. The view refits as you turn it.</p>
+    <p>In Ridged oblong, set Impact count to zero, one and then two. Watch a basin cut the crest and a younger crater bite into the rim. Basin / breadth sets the largest nominal crater diameter relative to body width. Wear softens the excavation and raised rim. The seed controls placement.</p>
+    <h3>Follow a visitor</h3>
+    <p>Move Oort cloud from 100% to 0% to bring the same nucleus from aphelion to perihelion. Position is a fraction of the angular path from closest approach, with negative values inbound. Open paths stop just short of infinity. Solar heating alone sets the temperature estimate. Activity is a water-ice proxy. Tail length and portrait size are illustrative.</p>
+    <p>The visitor is one possible elongated shape inspired by 1I/ʻOumuamua. An open trajectory alone cannot establish an interstellar origin. Material sliders are appearance controls. Length sets the approximate end-to-end scale.</p>
+    <a href="../../orbis/dist/orbis.html#frost">Compare frost-covered worlds in Orbis ↗</a>
+  </dialog>
+  <script>/* APP */</script>
+</body>
+</html>

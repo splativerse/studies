@@ -145,6 +145,16 @@ export function worldSampler(
       if (q) {
         if (q.carbon > 25) rgb = blend(rgb, [54, 47, 64], 0.72 + 0.18 * c)
         if (q.metal > 50) rgb = blend(rgb, [156, 148, 143], 0.7 + 0.18 * a)
+        // A thin, mobile frost fills low terrain. This is an illustrative
+        // solid deposit in body coordinates, independent of the waterline.
+        if (type.regime === 'Volatile ice') {
+          const fill = clamp(0.48 - 3.4 * broad + 0.28 * y * y)
+          const stain = clamp(0.44 + 0.45 * c - 0.32 * y + 0.12 * grainy)
+          const upland = blend([201, 178, 153], [116, 61, 45], stain)
+          const frost = type.ice === 'Nitrogen ice' ? [232, 227, 205] : [205, 216, 222]
+          rgb = blend(upland, frost, fill)
+          h *= 1 - 0.92 * fill
+        }
         if (broad < line) {
           const shallow = clamp(1 - (line - broad) * 4)
           const sea =

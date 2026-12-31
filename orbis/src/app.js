@@ -497,6 +497,8 @@ function openCases() {
 }
 $('experiments').append(button('What if ↓', openCases))
 if (location.hash === '#whatif') openCases()
+else if (location.hash === '#frost') choose(classMode, climates['Frost plains'])
+else if (location.hash === '#grid') choose(classMode)
 else if (location.hash === '#venus') choose(classMode, climates.Venus)
 else
   choose(location.hash === '#classes' ? classMode : location.hash === '#impact' ? impactMode : 'Growth paths')

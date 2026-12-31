@@ -52,6 +52,11 @@
       paper: 'light-dark(#c6dfd9, #1d4243)', ink: 'light-dark(#144d47, #acf2db)',
     },
     {
+      id: 'small', title: 'Small Bodies', field: 'Rings and visitors',
+      description: 'Follow clumps of orbiting debris, carve craters into an asteroid or bring a comet close to the Sun.',
+      paper: 'light-dark(#e8dacc, #433b3a)', ink: 'light-dark(#613b24, #f9dfbe)',
+    },
+    {
       id: 'astra', title: 'Astra', field: 'Stars',
       description: 'Compare stellar spectra, luminosities and the energy reaching a planet’s orbit.',
       paper: 'light-dark(#d5ddf2, #2c3254)', ink: 'light-dark(#414785, #c8ceff)',
@@ -68,7 +73,7 @@
     },
   ]
   const path = id => id + '/dist/' + id + '.html'
-  const href = id => id === 'geologist' ? path('planet') + '?v=9#geologist' : path(id) + '?v=9'
+  const href = id => id === 'geologist' ? path('planet') + '?v=10#geologist' : path(id) + '?v=10'
   const number = n => String(n).padStart(2, '0')
   const catalog = document.getElementById('catalog')
   if (catalog) {

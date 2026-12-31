@@ -4,6 +4,7 @@ import { scenarios, csv, requestLabel } from './scenarios.js'
 export function scenarioTable(getWorld, select) {
   const columns = [
     ['Bulk class', ({ t }) => t.composition],
+    ['Surface or envelope', ({ t }) => t.regime],
     ['Temperature', ({ t }) => t.thermal],
     ['Atmosphere', ({ t }) => t.air],
     ['Liquid request', ({ q }) => requestLabel(q)],
@@ -100,7 +101,7 @@ export function scenarioTable(getWorld, select) {
             ? ''
             : fmt(q.pressure) + ' bar' + (t.gas === 'Unknown' || t.gas === 'None' ? '' : ' · ' + t.gas),
       )
-      cell(requestLabel(q), t.surface)
+      cell(requestLabel(q), t.ice === 'Unspecified' ? t.surface : t.ice)
       cell(t.check.status, t.check.reasons.join(' ') || 'No conflict in the checks applied.')
     }
   }

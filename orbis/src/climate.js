@@ -6,6 +6,20 @@ export function pressureClass(bar) {
 }
 export const climateDefaults = { equilibrium: null, atmosphere: 'Unknown', heating: 'Unknown' }
 export const climates = {
+  'Frost plains': {
+    // Pluto analogue. Bulk inventories are illustrative, in mass percent.
+    mass: 0.00218,
+    temp: 41,
+    metal: 12,
+    water: 30,
+    carbon: 0.2,
+    other: 0.1,
+    pressure: 1e-5,
+    atmosphere: 'N₂',
+    coverage: 0,
+    depth: 0,
+    surfaceIce: 'Nitrogen ice',
+  },
   Mercury: {
     mass: 0.055,
     temp: 440,
@@ -124,6 +138,15 @@ export function screen(q, t) {
       review.push('Check whether this thin gas column can sustain the proposed warming.')
     else if (t.delta !== null && t.delta <= 0)
       review.push('There is no positive temperature offset to explain.')
+  }
+  if (q.surfaceIce && q.surfaceIce !== 'Unspecified') {
+    if (t.hidden || (t.wet && q.coverage === 100)) excluded.push('No exposed ground for the requested ice.')
+    if (q.surfaceIce === 'Water ice' && (!q.water || q.phase !== 'Condensed'))
+      excluded.push('The inventory has no condensed water for the crust.')
+    if (q.surfaceIce === 'Nitrogen ice' && !q.other) excluded.push('Include nitrogen in other volatiles.')
+    if (q.surfaceIce === 'Methane ice' && !q.carbon) excluded.push('Include methane in carbon compounds.')
+    const limit = { 'Water ice': 273.16, 'Nitrogen ice': 63.14, 'Methane ice': 90.67 }[q.surfaceIce]
+    if (T !== null && T >= limit) review.push('Check local temperatures and pressure for solid ice.')
   }
   if (q.coverage > 0) {
     if (t.hidden) excluded.push('A deep envelope hides the proposed liquid surface.')

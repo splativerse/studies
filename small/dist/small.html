@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Small Bodies · Rings and visitors</title>
+  <script>// Run in the head so the first paint uses the saved choice.
+;(() => {
+  const key = 'splativerse.studies.theme'
+  const system = matchMedia('(prefers-color-scheme: dark)')
+  const root = document.documentElement
+  let preference = 'system'
+
+  function apply() {
+    const scheme = preference === 'system' ? (system.matches ? 'dark' : 'light') : preference
+    if (root.style.colorScheme !== scheme) {
+      root.style.colorScheme = scheme
+      window.dispatchEvent(new Event('themechange'))
+    }
+    // File URLs and privacy settings can give each document separate storage.
+    for (const link of document.querySelectorAll('a[data-study]')) {
+      const target = new URL(link.href)
+      target.searchParams.set('theme', preference)
+      link.href = target.href
+    }
+    for (const button of document.querySelectorAll('#theme button'))
+      button.setAttribute('aria-pressed', String(button.value === preference))
+  }
+
+  function restore() {
+    try {
+      const saved = localStorage.getItem(key)
+      preference = saved === 'light' || saved === 'dark' ? saved : 'system'
+    } catch {
+      // Storage may be disabled, especially for a standalone file.
+    }
+    apply()
+  }
+
+  const url = new URL(location.href)
+  const incoming = url.searchParams.get('theme')
+  if (['system', 'light', 'dark'].includes(incoming)) {
+    preference = incoming
+    apply()
+    // Consume the handoff once so a reload respects later changes.
+    url.searchParams.delete('theme')
+    try {
+      history.replaceState(history.state, '', url)
+    } catch {
+      // Some browsers disallow rewriting local file URLs.
+    }
+  } else {
+    restore()
+  }
+  system.addEventListener('change', apply)
+  window.addEventListener('storage', (event) => {
+    if (event.key === key || event.key === null) restore()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) restore()
+  })
+  document.addEventListener('DOMContentLoaded', () => {
+    const group = document.getElementById('theme')
+    for (const [value, label, icon] of [
+      ['system', 'Follow system', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>'],
+      ['light', 'Light mode', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'],
+      ['dark', 'Dark mode', '<path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>'],
+    ]) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.value = value
+      button.title = label
+      button.setAttribute('aria-label', label)
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">' + icon + '</svg>'
+      button.onclick = () => {
+        preference = value
+        try {
+          localStorage.setItem(key, value)
+        } catch {
+          // Still apply the choice for this page.
+        }
+        apply()
+      }
+      group.append(button)
+    }
+    apply()
+  })
+})()
+</script>
+  <style>:root {
+  --ink: light-dark(#202e33, #ebf2f3);
+  --paper: light-dark(#f6f6f0, #101820);
+  --panel: light-dark(#fff, #1b2732);
+  --muted: light-dark(#51616b, #afbdc9);
+  --line: light-dark(#ced6d5, #374552);
+  --accent: light-dark(#086866, #85dccf);
+  --tint: light-dark(#d9ebe7, #213f43);
+  --space: #101c29;
+  --mono: 12px ui-monospace, monospace;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  accent-color: var(--accent);
+}
+body.astra {
+  --accent: light-dark(#5750a4, #c5c0ff);
+  --tint: light-dark(#e4e2f5, #332f50);
+  --space: #131624;
+  accent-color: var(--accent);
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+header,
+header nav,
+.row,
+.pair,
+.switch,
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header {
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.brand,
+h1,
+h2 {
+  font:
+    normal 32px/1.1 Georgia,
+    serif;
+  letter-spacing: -1.1px;
+}
+.brand svg {
+  color: var(--accent);
+}
+h1 {
+  font-size: clamp(31px, 3vw, 44px);
+}
+h2 {
+  font-size: 27px;
+}
+p,
+.muted {
+  color: var(--muted);
+}
+.tag {
+  margin-left: 12px;
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
+  color: var(--muted);
+}
+button,
+select,
+input {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  min-width: 0;
+}
+button,
+select,
+input[type='number'] {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 11px;
+  font-size: 13px;
+}
+button:hover,
+select:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+button[aria-pressed='true'],
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--paper);
+}
+button:focus-visible,
+a:focus-visible,
+canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 16px;
+  margin: 6px 0 0;
+}
+input[type='number'] {
+  width: 110px;
+  cursor: text;
+  font: var(--mono);
+}
+a {
+  color: var(--accent);
+}
+.row,
+.pair {
+  flex-wrap: wrap;
+}
+.pair {
+  justify-content: space-between;
+}
+main {
+  max-width: 1610px;
+  margin: auto;
+  padding: clamp(16px, 2.3vw, 40px);
+}
+.kicker,
+h3 {
+  font:
+    600 11px ui-monospace,
+    monospace;
+  letter-spacing: 1.35px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kicker {
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.intro {
+  margin-top: 9px;
+  font-size: 15px;
+}
+.tabs {
+  margin: 20px 0 18px;
+  gap: 5px;
+}
+.tabs button {
+  padding: 6px 11px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 28%);
+  align-items: start;
+  gap: 18px;
+}
+.panel,
+details.settings {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 18px;
+  background: var(--panel);
+  min-width: 0;
+}
+.panel + .panel,
+.panel + details,
+details + .panel {
+  margin-top: 14px;
+}
+.space {
+  background: var(--space);
+  color: #eef4f8;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 16px;
+}
+.space p,
+.space h3 {
+  color: #becdd9;
+}
+.space .kicker {
+  color: #90dbcc;
+}
+.disc {
+  position: relative;
+  max-width: 260px;
+  margin: auto;
+  --guide-bottom: 3px;
+  --guide-left: 3px;
+}
+.sphere {
+  display: block;
+  width: 100%;
+  margin: auto;
+  max-width: 260px;
+  filter: drop-shadow(0 4px 9px #0004);
+}
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  margin: 14px 0;
+}
+.facts div {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  min-width: 0;
+}
+.facts span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.facts b {
+  font:
+    500 15px/1.65 ui-monospace,
+    monospace;
+  letter-spacing: -0.4px;
+}
+label {
+  font-size: 13px;
+}
+output,
+.mono {
+  font: var(--mono);
+  color: var(--accent);
+}
+label.control {
+  display: block;
+  margin: 16px 0 5px;
+}
+label.control output {
+  float: right;
+}
+.summary {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.summary strong {
+  color: var(--ink);
+}
+hr {
+  height: 1px;
+  border: 0;
+  background: var(--line);
+  margin: 16px 0;
+}
+small {
+  font-size: 12px;
+}
+.read {
+  margin: 14px 0 0;
+}
+canvas.plot {
+  width: 100%;
+  display: block;
+  touch-action: pan-y;
+}
+dialog {
+  max-width: 720px;
+  width: 93vw;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 28px;
+  line-height: 1.65;
+}
+dialog::backdrop {
+  background: #040d1baa;
+}
+dialog form {
+  position: sticky;
+  top: 0;
+  float: right;
+}
+dialog p,
+dialog h3 {
+  margin-top: 14px;
+}
+dialog h3 {
+  color: var(--accent);
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+details p {
+  margin: 8px 0;
+}
+@media (max-width: 970px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .tag {
+    display: none;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
+    gap: 12px;
+  }
+  aside > .panel + .panel {
+    margin-top: 0;
+  }
+}
+@media (max-width: 660px) {
+  header {
+    padding: 10px 14px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-size: 27px;
+  }
+  .panel,
+  .space,
+  details.settings {
+    padding: 13px;
+  }
+  header nav {
+    gap: 6px;
+  }
+  header nav button {
+    padding: 7px 9px;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  header #theme + nav {
+    width: 100%;
+  }
+  .grid {
+    gap: 12px;
+  }
+  aside {
+    display: block;
+  }
+  aside > .panel + .panel {
+    margin-top: 12px;
+  }
+  .intro {
+    font-size: 14px;
+  }
+}
+
+#traces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#kernels {
+  gap: 5px;
+}
+#kernels button {
+  flex: 1;
+  padding-inline: 6px;
+}
+#kernelCount {
+  display: block;
+  margin: 12px 0 0;
+}
+#splats {
+  margin-top: 16px;
+  scroll-margin-top: 12px;
+}
+#splats .grid {
+  margin-top: 20px;
+}
+.field-stage {
+  --guide-bottom: 40px;
+  position: relative;
+  background: #050711;
+  border-radius: 9px;
+  height: clamp(310px, 43vw, 585px);
+  overflow: hidden;
+  color: #d1d8e8;
+  font: var(--mono);
+}
+.field-stage canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+#bodyCPU {
+  pointer-events: none;
+}
+.field-stage span {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  pointer-events: none;
+}
+.field-stage #count {
+  top: 12px;
+  bottom: auto;
+}
+#splats [hidden] {
+  display: none;
+}
+#splats .read {
+  margin-top: 14px;
+}
+@media (max-width: 760px) {
+  .field-stage {
+    height: min(90vw, 450px);
+  }
+}
+</style>
+  <style>:root {
+  color-scheme: light dark;
+}
+#theme {
+  display: flex;
+  flex: none;
+  min-width: 102px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: light-dark(#00000006, #00000030);
+}
+#theme button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 30px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+}
+#theme svg {
+  width: 17px;
+  height: 17px;
+}
+#theme button:hover {
+  background: light-dark(#00000009, #ffffff14);
+  color: inherit;
+}
+#theme button[aria-pressed='true'] {
+  background: light-dark(white, #ffffff30);
+  box-shadow: 0 1px 3px #0002;
+  color: inherit;
+}
+#theme button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+#theme + nav {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    row-gap: 9px;
+  }
+  #theme button {
+    width: 36px;
+    height: 34px;
+  }
+  #theme + nav {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
+
+:root {
+  --study-nav-height: 36px;
+}
+#study-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: var(--study-nav-height);
+  padding-inline: 22px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font: 500 12px system-ui, sans-serif;
+}
+#study-nav > div {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#study-nav a,
+#study-nav span {
+  display: flex;
+  align-items: center;
+  flex: none;
+  color: inherit;
+  text-decoration: none;
+}
+#study-nav > a {
+  gap: 7px;
+  margin-right: 20px;
+}
+#study-nav > a::after {
+  content: '';
+  width: 1px;
+  height: 14px;
+  background: var(--line);
+  margin-left: 13px;
+}
+#study-nav svg {
+  width: 14px;
+  height: 14px;
+}
+#study-nav [aria-current],
+#study-nav a:hover,
+#study-nav a:focus-visible {
+  color: var(--ink);
+}
+#study-nav [aria-current] {
+  font-weight: 650;
+  border-bottom: 2px solid currentColor;
+  padding-top: 2px;
+}
+#study-nav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (max-width: 560px) {
+  #study-nav {
+    padding-inline: 10px;
+  }
+  #study-nav > a {
+    margin-right: 10px;
+    gap: 4px;
+  }
+  #study-nav > a::after {
+    margin-left: 6px;
+  }
+  #study-nav > div {
+    gap: 14px;
+  }
+}
+</style>
+  <style>
+    main {max-width:1500px}
+    #sky {width:100%;display:block;border-radius:12px;touch-action:pan-y;cursor:ew-resize}
+    #settings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+    #settings label {margin:0; font-size:13px}
+    #settings h3 {grid-column:1/-1;margin:10px 0 0}
+    #settings output {display:block;float:none;margin-bottom:1px;font-size:14px}
+    #settings input {margin:4px 0}
+    .pair {gap:12px}
+    .grid {grid-template-columns:minmax(0,1fr) minmax(360px,30%)}
+    .facts {margin:14px 0}
+    #chart {display:block;width:100%;height:68px;margin:8px 0}
+    #readings {grid-template-columns: repeat(auto-fit,minmax(130px,1fr))}
+    #caption {margin-top:14px}
+    .toolbar {margin-bottom:14px}
+    #topic {margin-top:18px}
+    #seed {width:110px}
+    #mode[hidden] {display:none}
+    @media(max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:580px){header{flex-wrap:wrap}.tag{display:none}#settings{gap:8px}}
+  </style>
+</head>
+<body>
+  <nav id="study-nav" data-current="small" aria-label="Studies"></nav>
+  <script>// One catalogue for the landing page and the navigation in each standalone build.
+;(() => {
+  const studies = [
+    {
+      id: 'plantae', title: 'Plantae', field: 'Vegetation',
+      description: 'Grow a specimen or a stand. Vary light, moisture and seasonal stress.',
+      paper: 'light-dark(#dce6d3, #2c483c)', ink: 'light-dark(#305840, #c2e5c3)',
+    },
+    {
+      id: 'botanist', title: 'Botanist', field: 'Plant communities',
+      description: 'Follow a climate gradient and see where neighboring plant communities overlap.',
+      paper: 'light-dark(#e2e4c7, #364935)', ink: 'light-dark(#49602b, #d7ecaa)',
+    },
+    {
+      id: 'lithos', title: 'Lithos', field: 'Geology',
+      description: 'Compare rock and ice through formation, fracture and weathering.',
+      paper: 'light-dark(#ecdfcc, #513e31)', ink: 'light-dark(#8d4c29, #ffd0a6)',
+    },
+    {
+      id: 'atmos', title: 'Atmos', field: 'Atmospheres',
+      description: 'Mix gases, build cloud systems and test how light travels through them.',
+      paper: 'light-dark(#97b7d2, #23425f)', ink: 'light-dark(#123b5e, #c0e3ff)',
+    },
+    {
+      id: 'planet', title: 'Planet Lab', field: 'Terrain and climate',
+      description: 'Build a world from its crust to its clouds. Compare winds, seas and weather on two globes.',
+      paper: 'light-dark(#b5d1dc, #20394e)', ink: 'light-dark(#204557, #b5edff)',
+    },
+    {
+      id: 'geologist', title: 'Geologist', field: 'Landforms and strata',
+      description: 'Inspect a landscape from orbit to a terrain tile. Trace faults, eruptions, impacts and drainage.',
+      paper: 'light-dark(#eedbc6, #49352b)', ink: 'light-dark(#733e21, #ffd1a3)',
+    },
+    {
+      id: 'hydros', title: 'Hydros', field: 'Liquids',
+      description: 'Set waves in motion across seawater, methane lakes and molten basalt.',
+      paper: 'light-dark(#c4e2df, #1e4445)', ink: 'light-dark(#095a5d, #9fe3df)',
+    },
+    {
+      id: 'sonus', title: 'Sonus', field: 'Acoustics',
+      description: 'Follow a breaking wave or a thunderclap through air, water and rock.',
+      paper: 'light-dark(#ded7eb, #39314e)', ink: 'light-dark(#553a83, #d6c1ff)',
+    },
+    {
+      id: 'animalia', title: 'Animalia', field: 'Bioacoustics',
+      description: 'Track individual calls and hear which frequencies reach a distant listener.',
+      paper: 'light-dark(#f1d8d1, #513039)', ink: 'light-dark(#923f4b, #ffc8b6)',
+    },
+    {
+      id: 'orbis', title: 'Orbis', field: 'Planetary evolution',
+      description: 'Follow a population from small clumps to giant planets and compare the histories of their shells.',
+      paper: 'light-dark(#c6dfd9, #1d4243)', ink: 'light-dark(#144d47, #acf2db)',
+    },
+    {
+      id: 'small', title: 'Small Bodies', field: 'Rings and visitors',
+      description: 'Follow clumps of orbiting debris, carve craters into an asteroid or bring a comet close to the Sun.',
+      paper: 'light-dark(#e8dacc, #433b3a)', ink: 'light-dark(#613b24, #f9dfbe)',
+    },
+    {
+      id: 'astra', title: 'Astra', field: 'Stars',
+      description: 'Compare stellar spectra, luminosities and the energy reaching a planet’s orbit.',
+      paper: 'light-dark(#d5ddf2, #2c3254)', ink: 'light-dark(#414785, #c8ceff)',
+    },
+    {
+      id: 'nebulae', title: 'Nebulae', field: 'Diffuse structures',
+      description: 'Turn a ring edge-on or follow the light from embedded stars through a stellar nursery.',
+      paper: 'light-dark(#f4dbcd, #492b36)', ink: 'light-dark(#7d3727, #ffd9c1)',
+    },
+    {
+      id: 'cosmos', title: 'Cosmos', field: 'Large-scale structure',
+      description: 'Trace spiral arms, galaxy clusters and the filaments surrounding cosmic voids.',
+      paper: 'light-dark(#d2e1ec, #222e46)', ink: 'light-dark(#254875, #bcdfff)',
+    },
+  ]
+  const path = id => id + '/dist/' + id + '.html'
+  const href = id => id === 'geologist' ? path('planet') + '?v=10#geologist' : path(id) + '?v=10'
+  const number = n => String(n).padStart(2, '0')
+  const catalog = document.getElementById('catalog')
+  if (catalog) {
+    document.getElementById('total').textContent = number(studies.length)
+    for (const [i, study] of studies.entries()) {
+      const link = document.createElement('a')
+      link.href = href(study.id)
+      link.dataset.study = study.id
+      link.style.setProperty('--paper', study.paper)
+      link.style.setProperty('--ink', study.ink)
+      link.innerHTML = `
+        <div class="art">
+          <small>${number(i + 1)} <span>${study.field}</span></small>
+          <img src="previews/${study.id}.png" alt="">
+        </div>
+        <div class="title"><h2>${study.title}</h2><span class="arrow" aria-hidden="true">↗</span></div>
+        <p>${study.description}</p>`
+      catalog.append(link)
+    }
+    return
+  }
+
+  const nav = document.getElementById('study-nav')
+  nav.innerHTML = `
+    <a data-study>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg>
+      Studies
+    </a>
+    <div></div>`
+  const current = nav.dataset.current
+  // Relative links work in a downloaded collection. A single exported file
+  // or an individual study's development server links back to the public site.
+  let base = 'https://splativerse.github.io/studies/'
+  if (location.pathname.endsWith('/' + path(current))) base = '../../'
+  else if (location.pathname.endsWith('/' + current + '/index.html')) base = '../'
+  nav.querySelector('a').href = base + 'index.html'
+  const list = nav.querySelector('div')
+  for (const { id, title } of studies) {
+    const item = document.createElement(id === current ? 'span' : 'a')
+    item.textContent = title
+    if (id === current) {
+      item.setAttribute('aria-current', 'page')
+    } else {
+      item.href = base + href(id)
+      item.dataset.study = id
+    }
+    list.append(item)
+  }
+  const active = list.querySelector('[aria-current]')
+  if (active) list.scrollLeft = active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2
+})()
+</script>
+  <header>
+    <div class="brand">Small Bodies</div><span class="tag">Rings and visitors</span>
+    <div id="theme" role="group" aria-label="Color theme"></div>
+    <nav><button id="guide">Field notes</button><button id="open">Open</button><input type="file" hidden id="file" accept=".json"><button id="save" class="primary">Save study</button></nav>
+  </header>
+  <main>
+    <div class="pair">
+      <div><div class="kicker" id="kind"></div><h1 id="title"></h1></div>
+      <div class="row"><label>Seed <input type="number" id="seed" value="1729" min="1" max="4294967295"></label><button id="roll">New seed</button><label id="varyLabel" hidden><input type="checkbox" id="vary"> Vary shape</label></div>
+    </div>
+    <div class="row tabs" id="cases"></div>
+    <div class="grid">
+      <section>
+        <canvas id="sky" width="1080" height="608" aria-label="Drag horizontally to change orbital time or rotate the body"></canvas>
+        <div class="facts" id="readings"></div>
+        <div class="panel" id="profile">
+          <div class="pair"><h3>Normal optical depth</h3><span id="bounds" class="muted"></span></div>
+          <canvas id="chart" width="1000" height="80" aria-label="Mean optical depth by radius from inside to outside"></canvas>
+          <div class="pair" id="mode"><div class="row"><button id="splats">Gaussian splats</button><button id="flat">Thin disk</button></div><button id="export">Export field</button></div>
+        </div>
+        <p id="caption"></p>
+      </section>
+      <aside class="panel">
+        <div class="pair toolbar"><h2 id="controls"></h2><button id="reset">Reset</button></div>
+        <div id="settings"></div>
+        <p id="topic"></p>
+      </aside>
+    </div>
+  </main>
+  <dialog id="notes">
+    <form method="dialog"><h2>Field notes</h2><button>Close</button></form>
+    <h3>Look along the ring plane</h3>
+    <p>Try Broken arcs, then drag across the picture. The inner arcs overtake the outer ones. The chart shows optical depth averaged around each orbit. The thin disk samples that profile with a moving density variation. The Gaussian view spreads the same material through a layer with finite thickness. Compare the gaps at a low opening angle.</p>
+    <p>R measures distance from the host’s centre in host radii. The fluid Roche estimate is a guide. The study places an initial unit of debris in orbit, adds a steady supply and removes a fraction per unit time. Feed is in initial units per million years. The two clocks separate long-term loss from motion over hours. Host colour and shading are illustrative.</p>
+    <h3>Build up a loose surface</h3>
+    <p>New seed keeps your sliders fixed. Turn on Vary shape to generate proportions, ridges and impacts from the preset and displayed seed. It runs immediately and whenever the seed changes. Turn it off to keep those values while you explore other seeds.</p>
+    <p>Choose Loose aggregate. Move Rubble clumps to zero to reveal the underlying figure. Raise it to grow two sizes of overlapping metaballs. Rotate the mesh and use View tilt to inspect the ends. The view refits as you turn it.</p>
+    <p>In Ridged oblong, set Impact count to zero, one and then two. Watch a basin cut the crest and a younger crater bite into the rim. Basin / breadth sets the largest nominal crater diameter relative to body width. Wear softens the excavation and raised rim. The seed controls placement.</p>
+    <h3>Follow a visitor</h3>
+    <p>Move Oort cloud from 100% to 0% to bring the same nucleus from aphelion to perihelion. Position is a fraction of the angular path from closest approach, with negative values inbound. Open paths stop just short of infinity. Solar heating alone sets the temperature estimate. Activity is a water-ice proxy. Tail length and portrait size are illustrative.</p>
+    <p>The visitor is one possible elongated shape inspired by 1I/ʻOumuamua. An open trajectory alone cannot establish an interstellar origin. Material sliders are appearance controls. Length sets the approximate end-to-end scale.</p>
+    <a href="../../orbis/dist/orbis.html#frost">Compare frost-covered worlds in Orbis ↗</a>
+  </dialog>
+  <script>(()=>{var y=t=>document.getElementById(t),q=t=>t===0?"0":Math.abs(t)<.001||Math.abs(t)>=1e5?t.toExponential(1).replace("e+","e"):Number(t.toPrecision(3)).toLocaleString("en-US",{maximumSignificantDigits:4});function Mt(t,e){y(t).innerHTML=Object.entries(e).map(([n,o])=>"<div><span>"+n+"</span><b>"+o+"</b></div>").join("")}function Xt(t,e){let n=document.createElement("button");return n.textContent=t,n.onclick=e,n}function bt(t,e){let n=document.createElement("a");n.download=t,n.href=URL.createObjectURL(new Blob([JSON.stringify(e,null,2)],{type:"application/json"})),n.click(),setTimeout(()=>URL.revokeObjectURL(n.href),2e3)}function Gt(t,e,n,o){y("guide").onclick=()=>y("notes").showModal(),y("save").onclick=()=>bt(t+"-"+y("seed").value+".json",{study:t,version:1,...e()}),y("open").onclick=()=>y("file").click(),y("file").onchange=async a=>{try{if(!a.target.files.length)return;let r=JSON.parse(await a.target.files[0].text());if(r.study!==t||r.version!==1||!zt(r.seed))throw Error();n(r),y("seed").value=r.seed,o()}catch{alert("Choose a valid saved "+t+" study.")}finally{a.target.value=""}},y("seed").onchange=()=>{(!zt(+y("seed").value)||!y("seed").value)&&(y("seed").value=1729),o()},y("roll").onclick=()=>{y("seed").value=crypto.getRandomValues(new Uint32Array(1))[0],o()}}var zt=t=>Number.isInteger(t)&&t>=0&&t<2**32;var U=t=>Math.max(0,Math.min(1,t)),T=(t,e,n)=>t+(e-t)*n,$=(t,e,n)=>t.map((o,a)=>T(o,e[a],U(n)));function j(t){let e=t>>>0;return()=>(e=Math.imul(e,1664525)+1013904223>>>0,e/4294967296)}function Z(t){let e=j(t),n=Float32Array.from({length:65536},()=>e()*2-1);return function(a,r,c=0){let h=Math.floor(a),l=Math.floor(r),s=Math.floor(c),i=h+l*173+s*1987;a-=h,r-=l,c-=s,a*=a*(3-2*a),r*=r*(3-2*r),c*=c*(3-2*c);let d=i&65535,p=i+173&65535,f=i+1987&65535,m=i+2160&65535;return T(T(T(n[d],n[d+1&65535],a),T(n[p],n[p+1&65535],a),r),T(T(n[f],n[f+1&65535],a),T(n[m],n[m+1&65535],a),r),c)}}var H=22,Wt=["x","y","z","xx","xy","xz","yy","yz","zz","weight","red","green","blue","component","flux0","flux1","flux2","flux3","tau0","tau1","tau2","tau3"];var F=2*Math.PI;function Yt({density:t,source:e,amount:n,grain:o,pass:a,bound:r,time:c,life:h}){let l=2.44*Math.cbrt(t/o),s=e==="tides"&&a<=1?"Surface encounter":e==="tides"&&a>=l?"Outside tidal limit":l<=1.1?"No space above the surface":n?r?"":"No bound debris":"No ejecta",i=s?0:n*r/100,d=i*Math.exp(-c/h);return{limit:l,initial:i,mass:d,removed:i-d,unbound:n-i,reason:s}}var tt={rubble:0,ridge:0,ridgeAngle:0,impacts:52,basin:.33,wear:.4};function le(t,e,n,o,a){let r=[1,e,e*n],c=new Int32Array(t.length),h=[],l=[],s=[0,1,e,e+1,e*n,e*n+1,e*n+e,e*n+e+1];for(let i=0;i<o-1;i++)for(let d=0;d<n-1;d++)for(let p=0;p<e-1;p++){let f=p+e*(d+n*i),m=0;for(let g=0;g<8;g++)t[f+s[g]]>0&&(m|=1<<g);if(!m||m===255)continue;let M=[0,0,0],u=0;for(let g=0;g<3;g++){let k=1<<g;for(let x=0;x<8;x++){if(x&k||!((m>>x^m>>x+k)&1))continue;let w=t[f+s[x]],R=t[f+s[x+k]];M[g]+=w/(w-R),M[0]+=x&1,M[1]+=x>>1&1,M[2]+=x>>2,u++}}let b=h.length;c[f]=b,h.push([(p+M[0]/u-(e-1)/2)*a,(d+M[1]/u-(n-1)/2)*a,(i+M[2]/u-(o-1)/2)*a]);for(let g=0;g<3;g++){if(!((m^m>>(1<<g))&1))continue;let k=r[(g+1)%3],x=r[(g+2)%3],w=c[f-k],R=c[f-k-x],I=c[f-x];m&1?l.push(b,w,R,b,R,I):l.push(b,I,R,b,R,w)}}return{points:h,faces:l}}function he(t,e){let n=e.elongation,o=.021*Math.cbrt(n),a=Math.ceil((n+.65)/o),r=Math.ceil(1.65/o),c=2*a+1,h=2*r+1,l=new Float32Array(c*h*h),s=p=>1-e.waist*Math.exp(-32*(p+.09)**2),i=1-.28*e.rubble;for(let p=0;p<c;p++){let f=(p-a)*o/n,m=s(f);for(let M=0;M<h;M++){let u=(M-r)*o;for(let b=0;b<h;b++){let g=(b-r)*o,k=(f*f+(u*u+g*g)/(m*m))/(i*i),x=Math.max(0,1-.5*k);l[p+c*(M+h*b)]=x*x*x-.125}}}let d=j(t^37335);for(let p=0;e.rubble>0&&p<Math.round(270*n);p++){let f=2*d()-1,m=F*d(),M=e.rubble*(p<32*n?.21+.24*d()**2:.063+.135*d()**2),u=i*Math.sqrt(1-f*f)*s(i*f),b=a+f*n*i/o,g=r+u*Math.cos(m)/o,k=r+u*Math.sin(m)/o,x=Math.SQRT2*M/o;for(let w=Math.max(0,Math.ceil(k-x));w<=Math.min(h-1,k+x);w++)for(let R=Math.max(0,Math.ceil(g-x));R<=Math.min(h-1,g+x);R++)for(let I=Math.max(0,Math.ceil(b-x));I<=Math.min(c-1,b+x);I++){let S=1-((I-b)**2+(R-g)**2+(w-k)**2)/x**2;S>0&&(l[I+c*(R+h*w)]+=S*S*S)}}return le(l,c,h,h,o)}function de(t,e,n){let o=j(t^41141),a=[];for(let r=0;r<e.impacts;r++){let c=r===0,h=c?.18+o()*.3:2*o()-1,l=c?1.04+o()*.94:F*o(),s=Math.sqrt(1-h*h),i=h*e.elongation,d=s*Math.cos(l),p=s*Math.sin(l);if(r===1){let u=a[0];i=u.x-u.r*.83,d=u.y+u.r*.35,p=u.z}let f,m=1/0;for(let u=0;u<n.length;u++){let b=n[u],g=(b[0]-i)**2+(b[1]-d)**2+(b[2]-p)**2;g<m&&(m=g,f=b)}let M=e.basin*(c?1:r===1?.36:.105+.47*o()**4);a.push({x:f[0],y:f[1],z:f[2],r:M,wear:e.wear*(.5+.5*o())})}return a}function ue(t,e,n,o){let a=Math.max(0,1-e*e),r=Math.exp(-(((e-1)/(.14+.16*o))**2)),c=1-.87*o;return t*(1-.88*c*U(a*4))+n*c*(.084*r-.34*a)}function _t(t,e){let n=he(t,e),o=Z(t),a=e.elongation,r=e.ridgeAngle*Math.PI/180,c=de(t,e,n.points),h=Array.from({length:128},(l,s)=>{let i=(s+.5)/64*(a+1)-(a+1);return c.filter(d=>Math.abs(d.x-i)<1.8*d.r+(a+1)/128)});for(let l of n.points){let[s,i,d]=l,p=o(1.5*s,1.5*i,1.5*d),f=.24*p;for(let u=3;u<104;u*=2)f+=.39*o(s*u,i*u,d*u)/u;if(f*=e.rough,e.ridge){let u=s*Math.sin(r)+i*Math.cos(r)+.115*p+.028*o(5*s,5*i,5*d),b=Math.exp(-9*Math.abs(u)),g=Math.exp(-14*Math.abs(u-.19-.06*p));f+=e.ridge*(.183*b+.066*g)*(1+.4*o(3*s,3*i,3*d))}for(let u of h[Math.floor(64*(1+s/(a+1)))]){let b=(s-u.x)**2+(i-u.y)**2+(d-u.z)**2;b<3.24*u.r*u.r&&(f=ue(f,Math.sqrt(b)/u.r,u.r,u.wear))}let m=Math.hypot(s/a,i,d),M=Math.max(-.55,f/m);l[0]+=M*s/a,l[1]+=M*i,l[2]+=M*d}return{...n,pits:c}}function yt(t,e){let n=j(Math.imul(t^14104,2654435761)),o=(r,c)=>r+(c-r)*n(),a=(r,c=0,h=1)=>Math.round(Math.max(c,Math.min(h,r))*100)/100;return{elongation:a(1+(e.elongation-1)*o(.48,1.65),1,9),waist:a(e.waist*o(.38,1.52)+o(0,.08),0,.75),rubble:a(e.rubble?o(.56,1):n()<.23?o(.08,.44):0),ridge:a(e.ridge?o(.58,1):n()<.4?o(.12,.7):0),ridgeAngle:Math.round(o(-68,68)),rough:a(e.rough*o(.53,1.48)),impacts:Math.round(Math.min(220,e.impacts*o(.45,1.53))),basin:a(e.basin*o(.54,1.4),.12,.75),wear:a(e.wear*o(.26,2.1))}}var xt={density:.69,grain:.91,inner:1.18,width:1.08,gap:.06,thickness:2e-4,depth:1.3,age:35,life:120,feed:0,opening:21,hours:0,contrast:.12},O={...tt,tilt:0,km:35,elongation:1.5,waist:.08,rough:.6,metal:0,carbon:0,ice:0,spin:15,q:2,e:.2,position:40},ot={"Ice bands":xt,"Dust veil":{...xt,density:1.33,grain:2.1,inner:1.24,width:1.65,depth:.22,life:5,feed:.18,thickness:.045,gap:0,opening:13},"Broken arcs":{...xt,inner:1.72,width:.35,gap:.16,contrast:1,opening:37},"Carbon rubble":{...O,carbon:.95,km:.48,rubble:.94,rough:.46,impacts:12,elongation:1.19},"Stony asteroid":O,"Metal fragment":{...O,metal:.94,km:.025,elongation:2.3,rough:.86},"Large asteroid":{...O,km:510,elongation:1.09,rough:.17,waist:0},"Active comet":{...O,km:4,elongation:1.86,waist:.56,ice:.75,carbon:.84,q:.82,e:.86,position:20},"Oort cloud":{...O,km:12,ice:.87,waist:.28,q:1,e:.9999,position:100},Visitor:{...O,km:.23,elongation:6,carbon:.67,rough:.43,q:.26,e:1.2,position:63},"Ridged oblong":{...O,elongation:2.18,ridge:.96,ridgeAngle:5,waist:.04,rough:.32,impacts:64,basin:.52,wear:.13,spin:3,carbon:.37},"Battered remnant":{...O,elongation:1.32,rough:.22,waist:.02,impacts:185,basin:.59,wear:.18,spin:8,metal:.3},"Loose aggregate":{...O,elongation:1.9,waist:.31,km:.68,rough:.33,rubble:1,carbon:.45,impacts:5,basin:.28}};function Jt({q:t,e,position:n,ice:o}){let a=e<1?Math.PI:Math.acos(-1/e)-.001,r=n*a/100,c=t*(1+e)/(1+e*Math.cos(r)),h=278/Math.sqrt(c);return{distance:c,kelvin:h,activity:o*U((h-130)/95),path:e<1?"Bound":e===1?"Parabolic":"Hyperbolic"}}function kt(t){let{limit:e,mass:n}=Yt({...t,source:"impact",amount:1,bound:100,time:t.age});return{limit:e,stock:n+t.feed*t.life*-Math.expm1(-t.age/t.life)}}var lt=(t,e)=>Math.sqrt(3*Math.PI*t**3/(66743e-15*e*1e3))/3600,vt=160,wt=144;function Rt(t,e,n=vt){let o=j(e),{stock:a}=kt(t),r=t.width/n,c=F*o(),h=$([.89,.78,.62],[.5,.34,.25],(t.grain-1)*.6);return Array.from({length:n},(l,s)=>{let i=(s+.5)/n,d=t.inner+r*(s+.5),p=.8+.09*Math.cos(71*i+c)+.14*o()+.09*Math.sin(271*i),f=i<.22?.13+.1*Math.sin(11*i):i<.67?.95:.5,M=Math.abs(i-.67)<t.gap/2||Math.abs(i-.88)<t.gap/7?0:t.depth*a*p*f*Math.min(1,i*28,(1-i)*70),u=c+1.7*i+.09*o();return{r:d,dr:r,depth:M,rgb:h.map(b=>b*(.78+.2*p)),phase:u+F*t.hours/lt(d,t.density)}})}function At(t,e){return 1+t.contrast*(.72*Math.cos(e)+.28*Math.cos(e*3))}function It(t,e,n=wt){let o=new Float32Array(e.length*n*H),a=0;for(let{r,dr:c,depth:h,rgb:l,phase:s}of e){let i=(.61*c)**2,d=(.64*F*r/n)**2;for(let p=0;p<n;p++,a+=H){let f=F*p/n,m=Math.cos(f+s),M=Math.sin(f+s);o[a]=r*m,o[a+2]=r*M,o[a+3]=i*m*m+d*M*M,o[a+5]=(i-d)*m*M,o[a+6]=t.thickness**2,o[a+8]=i*M*M+d*m*m,o[a+9]=h*F*r*c/n*At(t,f),o.set(l,a+10),o[a+13]=3}}return o}var fe=Float32Array.from({length:7*1024},(t,e)=>Math.exp(-e/1024));function Kt(t,e){let n=-.8*t+.48*e;return n<0?.045+.955*U((t*t+e*e-n*n-.94)/.12):1}function me(t,e,n,o,a,r,c=!0){let h=new Float32Array(e*n),l=new Float32Array(e*n);for(let s=0;s<t.length;s+=H){if(!t[s+9])continue;let i=t[s],d=t[s+2],p=e/2+i*o,f=n/2+d*a*o,m=o**2*(a**2*t[s+8]+r**2*t[s+6])+.31,M=o**2*a*t[s+5]/m,u=o**2*t[s+3]+.31-M*M*m,b=t[s+9]*o**2/(F*Math.sqrt(u*m)),g=3.6*Math.sqrt(u),k=3.6*Math.sqrt(m),x=t[s+10]*(c?Kt(i,d):1),w=512/u;for(let R=Math.max(0,Math.ceil(f-k));R<=Math.min(n-1,f+k);R++){let I=R-f,S=p+I*M,D=b*Math.exp(-.5*I*I/m);for(let C=Math.max(0,Math.ceil(S-g));C<=Math.min(e-1,S+g);C++){if(c&&d<0&&(C-e/2)**2+(R-n/2)**2<o**2)continue;let N=D*fe[Math.round((C-S)**2*w)],B=R*e+C;h[B]+=N,l[B]+=x*N}}}return{depth:h,light:l}}function pe(t,e,n,o,a,r){let c=new Float32Array(n*o),h=new Float32Array(n*o);for(let l=0;l<o;l++){let s=(l-o/2)/(a*r);for(let i=0;i<n;i++){let d=(i-n/2)/a;if(s<0&&d*d+(r*s)**2<1)continue;let p=t[Math.floor((Math.hypot(d,s)-e.inner)/t[0].dr)];if(!p)continue;let f=Kt(d,s),m=l*n+i;c[m]=p.depth*At(e,Math.atan2(s,d)-p.phase)/r,h[m]=p.rgb[0]*c[m]*f}}return{depth:c,light:h}}function ge(t,e,n,o,a,r,c){let h=Z(e),l=Math.ceil(n),s=t.canvas.width/2-l,i=t.canvas.height/2-l,d=t.getImageData(s,i,2*l,2*l),p=d.data;for(let f=0;f<2*l;f++){let m=(f-l)/n;for(let M=0;M<2*l;M++){let u=(M-l)/n,b=1-u*u-m*m;if(b<=0)continue;let g=Math.sqrt(b),k=o*g-a*m,x=a*g+o*m,w=k+.019*h(u*4,k*11,x*4)+.006*h(u*18,k*55,x*18),R=U(.55+.35*h(9*w,2)+.31*h(w*34,9)+.09*h(w*164,5)+.045*h(446*w,1)),I=Math.sqrt(1-.8**2-.48**2),S=Math.max(0,-.8*u+I*k+.48*x);if(k<0){let N=Math.hypot(u+.8*k/I,x-.48*k/I),B=c[Math.floor((N-r.inner)/c[0].dr)];B&&(S*=Math.exp(-B.depth/I))}let D=.079+.94*Math.sqrt(S),C=(f*2*l+M)*4;p[C]=(153+102*R)*D,p[C+1]=(116+129*R)*D,p[C+2]=(93+136*R)*D+8}}t.putImageData(d,s,i)}function Qt(t,e,n,o,a,r){let{width:c,height:h}=t.canvas,l=n.opening*Math.PI/180,s=Math.sin(l),i=Math.cos(l),d=n.inner+n.width,p=Math.min(.45*c/d,.445*h/Math.max(1,d*s+3*n.thickness));ge(t,e,p,s,i,n,o);let{depth:f,light:m}=r?pe(o,n,c,h,p,s):me(a,c,h,p,s,i),M=t.getImageData(0,0,c,h),u=M.data,b=o[0].rgb.map(g=>Math.sqrt(g/o[0].rgb[0]));for(let g=0;g<f.length;g++){if(!f[g])continue;let k=-Math.expm1(-f[g]),x=250*Math.sqrt(m[g]/f[g]);for(let w=0;w<3;w++)u[4*g+w]+=k*(b[w]*x-u[4*g+w])}t.putImageData(M,0,0)}function Me(t,e,n,o,a){let r=j(e+1);t.save(),t.globalCompositeOperation="lighter";let c=t.createRadialGradient(n,o,0,n,o,260);c.addColorStop(0,"#acdefe"),c.addColorStop(.42,"#49899e66"),c.addColorStop(1,"#205a7200"),t.fillStyle=c,t.globalAlpha=a,t.fillRect(n-260,o-260,520,520);for(let h=0;h<35e3;h++){let l=r(),s=r()<.35,i=Math.sqrt(-2*Math.log(1-r()))*Math.sin(r()*F),d=s?9+l*13:38+l*94;t.fillStyle=s?"#73b7ed":"#efd2aa",t.globalAlpha=a*(1-l)*.17,t.fillRect(n+l*790,o+i*d+(s?132*l:260*l-240*l*l),3,3)}t.restore()}function be({points:t,faces:e}){let n=t.map(()=>[0,0,0]);for(let o=0;o<e.length;o+=3){let a=t[e[o]],r=t[e[o+1]],c=t[e[o+2]],h=r[0]-a[0],l=r[1]-a[1],s=r[2]-a[2],i=c[0]-a[0],d=c[1]-a[1],p=c[2]-a[2];for(let f=o;f<o+3;f++){let m=n[e[f]];m[0]+=l*p-s*d,m[1]+=s*i-h*p,m[2]+=h*d-l*i}}for(let o of n){let a=Math.hypot(...o)||1;for(let r=0;r<3;r++)o[r]/=a}return n}var $t,G;function ye(t,e){let n=[t,e.elongation,e.waist,e.rough,...Object.keys(tt).map(o=>e[o])].join(",");return n!==$t&&(G=_t(t,e),G.normals=be(G),G.noise=Z(t+488),$t=n),G}function Zt(t,e,n,o){let{width:a,height:r}=t.canvas,{points:c,faces:h}=ye(e,n),l=a*(.5-.2*o);o>0&&Me(t,e,l,r/2,o);let s=t.getImageData(0,0,a,r),i=s.data,d=new Float32Array(a*r).fill(-1/0),p=$($($([178,149,124],[92,87,84],n.carbon),[181,183,186],n.metal),[191,207,214],n.ice*.64),f=n.spin*Math.PI/180,m=n.tilt*Math.PI/180,M=Math.cos(f),u=Math.sin(f),b=Math.cos(m),g=Math.sin(m),k=0,x=0,w=-.65*(.96-.28),R=-.65*(.96+.28),I=.39*b-w*g,S=[w*b+.39*g,R*M+I*u,I*M-R*u],D=c.map(([A,P,W],nt)=>{let Y=P*M-W*u,_=W*M+P*u,at=A*b-_*g,rt=.96*at+.28*Y,J=.96*Y-.28*at;k=Math.max(k,Math.abs(rt)),x=Math.max(x,Math.abs(J));let X=G.normals[nt],ht=X[0]*S[0]+X[1]*S[1]+X[2]*S[2];return[rt,J,_*b+A*g,ht]}),C=Math.min(.416*a/k,.403*r/x)*(1-.62*o);for(let A of D)A[0]=l+C*A[0],A[1]=r/2+C*A[1],A[2]*=C;let N=G.noise,B=.03+.46*n.rough+.11*n.rubble;function ne([A,P,W,nt],[Y,_,at,rt],[J,X,ht,oe]){let jt=Y-A,Et=_-P,ae=at-W,Dt=J-A,Ot=X-P,re=ht-W,dt=jt*Ot-Et*Dt;if(dt<1e-8)return;let ie=Math.min(a-1,Math.floor(Math.max(A,Y,J))),se=Math.min(r-1,Math.floor(Math.max(P,_,X)));for(let K=Math.max(0,Math.ceil(Math.min(P,_,X)));K<=se;K++)for(let Q=Math.max(0,Math.ceil(Math.min(A,Y,J)));Q<=ie;Q++){let it=((Q-A)*Ot-(K-P)*Dt)/dt,st=((K-P)*jt-(Q-A)*Et)/dt;if(it<0||st<0||it+st>1)continue;let ut=W+it*ae+st*re,ft=K*a+Q;if(ut<=d[ft])continue;d[ft]=ut;let Pt=(Q-l)/C,Lt=(K-r/2)/C,Nt=ut/C,Bt=.96*Pt-.28*Lt,Tt=.28*Pt+.96*Lt,Ut=Nt*b-Bt*g,mt=23*(Bt*b+Nt*g),pt=23*(Tt*M+Ut*u),gt=23*(Ut*M-Tt*u),Ht=.38*N(mt,pt,gt)+.6*N(3*mt,3*pt,3*gt)+.8*N(8*mt,8*pt,8*gt),Vt=Math.max(0,nt+it*(rt-nt)+st*(oe-nt)+B*Ht*.48),ce=(.11+1.11*Math.sqrt(Vt)+.21*n.metal*Math.min(1,Vt)**14)*(1+B*Ht*.59);for(let ct=0;ct<3;ct++)i[4*ft+ct]=p[ct]*ce}}for(let A=0;A<h.length;A+=3)ne(D[h[A]],D[h[A+1]],D[h[A+2]]);t.putImageData(s,0,0)}var xe={"Orbit and view":{hours:["Elapsed time",0,60,.05," h"],opening:["Opening angle",1,90,1,"\xB0"],inner:["Inner radius",1.05,2.5,.01," R"],width:["Band width",.12,2,.01," R"],thickness:["Vertical \u03C3",1e-4,.08,1e-4," R"],gap:["Main gap fraction",0,.26,.01],depth:["Initial depth scale",0,3,.01],contrast:["Arc contrast",0,1,.01]},"Debris supply":{density:["Host density",.4,6,.01," g/cm\xB3"],grain:["Grain density",.5,4,.01," g/cm\xB3"],age:["Age",0,500,1," Myr"],life:["Decay time",1,300,1," Myr"],feed:["Steady feed",0,.25,.001," / Myr"]}},ke={Figure:{km:["Length",.001,1e3,.001," km"],spin:["Rotation",0,360,1,"\xB0"],elongation:["Axial ratio",1,9,.01],waist:["Neck depth",0,.75,.01],tilt:["View tilt",-90,90,1,"\xB0"],rubble:["Rubble clumps",0,1,.01]},"Ridges and impacts":{ridge:["Ridge height",0,1,.01],ridgeAngle:["Ridge angle",-90,90,1,"\xB0"],impacts:["Impact count",0,220,1],basin:["Basin / breadth",.12,.75,.01],wear:["Crater wear",0,1,.01],rough:["Roughness",0,1,.01]},Material:{carbon:["Carbon",0,1,.01],metal:["Metal",0,1,.01],ice:["Exposed ice",0,1,.01]},"Solar orbit":{q:["Perihelion",.1,10,.01," AU"],e:["Eccentricity",0,2,1e-4],position:["Position",-100,100,.01," %"]}},L,v,V,E=y("sky").getContext("2d",{willReadFrequently:!0}),z=()=>Number(y("seed").value),ee=()=>({seed:z(),name:L,p:v,reference:V,vary:y("vary").checked}),Ct=new Map;for(let t of Object.keys(ot)){let e=Xt(t,()=>St(t));Ct.set(t,e),y("cases").append(e)}function St(t){let e=ot[t];qt(t,y("vary").checked&&!("width"in e)?{...e,...yt(z(),e)}:e)}function qt(t,e,n=!1){if(!Ct.has(t)||typeof n!="boolean")throw Error();let o="width"in ot[t],a=o?xe:ke;o||(e={...tt,tilt:0,...e});let r={};for(let h of Object.values(a))for(let[l,[,s,i]]of Object.entries(h)){let d=e[l];if(l==="impacts"&&!Number.isInteger(d)||!Number.isFinite(d)||d<s||d>i)throw Error();r[l]=d}L=t,v=r,V=o&&n,y("kind").textContent=o?"Orbital debris":"Small body",y("title").textContent=t,y("controls").textContent=o?"Ring system":"Body and orbit",y("profile").hidden=!o,y("varyLabel").hidden=o,y("topic").textContent=o?"Drag the view to advance orbital time. R is the host radius. Feed adds fresh material to an initial stock of one.":"Drag to rotate. Tilt to 90\xB0 to look along the long axis. Increase Rubble clumps to build up overlapping lobes.";for(let[h,l]of Ct)l.setAttribute("aria-pressed",h===L);let c=y("settings");c.replaceChildren();for(let[h,l]of Object.entries(a)){let s=document.createElement("h3");s.textContent=h,c.append(s);for(let[i,[d,p,f,m,M=""]]of Object.entries(l)){let u=document.createElement("label"),b=document.createElement("input"),g=document.createElement("output");u.className="control";let k=i==="km";Object.assign(b,{id:i,type:"range",min:k?-3:p,max:k?3:f,step:k?"any":m,value:k?Math.log10(v[i]):v[i]});let x=()=>g.textContent=(i==="e"?v[i]:q(v[i]))+M;b.oninput=()=>{v[i]=k?10**Number(b.value):Number(b.value),x(),et()},x(),u.append(g,d,b),c.append(u)}}et()}function ve(t){let e=y("chart").getContext("2d"),n=Math.max(1,...t.map(o=>o.depth));e.clearRect(0,0,1e3,80),e.fillStyle=getComputedStyle(y("kind")).color;for(let[o,a]of t.entries())e.fillRect(o*1e3/t.length,80,1e3/t.length,-78*a.depth/n);y("bounds").textContent=q(v.inner)+" \u2013 "+q(v.inner+v.width)+" R  \xB7  peak "+q(Math.max(...t.map(o=>o.depth)))}var te;function et(){cancelAnimationFrame(te),te=requestAnimationFrame(we)}function we(){let t=j(42);E.fillStyle="#050912",E.fillRect(0,0,1080,608);for(let e=0;e<1200;e++){let n=t()**6*1.6+.45;E.fillStyle="rgba(193,217,255,"+(t()*.42+.06)+")",E.fillRect(t()*1080,t()*608,n,n)}if("width"in v){let e=Rt(v,z()),n=kt(v),o=It(v,e);Qt(E,z(),v,e,o,V),ve(e),y("flat").setAttribute("aria-pressed",V),y("splats").setAttribute("aria-pressed",!V),Mt("readings",{"Inner period":q(lt(v.inner,v.density))+" h","Outer period":q(lt(v.inner+v.width,v.density))+" h","Fluid Roche limit":q(n.limit)+" R","Debris stock":q(n.stock)+" \xD7 initial"}),y("caption").textContent=(V?"Thin disk samples the profile at the ring plane. Vertical spread is ignored.":"The field uses "+(o.length/H).toLocaleString("en-US")+" Gaussian splats. Each follows its own circular orbit.")+(v.inner+v.width>n.limit?" Some material extends beyond the fluid Roche estimate.":"")}else{let e=Jt(v);Zt(E,z(),v,e.activity),Mt("readings",{Trajectory:e.path,"Solar distance":q(e.distance)+" AU","Solar heating":q(e.kelvin)+" K","Activity proxy":q(100*e.activity)+"%"}),y("caption").textContent=(L==="Visitor"?"An illustrative shape inspired by 1I/\u02BBOumuamua. ":L==="Oort cloud"?"The starting orbit is a long-period comet candidate. ":"")+"The view fits the body. Its nominal length is "+q(v.km*1e3)+" m. Solar heating drives a simple ice and dust tail."}E.canvas.dataset.rendered=L}y("flat").onclick=()=>{V=!0,et()};y("splats").onclick=()=>{V=!1,et()};y("export").onclick=()=>{bt("ring-"+z()+".json",{...ee(),schema:Wt,stride:H,radialBins:vt,sectors:wt,units:"primary radii",weight:"integrated extinction in squared primary radii",rows:Array.from(It(v,Rt(v,z())))})};y("reset").onclick=()=>{y("vary").checked=!1,St(L)};E.canvas.onpointerdown=t=>{E.canvas.setPointerCapture(t.pointerId);let e="width"in v?"hours":"spin",n=v[e];E.canvas.onpointermove=o=>{if(!E.canvas.hasPointerCapture(t.pointerId))return;let a=y(e),r=Number(a.max);a.value=(n+r*(o.clientX-t.clientX)/E.canvas.clientWidth%r+r)%r,a.oninput()}};window.addEventListener("themechange",et);Gt("small",ee,t=>{qt(t.name,t.p,t.reference),y("vary").checked=t.vary===!0},et);function Ft(){y("vary").checked&&!("width"in v)&&qt(L,{...v,...yt(z(),ot[L])})}y("vary").onchange=Ft;y("roll").addEventListener("click",Ft);y("seed").addEventListener("change",Ft);St(new Map([["#comet","Active comet"],["#ridges","Ridged oblong"],["#craters","Battered remnant"],["#rubble","Loose aggregate"]]).get(location.hash)??"Ice bands");})();
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 import { $, fmt, facts, button } from '../../atlas/ui.js'
 import { blank, choices, jupiterMass, silicates, specimen, validateWorld } from './classification.js'
+import { classGrid } from './class-grid.js'
 import { climates } from './climate.js'
 import { request as draw } from './draw.js'
 
@@ -41,6 +42,7 @@ const examples = {
   'Open ocean': { mass: 1.6, water: 2, coverage: 100, depth: 32 },
   'Ice below': { mass: 3, metal: 15, water: 55, coverage: 100, depth: 220, floor: 'VII', temp: 310 },
   'Frozen moon': {
+    surfaceIce: 'Water ice',
     mass: 0.0000062,
     metal: 10,
     water: 60,
@@ -156,6 +158,7 @@ export function classEditor(change) {
   add('worldPhase', 'shape', 'Shape')
   for (const args of ingredients) add('worldBudget', ...args)
   add('worldPhase', 'phase', 'Water phase')
+  add('worldSurface', 'surfaceIce', 'Exposed ice')
   add('worldSurface', 'coverage', 'Liquid cover · %')
   add('worldSurface', 'liquid', 'Surface liquid')
   add('worldSurface', 'depth', 'Mean depth · km')
@@ -169,19 +172,26 @@ export function classEditor(change) {
     for (const k of Object.keys(q)) inputs[k].value = k === 'mass' ? q.mass / ratio : (q[k] ?? '')
     error('')
   }
+  function edit(q) {
+    fill(q)
+    change(current)
+  }
   const cards = Object.entries(examples).map(([name, props]) => {
     const item = specimen({ ...blank, ...props })
-    const b = button(name, () => {
-      fill(item.inventory)
-      change(current)
-    })
+    const b = button(name, () => edit(item.inventory))
     b.title = item.taxonomy.name
     const canvas = document.createElement('canvas')
     b.prepend(canvas)
     $('examples').append(b)
     return { b, canvas, item }
   })
-  function refresh({ inventory: q, taxonomy: t }, seed) {
+  const grid = classGrid(
+    cards.map((c) => c.item),
+    edit,
+  )
+  function refresh(item, seed) {
+    const { inventory: q, taxonomy: t } = item
+    grid(item, seed)
     for (const card of cards) {
       if (card.seed !== seed) draw(card.canvas, 128, card.item, seed)
       card.seed = seed
@@ -205,15 +215,18 @@ export function classEditor(change) {
     inputs.floor.disabled =
       !t.wet || q.coverage !== 100 || q.liquid !== 'Water' || !q.water || q.phase !== 'Condensed'
     inputs.shape.disabled = t.hidden
-    $('surfaceHelp').textContent = t.hidden
-      ? 'A deep envelope hides the surface. Set liquid cover to zero to remove an exposed liquid request.'
-      : q.pressure === null
-        ? 'Enter a pressure to describe the surface. A blank pressure keeps it unknown.'
-        : q.pressure < 1e-9
-          ? 'Below one nanobar the airless label overrides liquid settings.'
-          : t.wet && q.liquid === 'Water' && (!q.water || q.phase !== 'Condensed')
-            ? 'Check the water budget. The surface has liquid water but the interior lists no condensed water.'
-            : 'Lakes cover less than 10%. Seas extend from 10% to just below 100%. A global water ocean at least 200 km deep with ice VI or VII at its base earns its own class.'
+    $('surfaceHelp').textContent =
+      t.regime === 'Volatile ice'
+        ? 'Bright plains mark solid deposits in low terrain. Trace gas can coexist with exposed frost. The model does not predict its seasonal migration.'
+        : t.hidden
+          ? 'A deep envelope hides the surface. Set liquid cover to zero to remove an exposed liquid request.'
+          : q.pressure === null
+            ? 'Enter a pressure to describe the surface. A blank pressure keeps it unknown.'
+            : q.pressure < 1e-9
+              ? 'Below one nanobar the airless label overrides liquid settings.'
+              : t.wet && q.liquid === 'Water' && (!q.water || q.phase !== 'Condensed')
+                ? 'Check the water budget. The surface has liquid water but the interior lists no condensed water.'
+                : 'Lakes cover less than 10%. Seas extend from 10% to just below 100%. A global water ocean at least 200 km deep with ice VI or VII at its base earns its own class.'
     $('designation').textContent = t.name
     $('climateNote').textContent =
       (t.basis === 'Equilibrium'
@@ -241,8 +254,12 @@ export function classEditor(change) {
         : t.composition === 'H/He-rich'
           ? 'gas giant'
           : t.composition.toLowerCase() + ' world'
-    $('family').textContent = t.thermal + ' ' + noun + (q.temp === null ? ' (equilibrium)' : '')
-    $('shell').textContent = (t.mass ? t.mass.name + ' class' : 'Irregular body') + ' · ' + t.surface
+    $('family').textContent =
+      t.thermal +
+      ' ' +
+      (t.regime === 'Volatile ice' ? 'volatile-ice world' : noun) +
+      (q.temp === null ? ' (equilibrium)' : '')
+    $('shell').textContent = (t.mass ? t.mass.name + ' class' : 'Irregular body') + ' · ' + t.regime
     const range = t.mass
     facts('facts', {
       'Bulk class': t.composition,
@@ -251,7 +268,9 @@ export function classEditor(change) {
       Equilibrium: q.equilibrium === null ? 'Unknown' : fmt(q.equilibrium) + ' K',
       Atmosphere: t.air,
       Heating: t.heating,
-      Surface: t.surface,
+      'Surface or gas': t.regime,
+      'Liquid exposure': t.surface === 'Dry' ? 'None' : t.surface,
+      ...(t.ice === 'Unspecified' ? {} : { 'Exposed ice': t.ice }),
       'Total mass': fmt(q.mass) + ' M⊕',
       'H/He share': fmt(q.gas) + '%',
     })
@@ -274,15 +293,20 @@ export function classEditor(change) {
       Ammonia: 'ammonia',
       Other: 'another liquid',
     }[q.liquid]
-    $('geo').textContent = t.wet
-      ? fmt(q.coverage) +
-        '% of the surface is covered by ' +
-        liquid +
-        (t.surface === 'Ice-floored ocean' ? ' above ice ' + q.floor : '') +
-        '. The shoreline follows seeded terrain.'
-      : t.hidden
-        ? 'The portrait shows cloud bands. Surface liquids remain unclassified.'
-        : 'The portrait shows the underlying terrain. The atmosphere and liquid coverage are independent inputs.'
+    $('geo').textContent =
+      t.regime === 'Volatile ice'
+        ? 'This portrait uses pale ' +
+          t.ice.toLowerCase() +
+          ' in basins and darker, rougher uplands. Its bulk composition is illustrative.'
+        : t.wet
+          ? fmt(q.coverage) +
+            '% of the surface is covered by ' +
+            liquid +
+            (t.surface === 'Ice-floored ocean' ? ' above ice ' + q.floor : '') +
+            '. The shoreline follows seeded terrain.'
+          : t.hidden
+            ? 'The portrait shows cloud bands. Surface liquids remain unclassified.'
+            : 'The portrait shows the underlying terrain. The atmosphere and liquid coverage are independent inputs.'
     $('explain').textContent =
       'All shares refer to total mass. ' +
       (range?.family === 'Neptune'

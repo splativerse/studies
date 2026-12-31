@@ -98,3 +98,21 @@ test('the scenario table covers all six families and each row replays with its v
   assert.equal(file.split('\r\n').length, 2)
   assert.ok(file.includes('"1729","Pass"') && file.includes(venus.taxonomy.name))
 })
+
+test('exposed frost stays independent of pressure and bulk water', () => {
+  const frost = world(climates['Frost plains'])
+  const q = frost.inventory
+  const { surfaceIce, ...older } = q
+  assert.equal(specimen(older).taxonomy.regime, 'Dry ground')
+  assert.throws(() => world({ surfaceIce: 'Slush' }))
+  assert.equal(frost.taxonomy.pressure, 'Trace')
+  assert.equal(frost.taxonomy.regime, 'Volatile ice')
+  assert.equal(world({ ...q, pressure: 0 }).taxonomy.regime, 'Volatile ice')
+  assert.equal(world({ ...q, surfaceIce: 'Water ice' }).taxonomy.regime, 'Ice crust')
+  assert.equal(world({ ...q, coverage: 10 }).taxonomy.regime, 'Coastlands')
+  assert.equal(world({ ...q, coverage: 100 }).taxonomy.ice, 'Unspecified')
+  assert.equal(world({ ...q, gas: 5 }).taxonomy.ice, 'Unspecified')
+  assert.equal(check({ ...q, other: 0 }).status, 'Excluded')
+  const [locked] = scenarios({ world: q, body: true, thermal: true, air: true, surface: true })
+  assert.equal(locked.q.surfaceIce, surfaceIce)
+})
