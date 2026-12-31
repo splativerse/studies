@@ -3,7 +3,7 @@ import { Color, Vector3 as V } from 'three'
 const golden = 2.39996323
 const up = new V(0, 1, 0)
 const radial = (a) => new V(Math.cos(a), 0, Math.sin(a))
-export const specialForms = ['Basal rosette', 'Pinnate fern', 'Cushion', 'Kelp']
+export { specialForms } from './foliage.js'
 
 // Use the same node graph as branching plants so growth, shedding and
 // export operate on real stipes, frond axes and individual leaf blades.

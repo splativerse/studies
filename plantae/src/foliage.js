@@ -1,4 +1,5 @@
-import { specialForms } from './forms.js'
+export const specialForms = ['Basal rosette', 'Pinnate fern', 'Cushion', 'Kelp']
+
 // Reference organ length in cm, width / length, maximum leafy shoot in m,
 // number of laterals and blades per lateral, and foliage architecture.
 export const foliage = {

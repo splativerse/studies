@@ -1,5 +1,5 @@
 import { foliage } from './foliage.js'
-import { season } from './season.js'
+
 // Local photon fractions in 400–500, 500–600, 600–700 and 700–750 nm.
 // Illustrative spectra at the organism, after atmosphere / water filtering.
 export const spectra = {
@@ -430,6 +430,35 @@ export const studies = {
 }
 export const clamp = (t) => Math.max(0, Math.min(t, 1))
 export const mix = (a, b, t) => a + (b - a) * t
+const rad = Math.PI / 180
+
+// Circular orbit, zero longitude at the northward equinox. The light geometry
+// is separate from the illustrative, instantaneous temperature and bud cues.
+export function season(p) {
+  const lat = p.latitude * rad,
+    phase = p.orbit * rad
+  const sinTilt = Math.sin(p.tilt * rad)
+  const decl = Math.asin(sinTilt * Math.sin(phase))
+  const a = Math.sin(lat) * Math.sin(decl),
+    b = Math.cos(lat) * Math.cos(decl)
+  const daylight =
+    b < 1e-12
+      ? Math.abs(a) < 1e-12
+        ? 12
+        : a > 0
+          ? 24
+          : 0
+      : (24 / Math.PI) * Math.acos(Math.max(-1, Math.min(1, -a / b)))
+  const amplitude = Math.abs(Math.sin(lat)) * sinTilt
+  const temp = p.temp - 32 * (amplitude - a)
+  const rest = Math.max(clamp((11.75 - daylight) / 3), clamp((9 - temp) / 8))
+  const autumn = Math.cos(phase) * Math.sin(lat) < 0
+  const transition = clamp(amplitude * 4) * clamp(1 - Math.abs(daylight - 12) / 3.5)
+  const loss = (p.deciduous / 100) * Math.max(rest, transition * (autumn ? 0.29 : 0.52))
+  const activity = (1 - rest) * (1 - p.dieback / 100)
+  return { daylight, temp, rest, activity, loss, autumn, transition }
+}
+
 export function valueAt(key, t, n) {
   const { items, min, max, log } = fields[key]
   // Older saved grids interpolate over the original six extensions.

@@ -2,34 +2,7 @@ import { Color } from 'three'
 import { schedule, develop, dropWood, dropLeaf, windfall } from './lifecycle.js'
 
 const unit = (x) => Math.max(0, Math.min(1, x))
-const rad = Math.PI / 180
-
-// Circular orbit, zero longitude at the northward equinox. The light geometry
-// is separate from the illustrative, instantaneous temperature and bud cues.
-export function season(p) {
-  const lat = p.latitude * rad,
-    phase = p.orbit * rad
-  const sinTilt = Math.sin(p.tilt * rad)
-  const decl = Math.asin(sinTilt * Math.sin(phase))
-  const a = Math.sin(lat) * Math.sin(decl),
-    b = Math.cos(lat) * Math.cos(decl)
-  const daylight =
-    b < 1e-12
-      ? Math.abs(a) < 1e-12
-        ? 12
-        : a > 0
-          ? 24
-          : 0
-      : (24 / Math.PI) * Math.acos(Math.max(-1, Math.min(1, -a / b)))
-  const amplitude = Math.abs(Math.sin(lat)) * sinTilt
-  const temp = p.temp - 32 * (amplitude - a)
-  const rest = Math.max(unit((11.75 - daylight) / 3), unit((9 - temp) / 8))
-  const autumn = Math.cos(phase) * Math.sin(lat) < 0
-  const transition = unit(amplitude * 4) * unit(1 - Math.abs(daylight - 12) / 3.5)
-  const loss = (p.deciduous / 100) * Math.max(rest, transition * (autumn ? 0.29 : 0.52))
-  const activity = (1 - rest) * (1 - p.dieback / 100)
-  return { daylight, temp, rest, activity, loss, autumn, transition }
-}
+export { season } from './model.js'
 
 // Work on the completed shoot graph so neither dormancy nor death can
 // change the positions of surviving branches. Every decision uses a stable
