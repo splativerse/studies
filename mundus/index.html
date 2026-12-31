@@ -24,6 +24,10 @@
 <section id="comparison">
 <div class="bar"><div><h2 id="title"></h2><small id="summary"></small></div><select id="layer" aria-label="Display"></select></div>
 <div id="pair"></div>
+<div id="flightView" hidden>
+<canvas id="sky" aria-label="View from between the cloud decks"></canvas>
+<p id="lightMeter"></p>
+</div>
 <p id="legend"></p>
 <div id="time">
 <button id="play">Play</button><label>Tick <input id="tick" type="number" min="0" max="4294967295" required></label>
@@ -35,6 +39,7 @@
 </section>
 <aside>
 <section id="world"><h3>Planet</h3></section>
+<section id="flightControls" hidden><h3>Between decks</h3></section>
 <section id="lower"><h3>Ventus · circulation</h3><button id="vary">Next seeded circulation</button></section>
 <details id="polarControls"><summary>Poles and equator</summary><button id="north">North pole / equator</button></details>
 <section id="upper"><h3>Vertical exchange</h3></section>

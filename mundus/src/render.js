@@ -3,7 +3,7 @@
 import { weather } from '../../atmos/src/weather.js'
 import { noiseField, clamp, mix } from '../../atlas/paint.js'
 
-const palettes = {
+export const palettes = {
   jovian: [
     [100, 48, 29],
     [246, 211, 166],

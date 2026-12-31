@@ -356,3 +356,17 @@ aside button {
   max-width: 310px;
   margin: 0 auto 10px;
 }
+[hidden] {
+  display: none !important;
+}
+#sky {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+  margin: 22px 0 12px;
+}
+#lightMeter {
+  font-size: 13px;
+  color: var(--accent);
+  text-align: center;
+}

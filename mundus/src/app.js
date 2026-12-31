@@ -1,5 +1,6 @@
 import { experiment, worlds, preset, media, vary } from './model.js'
 import { masks, trail } from './ventus.js'
+import { vista, display } from './deck.js'
 import { render } from './render.js'
 import { packet } from './packet.js'
 import { circulationLimits, jets, systems } from '../../atmos/src/flow.js'
@@ -9,6 +10,7 @@ import { decks } from '../../atmos/src/decks.js'
 const $ = (id) => document.getElementById(id)
 const views = {
   cloud: 'Weather',
+  deck: 'Between decks',
   wind: 'Wind trails',
   current: 'Liquid currents',
   front: 'Fronts',
@@ -86,6 +88,20 @@ control('lower', 'shear', 'Shear', [0, 2], 0.05, '×')
 control('upper', 'layers', 'Layers', [1, 2], 1)
 control('upper', 'coupling', 'Transfer', [0, 1], 0.05, '×')
 control('upper', 'upperMS', 'Upper east offset', [-180, 180], 1, ' m/s')
+const flightControls = [
+  ['flight', 'Flight time', [0, 120], 0.5, ' s'],
+  ['altitude', 'Relative height', [-600, 10], 1, ' km'],
+  ['pitch', 'Look up / down', [-75, 65], 1, '°'],
+  ['heading', 'Heading', [-180, 180], 1, '°'],
+  ['gaps', 'Openings', [0, 100], 1, '%'],
+  ['opacity', 'Gas optical depth', [0.05, 2], 0.01],
+  ['elevation', 'Sun elevation', [5, 90], 1, '°'],
+  ['exposure', 'Display gain', [-5, 12], 0.5, ' EV'],
+  ['night', 'Night level (−log₁₀)', [2, 7], 0.5],
+  ['lightning', 'Lightning', { off: 'Off', on: 'On' }],
+]
+for (const args of flightControls) control('flightControls', ...args)
+const flightKeys = flightControls.map((a) => a[0])
 const names = ['left', 'right']
 for (const id of names) {
   $('pair').insertAdjacentHTML(
@@ -124,11 +140,17 @@ function sync() {
   $('temperature').nextElementSibling.value =
     +(base + (p.temperature - 21) * (cold ? 0.18 : 1)).toFixed(1) + (cold ? ' K' : ' °C')
   $('polarControls').hidden = $('lower').hidden = $('upper').hidden = bare
+  $('layer').querySelector('[value=deck]').disabled = !gas
   $('layer').querySelector('[value=current]').disabled = gas || bare
   $('layer').querySelector('[value=supply]').disabled = gas || bare
   $('layer').querySelector('[value=upper]').disabled = bare || p.layers === 1
   for (const id of ['front', 'wind']) $('layer').querySelector('[value=' + id + ']').disabled = bare
   if ($('layer').selectedOptions[0]?.disabled) $('layer').value = p.layer = 'cloud'
+  const flying = p.layer === 'deck'
+  $('pair').hidden = flying
+  $('flightView').hidden = $('flightControls').hidden = !flying
+  $('longitude').parentNode.hidden = flying
+  $('latitude').disabled = flying
   $('angle').value = p.longitude + '°'
   for (const b of $('worlds').children) b.setAttribute('aria-pressed', b.textContent === p.world)
 }
@@ -148,9 +170,38 @@ function project([x, y, z]) {
     0.5 - 0.47 * (Math.cos(tilt) * y - Math.sin(tilt) * f),
   ]
 }
+let skyFrame
+function flight(quick = false, redisplay = false) {
+  const canvas = $('sky')
+  if (!redisplay || !skyFrame) skyFrame = vista(pair[1], p, timer || quick ? 170 : 570)
+  const { width, height, linear, origin, light } = skyFrame
+  const pixels = display(linear, p.exposure)
+  canvas.width = width
+  canvas.height = height
+  canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0)
+  const depth = origin > p.altitude ? 'Night limit reached' : 'Observer'
+  $('lightMeter').textContent =
+    depth +
+    ' at ' +
+    origin.toFixed(1) +
+    ' km · Night limit ' +
+    light.limit.toFixed(1) +
+    ' km · Gas scale height ' +
+    light.H.toFixed(1) +
+    ' km'
+  $('legend').textContent =
+    'Site ' +
+    p.site +
+    ' · Forced fluid · ' +
+    ((100 * light.ambient(origin)) / light.incident).toPrecision(3) +
+    '% steady light · ' +
+    p.flight.toFixed(1) +
+    ' s'
+}
 function draw(fraction = 0) {
   sync()
   const { longitude, latitude, layer, tick, site, ...settings } = p
+  for (const k of flightKeys) delete settings[k]
   const next = JSON.stringify(settings)
   if (next !== key) {
     model = experiment(p)
@@ -175,59 +226,69 @@ function draw(fraction = 0) {
         ' sites changed type')
   $('legend').textContent = bare ? 'No atmospheric column. Both views show exposed terrain.' : notes[layer]
   sections(pair.map((side) => side.sites[site].recipe))
+  if (layer === 'deck') flight()
+  $('message').textContent =
+    layer === 'deck'
+      ? 'Preview only. Relative height uses the middle cloud deck as zero. Night level 4 means 0.01% of incident light.'
+      : 'Select a point on either globe to inspect the same site on both.'
   pair.forEach(({ field, sites, count }, index) => {
     const id = names[index],
       canvas = $(id + 'Disc'),
       box = canvas.parentNode
-    const n = timer ? 210 : 480,
-      ctx = paint(canvas, field, n, longitude, layer, latitude)
-    ctx.scale(n, n)
-    if (layer === 'wind' || layer === 'upper' || layer === 'current') {
-      for (const cell of sites) {
-        let prev
-        for (const [i, v] of trail(field, cell.xyz, layer).entries()) {
-          const point = project(v)
-          if (prev && point) {
-            ctx.beginPath()
-            ctx.moveTo(...prev)
-            ctx.lineTo(...point)
-            ctx.strokeStyle = 'rgba(255,255,255,' + (0.12 + 0.06 * i) + ')'
-            ctx.lineWidth = 0.0027
-            ctx.stroke()
+    if (layer !== 'deck') {
+      const n = timer ? 210 : 480,
+        ctx = paint(canvas, field, n, longitude, layer, latitude)
+      ctx.scale(n, n)
+      if (layer === 'wind' || layer === 'upper' || layer === 'current') {
+        for (const cell of sites) {
+          let prev
+          for (const [i, v] of trail(field, cell.xyz, layer).entries()) {
+            const point = project(v)
+            if (prev && point) {
+              ctx.beginPath()
+              ctx.moveTo(...prev)
+              ctx.lineTo(...point)
+              ctx.strokeStyle = 'rgba(255,255,255,' + (0.12 + 0.06 * i) + ')'
+              ctx.lineWidth = 0.0027
+              ctx.stroke()
+            }
+            prev = point
           }
-          prev = point
         }
       }
+      const point = project(sites[site].xyz)
+      if (point) {
+        ctx.beginPath()
+        ctx.arc(...point, 0.013, 0, Math.PI * 2)
+        ctx.lineWidth = 0.008
+        ctx.strokeStyle = '#07121d'
+        ctx.stroke()
+        ctx.lineWidth = 0.004
+        ctx.strokeStyle = '#ffe496'
+        ctx.stroke()
+      }
+      const title = gas
+        ? index
+          ? 'Forced fluid'
+          : 'Analytic'
+        : bare
+          ? index
+            ? 'Raised terrain'
+            : 'Flat terrain'
+          : masks[p[id]]
+      box.querySelector('strong').textContent = (index ? 'B' : 'A') + ' · ' + title
+      box.querySelector('small').textContent = count + ' cloudy sites'
+      canvas.setAttribute('aria-label', title + ', ' + views[layer])
     }
     const cell = sites[site],
       w = cell.local,
-      point = project(cell.xyz)
-    if (point) {
-      ctx.beginPath()
-      ctx.arc(...point, 0.013, 0, Math.PI * 2)
-      ctx.lineWidth = 0.008
-      ctx.strokeStyle = '#07121d'
-      ctx.stroke()
-      ctx.lineWidth = 0.004
-      ctx.strokeStyle = '#ffe496'
-      ctx.stroke()
-    }
-    const title = gas
-      ? index
-        ? 'Forced fluid'
-        : 'Analytic'
-      : bare
-        ? index
-          ? 'Raised terrain'
-          : 'Flat terrain'
-        : masks[p[id]]
-    box.querySelector('strong').textContent = (index ? 'B' : 'A') + ' · ' + title
-    box.querySelector('small').textContent = count + ' cloudy sites'
-    canvas.setAttribute('aria-label', title + ', ' + views[layer])
+      point = layer === 'deck' || project(cell.xyz)
     const btn = $(id + 'Site')
     btn.disabled = !cell.recipe
     btn.parentNode.querySelector('strong').textContent =
-      (bare ? 'Airless' : cell.kind) + (point ? '' : ' · far side')
+      (layer === 'deck' ? (index ? 'Fluid · ' : 'Analytic · ') : '') +
+      (bare ? 'Airless' : cell.kind) +
+      (point ? '' : ' · far side')
     const cold = ['methane', 'uranus', 'neptune'].includes(p.medium)
     const rows = bare
       ? ['Ground only']
@@ -312,9 +373,20 @@ function choose(next) {
 }
 for (const id of controls) {
   const el = $(id)
+  if (flightKeys.includes(id) && el.type === 'range')
+    el.onchange = () => {
+      if (p.layer === 'deck') flight(false, id === 'exposure' && skyFrame?.width === 570)
+    }
   el.oninput = () => {
     if (!el.validity.valid) return
     const next = { ...p, [id]: number(id) ? el.valueAsNumber : el.value }
+    if (p.layer === 'deck' && flightKeys.includes(id) && el.type === 'range') {
+      stop()
+      p = next
+      sync()
+      flight(true, id === 'exposure')
+      return
+    }
     if (id === 'medium' && next.medium !== 'none' && p.medium === 'none') next.humidity = 74
     choose(next)
   }
@@ -358,6 +430,18 @@ $('play').onclick = () => {
     draw()
   } else {
     timer = setInterval(() => {
+      if (p.layer === 'deck') {
+        if (p.flight >= 120) {
+          stop()
+          draw()
+          return
+        }
+        p.flight += 0.5
+        $('flight').value = p.flight
+        $('flight').nextElementSibling.value = p.flight + ' s'
+        flight()
+        return
+      }
       phase = (phase + 1) % 3
       if (!phase || p.tick === 4294967295) advance()
       else draw(phase / 3)
@@ -402,6 +486,7 @@ $('file').onchange = async (e) => {
     if (tool !== 'Mundus' || version !== 1) throw Error('Expected a Mundus planet')
     const next = preset(params.world)
     for (const id of controls) {
+      if (flightKeys.includes(id) && params[id] === undefined) continue
       const el = $(id).cloneNode(true)
       el.disabled = false
       el.value = params[id]

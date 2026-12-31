@@ -36,3 +36,14 @@ node vulkan/compare.mjs mundus --seed 1729 --js-only --out vulkan/build/mundus-j
 node vulkan/compare.mjs mundus --target vulkan/build/mundus-js --out vulkan/build/mundus-gpu
 node vulkan/engine.mjs mundus --seed 1729 --check
 ```
+
+## Fly between the clouds
+
+![Upper streaks and the middle cloud deck on Fast jets](examples/flight.jpg)
+
+Choose **Fast jets** or **Wide belts**, then select **Between decks** in the display menu. Press **Play** to fly at a fixed weather tick. Adjust **Look up / down**, **Openings** and **Relative height**. Lightning is optional and starts off. **Display gain** brightens the view without changing the [night limit](STUDY.md#light-and-the-descent-limit).
+
+```sh
+./study mundus --preset "Fast jets" --set layer=deck --view sky --preview out/deck.png
+./study mundus --preset "Wide belts" --set altitude=-600 --set layer=deck --preview out/night.png
+```
