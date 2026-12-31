@@ -54,6 +54,14 @@ node vulkan/compare.mjs animalia --preset "Raven echo"
 
 Compute panels show the target, GPU result and absolute display difference amplified 32 times. The report uses the original channel values. A few faint edge differences are expected because the JS atlas uses lookup tables and 8-bit output. Atomic additions may also round differently across runs. Audio uses a fixed 640 × 120 spectrogram at 24 kHz. `--size` controls spatial images.
 
+## Ray's level-of-detail hierarchy
+
+Up close, Ray draws detailed geometry. As the projected footprint shrinks, a surface can become many splats, then progressively fewer, then a single splat for the whole object. Coarsening continues across object boundaries. One splat can stand for a tree, then a grove, and eventually an entire patch of forest on the horizon.
+
+Evaluate each transition at the size where it will be seen. For a tree, inspect gaps between branches and the outline of the crown. For a forest patch, check the skyline, light passing through the canopy and the patch's response to changing illumination. Move the camera across the transition in both directions to catch jumps in coverage or brightness.
+
+The [Cosmos coarsener](../cosmos/src/coarsen.js) shows how to combine compatible Gaussian contributions while retaining total weight, centre, spatial extent and a mapping back to the children. A forest also needs a model for occlusion and lighting. Summing the colours of trees hidden behind each other would overstate their contribution.
+
 ## Check representation loss before shader error
 
 For Lithos, open `fit.png` first. It compares triangles against the JS splat fit and amplifies error four times. The [sampler](rock.mjs) distributes a fixed budget by cumulative face area, with separate geometric normals, shading normals and linear colour. Rays intersect a tangent plane with a finite Gaussian footprint. Nearest-layer selection penalizes hits far from the sample centre. Coverage comes from accumulated support. The opaque-surface approximation can round ridges and expand silhouettes.
@@ -63,7 +71,7 @@ node vulkan/lod.mjs
 node vulkan/lod.mjs --seed 71 --set yaw=1.6 --set count=8192
 ```
 
-Each run writes `vulkan/build/lod/handoff.png` and `report.json`. Four orthographic zooms simulate decreasing apparent size with 4 × 4 samples per pixel. The left column is the mesh. The middle is the Vulkan surface. Compare lost and excess coverage relative to mesh area, RMS over occupied pixels and summed display luma. This is a visual test of a potential switch in Ray. Choosing an actual threshold also needs motion, more views, materials and integrated timings.
+Each run writes `vulkan/build/lod/handoff.png` and `report.json`. Four orthographic zooms simulate decreasing apparent size with 4 × 4 samples per pixel. The left column is the mesh. The middle is the Vulkan surface. Compare lost and excess coverage relative to mesh area, RMS over occupied pixels and summed display luma. This test holds the splat budget fixed and covers only the first geometry-to-splats transition. Progressive reduction and grouping across objects remain untested here.
 
 For Atmos, `fitAlphaMAE` compares the fitted volume to the original cloud's opacity over nonempty pixels. The separate shader error compares the same fit on both backends. Each kernel stores integrated extinction in square metres. Reconstruction conserves it on a grid in inverse metres, and each view step converts optical depth to opacity. Hydros instead normalizes overlapping tangents to define one surface.
 
