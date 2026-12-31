@@ -13,12 +13,10 @@
 #include <stdexcept>
 #include <vector>
 
+#include "growth.hpp"
 using namespace glm;
 using namespace std;
-#include "layout.h"
-static_assert(sizeof(Input) == 800 && sizeof(Record) == 64 && sizeof(Job) == 64);
-static_assert(sizeof(Header) == DRAWS * 16 + GROUPS * 16 + 3 * FOUNDERS * 16 + 16 * 5 + 9 * 32 + 64 +
-                                    32 * (FOUNDERS + POSES - 1));
+using namespace studies::plantae;
 void check(VkResult r) {
     if (r != VK_SUCCESS)
         throw runtime_error("Vulkan error " + to_string(r));
@@ -163,13 +161,10 @@ struct Renderer {
         q.queryType = VK_QUERY_TYPE_TIMESTAMP;
         q.queryCount = 3;
         check(vkCreateQueryPool(device, &q, nullptr, &queries));
-        input = buffer(sizeof(Input), true);
-        state = buffer(sizeof(Header), true);
-        buffer(sizeof(Plant) * (FOUNDERS + POSES - 1), true);
-        buffer(sizeof(Job) * JOBS * 4 + 4 * (MASK_WORDS + FOUNDERS * BUDS));
-        buffer(sizeof(vec4) * 2 * JOBS * NODES);
-        buffer(sizeof(Record) * RECORDS);
-        buffer(sizeof(vec4) * FOUNDERS * POSES);
+        for (unsigned i = 0; i < 7; i++)
+            buffer(bufferBytes[i], i < 3);
+        input = buffers[0];
+        state = buffers[1];
         pixels = buffer(width * width * 4, true);
         color = image(width, rgba, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
         depth = image(width, z, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
@@ -294,13 +289,6 @@ struct Renderer {
             vkDestroyShaderModule(device, s.module, nullptr);
         return pipe;
     }
-    void barrier() {
-        VkMemoryBarrier b{VK_STRUCTURE_TYPE_MEMORY_BARRIER};
-        b.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
-        b.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0,
-                             1, &b, 0, nullptr, 0, nullptr);
-    }
     void transition(Image im, VkImageLayout before, VkImageLayout after) {
         VkImageMemoryBarrier b{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
         b.oldLayout = before;
@@ -317,7 +305,7 @@ struct Renderer {
         uint32_t push[] = {step, pilot};
         vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_ALL, 0, sizeof(push), push);
     }
-    void dispatch(string name, uint32_t count, uint32_t step = 0, bool pilot = false) {
+    VkPipeline compute(string name) {
         if (!pipelines.count(name)) {
             VkComputePipelineCreateInfo a{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO};
             a.stage = stage(name + ".comp", VK_SHADER_STAGE_COMPUTE_BIT);
@@ -325,30 +313,7 @@ struct Renderer {
             check(vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &a, nullptr, &pipelines[name]));
             vkDestroyShaderModule(device, a.stage.module, nullptr);
         }
-        vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelines[name]);
-        constants(step, pilot);
-        vkCmdDispatch(cmd, (count + 63) / 64, 1, 1);
-        barrier();
-    }
-    void grow(const Input &p, bool pilot) {
-        int n = p.options.y ? 9 : 1;
-        bool grass = n > 1 && !pilot && p.genes.z == 0 && p.tissue.x <= .25 && p.tissue.y > 0 &&
-                     p.tissue.y <= .3 && p.tissue.z == 0 && p.tissue.w == 0 && p.form.x <= 2 &&
-                     p.world.y < 80;
-        bool share = grass && p.run.x == 0;
-        if (share)
-            dispatch("roots", 793, 1);
-        dispatch("roots", grass && !share ? 793 : n, 0, pilot);
-        if (p.form.x == 4 || p.form.x == 5)
-            dispatch("lichen", n * (p.form.x == 5 ? 166 : 80) * 80, 0, pilot);
-        else if (p.form.x >= 6)
-            dispatch("forms", 144 * n, 0, pilot);
-        else
-            for (int order = 0; order < 4; order++) {
-                dispatch("grow", JOBS, order, pilot);
-                if (order == 0 && (p.tissue.w == 11 || p.tissue.w == 18))
-                    dispatch("palm", 80 * 9 * 32, 0, pilot);
-            }
+        return pipelines[name];
     }
     void draw(bool light) {
         auto target = light ? shadow : depth;
@@ -394,43 +359,9 @@ struct Renderer {
         check(vkBeginCommandBuffer(cmd, &begin));
         vkCmdResetQueryPool(cmd, queries, 0, 3);
         vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queries, 0);
-        Header initial{};
-        uint32_t vertices[] = {48, 144, 96, 0, 756, 6};
-        for (int i = 0; i < DRAWS; i++)
-            initial.draw[i].x = vertices[i % KINDS];
-        for (auto &copy : initial.copies)
-            copy.x = 1;
-        for (int i = 0; i < FOUNDERS + POSES - 1; i++) {
-            initial.boxes[2 * i] = ivec4(INT32_MAX);
-            initial.boxes[2 * i + 1] = ivec4(INT32_MIN);
-        }
-        initial.bounds = {INT32_MAX, INT32_MAX, INT32_MIN, INT32_MIN};
-        initial.depth = {INT32_MAX, INT32_MIN, INT32_MAX, INT32_MIN};
-        vkCmdUpdateBuffer(cmd, state.handle, 0, sizeof(initial), &initial);
-        barrier();
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &set, 0, nullptr);
-        dispatch("environment", 9);
-        if (p.options.y) {
-            grow(p, true);
-            dispatch("environment", 9, 3);
-            dispatch("environment", 9, 1);
-            dispatch("environment", 9, 2);
-            vkCmdUpdateBuffer(cmd, state.handle, 0, offsetof(Header, resources), &initial);
-            barrier();
-        }
-        bool buds = p.form.y != 0 && p.form.x < 4 && p.genes.z > 0;
-        if (buds) {
-            vkCmdFillBuffer(cmd, buffers[3].handle, 0, MASK_WORDS * 4, 0);
-            barrier();
-        }
-        grow(p, false);
-        if (buds)
-            dispatch("buds", 56 * 9);
-        if (p.options.w && p.form.x != 4 && p.form.x != 5)
-            dispatch("litter", 3);
-        if (p.options.y)
-            dispatch("bounds", 793);
-        dispatch("finish", 64);
+        recordGrowth(
+            cmd, layout, set, state.handle, buffers[3].handle, p,
+            [&](const char *name) { return compute(name); }, VK_SHADER_STAGE_ALL);
         vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, queries, 1);
         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &set, 0, nullptr);
         draw(true);

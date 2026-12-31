@@ -12,7 +12,7 @@ export function params(name, preset) {
     ? { ...air.defaults, ...air.studies[preset][0], grid: 64, yaw: 0.18, pitch: 0.21, zoom: 1 }
     : { ...water.preset(preset), time: 1.2, count: 1024 }
 }
-export function fluids(name, preset, p, w) {
+export function fluids(name, preset, p, w, engine = false) {
   if (name === 'hydros') {
     water.check(p, p.seed)
     const frame = field(p, p.seed, 128).frame(p.time)
@@ -38,7 +38,6 @@ export function fluids(name, preset, p, w) {
     fitted = reconstruct(v, kernels)
   const cam = camera(v, p.yaw, p.pitch, p.zoom),
     lighting = light(fitted)
-  const rgba = render(fitted, lighting, cam, w)
   const data = new Float32Array(24 + kernels.rows.length)
   data.set([
     w,
@@ -55,6 +54,16 @@ export function fluids(name, preset, p, w) {
     lighting.warmth,
   ])
   data.set(kernels.rows, 24)
+  if (engine)
+    return {
+      kernel: 'volume',
+      data,
+      values: fitted.sigma,
+      passes: [kernels.count, n ** 3],
+      scratch: n ** 3,
+      stats: { grid: n, clouds: kernels.count },
+    }
+  const rgba = render(fitted, lighting, cam, w)
   const values = Float32Array.from({ length: w * w * 3 }, (_, i) => {
     const k = Math.floor(i / 3) * 4
     return (rgba[k + (i % 3)] * rgba[k + 3]) / 65025

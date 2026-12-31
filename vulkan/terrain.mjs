@@ -37,8 +37,8 @@ export function params(name, preset) {
     habitat: preset === 'Prairie' ? 'Grassland' : 'Reference',
   })
 }
-export function terrain(name, preset, p, w) {
-  if (name === 'lithos') return rock(p, w)
+export function terrain(name, preset, p, w, engine = false) {
+  if (name === 'lithos') return rock(p, w, engine)
   const { layout } = collection(survey(p))[0]
   const { roots, rocks, grass = [], recruits = [], side } = layout ?? { roots: [], rocks: [], side: 1 }
   const plants = [...roots, ...[...grass, ...recruits].map((o) => ({ ...roots[o.source], ...o }))].sort(
@@ -50,33 +50,39 @@ export function terrain(name, preset, p, w) {
     ground: [60, 170, 200],
     rock: [149, 139, 133],
   }
-  const values = new Float32Array(w * w * 3).fill(0.06)
+  const values = engine ? new Float32Array(w * w * 4) : new Float32Array(w * w * 3).fill(0.06)
   const scale = w / side
   // Filled regions from botanist/src/claims.js, without SVG outlines and labels.
-  function paint(q, r, layer, alpha) {
+  function paint(q, r, layer, alpha, channel, id) {
     const cx = w / 2 + scale * q.x,
       cy = w / 2 + scale * q.z,
-      radius = Math.max((0.7 * w) / 240, r * scale)
+      radius = engine ? r * scale : Math.max((0.7 * w) / 240, r * scale)
     for (let y = Math.max(0, Math.floor(cy - radius)); y < Math.min(w, cy + radius); y++)
       for (let x = Math.max(0, Math.floor(cx - radius)); x < Math.min(w, cx + radius); x++) {
         if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 > radius ** 2) continue
+        if (engine) {
+          const k = 4 * (x + w * y) + channel
+          if (channel === 3) values[k] = id
+          else values[k]++
+          continue
+        }
         const j = 3 * (x + w * y)
         for (let c = 0; c < 3; c++) values[j + c] += alpha * (palette[layer][c] / 255 - values[j + c])
       }
   }
-  for (const q of rocks) paint(q, q.r, 'rock', 0.72)
+  for (const q of rocks) paint(q, q.r, 'rock', 0.72, 0)
   for (const q of plants)
-    if (!sameHeight(plants.at(-1), q) && (shadeRadius(q) * 240) / side >= 3)
-      paint(q, shadeRadius(q), q.layer, 0.065)
-  for (const q of plants) {
-    paint(q, q.claim, q.layer, 0.17)
-    paint(q, q.r, q.layer, 1)
+    if (!sameHeight(plants.at(-1), q) && (engine || (shadeRadius(q) * 240) / side >= 3))
+      paint(q, shadeRadius(q), q.layer, 0.065, 1)
+  for (const [i, q] of plants.entries()) {
+    paint(q, q.claim, q.layer, 0.17, 2)
+    paint(q, q.r, q.layer, 1, 3, i + 1)
   }
   const rows = [w, side, rocks.length, plants.length, plants.at(-1)?.height ?? 0]
   for (const q of rocks) rows.push(q.x, q.z, q.r)
   for (const q of plants) rows.push(q.x, q.z, q.r, q.height, q.radius, q.claim, ...palette[q.layer])
   return {
-    kernel: name,
+    kernel: engine ? 'claims' : name,
     data: Float32Array.from(rows),
     values,
     passes: [w * w],

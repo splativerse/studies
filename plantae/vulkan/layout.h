@@ -1,21 +1,21 @@
 // Shared std430 layout. Storage is reused between runs. Only the header
 // and parameter block cross the host boundary during generation.
-#define FOUNDERS 9
-#define GROUPS 10
-#define DRAWS (GROUPS * KINDS)
-#define POSES 785
-#define JOBS 16384
-#define BUDS (32 * 64 * 8 * 5)
-#define MASK_WORDS (FOUNDERS * BUDS / 32)
-#define KINDS 6
-#define TUBE 0
-#define RIB 1
-#define BLADE 2
-#define SPRAY 3
-#define FAN 4
-#define PATCH 5
-#define RECORDS 1400000
-#define NODES 97
+const int FOUNDERS = 9;
+const int GROUPS = 10;
+const int KINDS = 6;
+const int DRAWS = (GROUPS * KINDS);
+const int POSES = 785;
+const int JOBS = 16384;
+const int BUDS = (32 * 64 * 8 * 5);
+const int MASK_WORDS = (FOUNDERS * BUDS / 32);
+const int TUBE = 0;
+const int RIB = 1;
+const int BLADE = 2;
+const int SPRAY = 3;
+const int FAN = 4;
+const int PATCH = 5;
+const int RECORDS = 1400000;
+const int NODES = 97;
 struct Input {
     uvec4 options;     // seed, mode, shelter, years
     vec4 world;        // gravity, wetness, temperature, substrate index

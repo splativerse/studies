@@ -2,9 +2,11 @@
 
 Design in the study's JavaScript first. Choose a seed and controls, inspect the result, and freeze a target. Change the shader until it reproduces the features that matter for that study. Keep the sources here for Splativerse to consume. The browser and published site have no Vulkan dependency.
 
+For engine integration, [build and verify the raw compute outputs](ENGINE.md). The same recipes drive both workflows.
+
 ## First comparison
 
-Run from the repository root. The local tools use Node.js 22+, Make, a C++17 compiler, Vulkan headers including Vulkan-Hpp, the Vulkan loader and a driver, `glslc` and `spirv-val`. The compute comparisons use Vulkan 1.1, ImageMagick 7 with the `magick` command and DejaVu Sans. [Plantae](../plantae/vulkan/) uses Vulkan 1.3, GLM, libpng and local Chromium with WebGL 2. Install the study packages once as needed. Botanist imports Plantae and Lithos.
+Run from the repository root. The local tools use Node.js 22+, Make, a C++17 compiler, Vulkan headers including Vulkan-Hpp, the Vulkan loader and a driver, `glslc` and `spirv-val`. The shared runner also needs GLM. The compute comparisons use Vulkan 1.1, ImageMagick 7 with the `magick` command and DejaVu Sans. [Plantae](../plantae/vulkan/) uses Vulkan 1.3, GLM, libpng and local Chromium with WebGL 2. Install the study packages once as needed. Botanist imports Plantae and Lithos.
 
 ```sh
 npm ci --prefix cli

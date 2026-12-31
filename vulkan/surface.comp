@@ -1,0 +1,24 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+layout(local_size_x = 64) in;
+// A tangent disc and a one-sided facing tensor per equal-area stratum.
+void main() {
+    int i = int(gl_GlobalInvocationID.x);
+    if (i >= y.length() / 22)
+        return;
+    int j = 12 + 12 * i, k = 22 * i;
+    vec3 n = xyz(j + 3);
+    y[k] = x[0];
+    for (int c = 0; c < 3; c++)
+        y[k + 1 + c] = x[j + c];
+    int t = 0;
+    for (int a = 0; a < 3; a++)
+        for (int b = a; b < 3; b++, t++) {
+            float nn = n[a] * n[b];
+            y[k + 4 + t] = x[2] * x[2] * ((a == b ? 1. : 0.) - nn);
+            y[k + 10 + t] = x[0] * nn;
+        }
+    for (int c = 0; c < 6; c++)
+        y[k + 16 + c] = x[j + 6 + c];
+}

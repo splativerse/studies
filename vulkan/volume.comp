@@ -1,0 +1,17 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+layout(local_size_x = 64) in;
+#include "extinction.glsl"
+// Return the extinction field before choosing a sun or a camera.
+void main() {
+    int i = int(gl_GlobalInvocationID.x);
+    n = int(x[1]);
+    N = n * n * n;
+    stepM = xyz(5);
+    if (pass == 0) {
+        if (24 + 10 * i < x.length())
+            deposit(i);
+    } else if (i < N)
+        y[i] = readAt(i);
+}

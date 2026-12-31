@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
-const modules = {
+export const modules = {
   plantae: 'plantae',
   botanist: 'terrain',
   lithos: 'terrain',
@@ -40,7 +40,7 @@ function options() {
     },
   }).values
 }
-function recipe(name, adapter, args) {
+export function recipe(name, adapter, args) {
   const input = args.input ? readJSON(args.input) : {}
   if (input.module && input.module !== name) throw Error('Wrong study for input')
   const preset = args.preset ?? input.preset ?? adapter.catalogs[name][0]
@@ -103,7 +103,7 @@ function render(t, dir) {
     )
   return floats(result.stdout)
 }
-function metrics(a, b) {
+export function metrics(a, b) {
   let diff = 0,
     sum = 0,
     maxAbs = 0
@@ -242,7 +242,8 @@ async function main() {
   saveJSON(join(out, 'report.json'), { target: t, errors })
   console.log(name, t.preset, t.stats, errors, join(out, 'comparison.png'))
 }
-main().catch((e) => {
-  console.error(e.message)
-  process.exitCode = 1
-})
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  main().catch((e) => {
+    console.error(e.message)
+    process.exitCode = 1
+  })

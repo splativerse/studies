@@ -49,13 +49,12 @@ export function recipe(args) {
     s.woodDecay > 1
   )
     throw Error('Invalid stand or detritus settings')
-  return { seed, p, s }
+  return { seed, p, s, preset: name }
 }
 
 // No plant or mesh generator is imported. The shader consumes model inputs
 // and the same species table as the browser, including the two palm profiles.
-export function pack(args) {
-  const { seed, p, s } = recipe(args)
+export function pack(args, { seed, p, s } = recipe(args)) {
   const index = (k) => fields[k].items.indexOf(p[k])
   const [response, hex] = pigments[p.pigment]
   const match = spectra[p.spectrum].reduce((sum, x, i) => sum + x * response[i], 0)

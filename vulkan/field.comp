@@ -1,0 +1,36 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+layout(local_size_x = 64) in;
+// Emit unprojected rows in the same order as atlas/bezier.js. Keep the
+// light channels so an engine can supply its own exposure and projection.
+int offset;
+void splat(int j, vec3 center, mat3 C, float weight) {
+    int k = 22 * offset++;
+    for (int c = 0; c < 3; c++)
+        y[k + c] = center[c];
+    y[k + 3] = C[0][0];
+    y[k + 4] = C[0][1];
+    y[k + 5] = C[0][2];
+    y[k + 6] = C[1][1];
+    y[k + 7] = C[1][2];
+    y[k + 8] = C[2][2];
+    y[k + 9] = weight;
+    for (int c = 10; c < 22; c++)
+        y[k + c] = x[j + c];
+}
+#include "sweep.glsl"
+void main() {
+    int i = int(gl_GlobalInvocationID.x), n = int(x[10]);
+    if (i >= n)
+        return;
+    int index = 234 + 36 * n + i;
+    offset = int(x[index]);
+    int end = int(x[index + 1]);
+    if (offset < 0 || end > y.length() / 22)
+        return;
+    int count = end - offset, j = 234 + 36 * i;
+    if (x[j + 22] == 0. ? count != 1 : (count != 3 && count != 6 && count != 12))
+        return;
+    source(j, count);
+}

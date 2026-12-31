@@ -1,0 +1,27 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "io.glsl"
+layout(local_size_x = 64) in;
+// Physical footprints only. Row IDs are one-based in the sorted plant table.
+void main() {
+    int i = int(gl_GlobalInvocationID.x), w = int(x[0]);
+    if (i >= w * w)
+        return;
+    vec2 p = ((vec2(i % w, i / w) + .5) / w - .5) * x[1];
+    int first = 5 + 3 * int(x[2]);
+    vec4 result = vec4(0);
+    for (int j = 5; j < first; j += 3)
+        if (distance(p, xyz(j).xy) <= x[j + 2])
+            result.x++;
+    for (int j = first; j < x.length(); j += 9) {
+        float d = distance(p, xyz(j).xy);
+        if (x[4] < .45 * x[j + 3] && d <= .52 * x[j + 4])
+            result.y++;
+        if (d <= x[j + 5])
+            result.z++;
+        if (d <= x[j + 2])
+            result.w = 1 + (j - first) / 9;
+    }
+    for (int k = 0; k < 4; k++)
+        y[4 * i + k] = result[k];
+}

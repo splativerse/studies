@@ -13,6 +13,8 @@ The JS bounding box fixes the orthographic scale and projected centre. Both path
 
 In `comparison.png`, charcoal is shared coverage, orange is JS only and blue is Vulkan only. The overlap is the intersection divided by the union of the two masks. It can change with resolution and background threshold. Check the two images as well as the measurements. In a shared grass stand, live leaves and reproductive organs count the founders. Drawn blades includes repeated poses.
 
+For Splativerse, see the [native shader contract and mesh export](../../vulkan/ENGINE.md#plantae).
+
 ## Where to edit
 
 | Change in JavaScript | Follow through in GLSL |
@@ -22,9 +24,9 @@ In `comparison.png`, charcoal is shared coverage, orange is JS only and blue is 
 | Climate, gravity, season, competition | [environment.comp](environment.comp) and [common.glsl](common.glsl). Stands run an initial growth pass before applying site feedback. |
 | New growth habit, branch order, clone or organ | [roots.comp](roots.comp), [grow.comp](grow.comp), [forms.comp](forms.comp), [palm.comp](palm.comp), [lichen.comp](lichen.comp), [buds.comp](buds.comp) and [organs.glsl](organs.glsl). |
 | Fallen material and decay | [litter.comp](litter.comp). The three pools track dry-volume proxies in cubic metres. |
-| Geometry, poses or shading | [emit.glsl](emit.glsl), [bounds.comp](bounds.comp), [finish.comp](finish.comp), [plant.vert](plant.vert), [plant.frag](plant.frag) and [shadow.frag](shadow.frag). |
+| Geometry, poses or shading | [emit.glsl](emit.glsl), [bounds.comp](bounds.comp), [finish.comp](finish.comp), [geometry.glsl](geometry.glsl), [expand.comp](expand.comp), [plant.vert](plant.vert), [plant.frag](plant.frag) and [shadow.frag](shadow.frag). |
 
-[render.cpp](render.cpp) records the dispatch order, barriers, shadow pass and indirect draws. Set 0 binds the 800-byte input, header, population, job queue, paths, geometry records, comparison shadow sampler and poses in that order. A 64-byte record describes one procedural primitive. A 16-byte pose supplies translation and rotation. Job queues and output regions have fixed capacities. The runner reports overflow and suppresses unsafe draws. The local harness reserves large scratch buffers independently of the record counts.
+[growth.hpp](growth.hpp) records the growth passes and barriers. [render.cpp](render.cpp) adds shadows and indirect draws. Set 0 binds the 800-byte input, header, population, job queue, paths, geometry records, comparison shadow sampler and poses in that order. A 64-byte record describes one procedural primitive. A 16-byte pose supplies translation and rotation. Job queues and output regions have fixed capacities. The runner reports overflow and suppresses unsafe draws. The local harness reserves large scratch buffers independently of the record counts.
 
 ## Verification and timing
 

@@ -1,0 +1,30 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#define PLANTAE_EXPAND
+#define ACCESS readonly
+#include "common.glsl"
+layout(local_size_x = 64) in;
+// Reuse the path scratch after growth. Keep the founder mesh local so the
+// engine can instance it, or apply the same pose as plant.vert at draw time.
+struct Vertex {
+    vec4 positionMargin, normal, linearRGB;
+};
+layout(std430, binding = 4) writeonly buffer Expanded { Vertex vertices[]; };
+vec3 position, color, smoothNormal;
+float margin;
+#include "geometry.glsl"
+
+void main() {
+    uint bin = pass.step, outIndex = gl_GlobalInvocationID.x;
+    if (bin >= DRAWS || outIndex >= vertices.length() || h.stats.x != 0)
+        return;
+    uvec2 drawSize = h.draw[bin].xy;
+    uint i = pass.pilot + outIndex;
+    if (drawSize.x == 0 || i < pass.pilot)
+        return;
+    uint r = i / drawSize.x;
+    if (r >= drawSize.y / h.copies[bin / KINDS].x)
+        return;
+    evaluatePlant(bin % KINDS, records[recordBase(bin) + r], int(i % drawSize.x));
+    vertices[outIndex] = Vertex(vec4(position, margin), vec4(smoothNormal, 0), vec4(color, 1));
+}

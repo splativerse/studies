@@ -15,7 +15,7 @@ function shade(normal, color) {
   const l = 0.18 + 0.82 * Math.max(0, dot(normal, [-0.48, 0.8, 0.36]))
   return color.map((x) => Math.sqrt(x * l))
 }
-export function rock(p, w) {
+export function rock(p, w, engine = false) {
   if (!Number.isInteger(p.count) || p.count < 100 || p.count > 500000 || p.zoom <= 0 || p.zoom > 5)
     throw Error('Invalid surface budget or zoom')
   const g = specimen(p.seed, p, p.level).geometry
@@ -27,7 +27,7 @@ export function rock(p, w) {
   const right = [a, 0, -b],
     down = [b * s, -c, a * s],
     eye = [b * c, s, a * c]
-  const origin = [0, g.boundingBox.max.y / 2, 0],
+  const origin = engine ? [0, 0, 0] : [0, g.boundingBox.max.y / 2, 0],
     span = ((p.size / 1000) * 1.45) / p.zoom
   const project = (v) => [dot(v, right), dot(v, down), dot(v, eye)]
   const vertices = Array.from({ length: position.count }, (_, i) => {
@@ -49,6 +49,7 @@ export function rock(p, w) {
     if (!size) continue
     area += size
     faces.push({ A, B, C, n: unit(face), end: area })
+    if (engine) continue
     const [x, y, z] = A.view,
       [dx, dy, dz] = sub(B.view, A.view),
       [ex, ey, ez] = sub(C.view, A.view)
@@ -94,6 +95,35 @@ export function rock(p, w) {
       ],
       12 + i * 12,
     )
+  }
+  if (engine) {
+    data[0] = area / count
+    const values = new Float32Array(count * 22)
+    for (let i = 0; i < count; i++) {
+      const j = 12 + i * 12,
+        k = i * 22
+      values[k] = data[0]
+      values.set(data.subarray(j, j + 3), k + 1)
+      const [x, y, z] = data.subarray(j + 3, j + 6)
+      const nn = [x * x, x * y, x * z, y * y, y * z, z * z]
+      values.set(
+        nn.map((v, c) => sigma ** 2 * ([1, 0, 0, 1, 0, 1][c] - v)),
+        k + 4,
+      )
+      values.set(
+        nn.map((v) => (area / count) * v),
+        k + 10,
+      )
+      values.set(data.subarray(j + 6, j + 12), k + 16)
+    }
+    return {
+      kernel: 'surface',
+      data,
+      values,
+      passes: [count],
+      scratch: 1,
+      stats: { areaM2: area, splats: count, triangles: faces.length },
+    }
   }
   const values = surface(data, project, w, span, sigma)
   let lost = 0,

@@ -10,7 +10,9 @@ layout(std430, binding = 3) ACCESS buffer Work {
     uint links[FOUNDERS * BUDS];
     Job queue[];
 };
+#ifndef PLANTAE_EXPAND
 layout(std430, binding = 4) ACCESS buffer Paths { vec4 path[]; };
+#endif
 layout(std430, binding = 5) ACCESS buffer Geometry { Record records[]; };
 layout(push_constant) uniform Pass {
     uint step;

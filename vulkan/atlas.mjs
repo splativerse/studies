@@ -12,7 +12,7 @@ import { backdrop, softwareRenderer } from '../atlas/software.js'
 import { settings } from '../atlas/body-view.js'
 import { validateKernels } from '../atlas/kernel-ui.js'
 import { compose } from '../atlas/coupling.js'
-import { bake, stencils } from '../atlas/bezier.js'
+import { bake, stencils, pieces } from '../atlas/bezier.js'
 
 // The study's software renderer only needs pixel storage. Its dark
 // nebula view allocates a second canvas for the fixed emitting background.
@@ -76,7 +76,7 @@ export function params(name, preset) {
   }
 }
 
-export function atlas(name, preset, p, w) {
+export function atlas(name, preset, p, w, engine = false) {
   if (
     !Number.isInteger(p.count) ||
     p.count < 128 ||
@@ -93,7 +93,8 @@ export function atlas(name, preset, p, w) {
     (p.dust ?? 1) < 0
   )
     throw Error('Invalid field controls')
-  let scene,
+  let scale,
+    scene,
     radius = 0
   const point = p.kernel === 'point'
   if (point) p = { ...p, kernel: 'classic' }
@@ -124,6 +125,7 @@ export function atlas(name, preset, p, w) {
   } else {
     const catalog = name === 'cosmos' ? cosmos : nebulae
     const id = Object.keys(catalog).find((k) => catalog[k][0] === preset)
+    scale = { nominalDiameter: catalog[id][1], unit: catalog[id][2] }
     scene = (name === 'cosmos' ? galaxy : nebula)({ ...p, id })
   }
   // Point diagnostic preserves the trace and integrated weight.
@@ -137,14 +139,17 @@ export function atlas(name, preset, p, w) {
   const field = compose(scene),
     ref = bake(field),
     n = field.rows.length / 22
-  const view = { ...p, mode: 0, bodyRadius: p.opaque ? radius : 0 }
-  // Use the actual study's JS reference rasterizer without a browser.
-  const target = canvas()
-  const bg = p.dark ? emittingSheet(ref) : null
-  softwareRenderer(target, w)(ref, view, w)
-  const pixels = target.getContext().getImageData().data
+  let pixels, bg
+  if (!engine) {
+    const view = { ...p, mode: 0, bodyRadius: p.opaque ? radius : 0 }
+    // Use the actual study's JS reference rasterizer without a browser.
+    const target = canvas()
+    bg = p.dark ? emittingSheet(ref) : null
+    softwareRenderer(target, w)(ref, view, w)
+    pixels = target.getContext().getImageData().data
+  }
   const end = 234 + n * 36
-  const data = new Float32Array(end + (bg ? 2 + 3 * bg.width ** 2 : 0))
+  const data = new Float32Array(end + (engine ? n + 1 : 0) + (bg ? 2 + 3 * bg.width ** 2 : 0))
   if (bg) {
     data.set([bg.width, p.backlight], end)
     for (let i = 0; i < bg.width ** 2; i++)
@@ -159,7 +164,7 @@ export function atlas(name, preset, p, w) {
     p.opacity,
     p.slice,
     ref.populations ? p.dust : -1,
-    view.bodyRadius,
+    p.opaque ? radius : 0,
     field.lights.length,
     n,
     p.zoom,
@@ -177,6 +182,20 @@ export function atlas(name, preset, p, w) {
     curves++
     data.set(field.sweeps.subarray(i * 13, 13 * i + 13), k + 22)
     data[k + 35] = field.links?.[4 * i + 1] ?? 0
+  }
+  if (engine) {
+    // Host-selected subdivision fixes stable offsets even at a floating point threshold.
+    for (let i = 0; i < n; i++)
+      data[end + i + 1] = data[end + i] + (field.sweeps ? pieces(field.sweeps, i * 13) : 1)
+    if (data[end + n] * 22 !== ref.rows.length) throw Error('Inconsistent curve offsets')
+    return {
+      kernel: 'field',
+      data,
+      values: ref.rows,
+      passes: [n],
+      scratch: 1,
+      stats: { curves, sources: n, lights: field.lights, scale: scale ?? { bodyRadiusInSceneUnits: radius } },
+    }
   }
   const mass = (rows) => {
     let sum = 0
