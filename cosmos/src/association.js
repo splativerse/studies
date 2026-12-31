@@ -1,8 +1,9 @@
 // A small hierarchy in scene coordinates. Keep the member catalogue independent
 // of display budget, then divide each member's light among its own samples.
-import { add, cloud, cross, norm, scale, tau, unit } from '../../atlas/field.js'
+import { add, cloud, cross, norm, scale, stride, tau, unit } from '../../atlas/field.js'
 import { blend } from '../../atlas/paint.js'
 import { controls, size } from './bezier.js'
+import { groupRows } from './coarsen.js'
 
 export function members(p) {
   const cluster = p.id === 'cluster'
@@ -51,11 +52,40 @@ export function members(p) {
 const warm = [1, 0.72, 0.43],
   old = [1, 0.88, 0.72],
   young = [0.28, 0.57, 1]
+
+// Below one sample per galaxy, merge the unresolved cores into their nearest
+// bright neighbours. Keep the light and spatial moments of every member.
+function mergeCores(rows, list, count) {
+  const bright = list
+    .slice()
+    .sort((a, b) => b.flux - a.flux)
+    .slice(0, count)
+  const cores = rows.subarray(0, list.length * stride)
+  const merged = groupRows(cores, [{ start: 0, count: list.length }], (i) => {
+    const [x, y, z] = list[i].center
+    let nearest,
+      best = Infinity
+    for (const galaxy of bright) {
+      if (galaxy === list[i]) return galaxy
+      const [a, b, c] = galaxy.center
+      const d = (x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2
+      if (d < best) {
+        best = d
+        nearest = galaxy
+      }
+    }
+    return nearest
+  })
+  const result = rows.slice((list.length - count) * stride)
+  result.set(merged.rows)
+  return result
+}
+
 export function association(p) {
   const cluster = p.id === 'cluster',
     N = p.count,
     detail = p.detail ?? 0.28
-  const list = members(p).slice(0, Math.floor(N * 0.8))
+  const list = members(p)
   const field = cloud(p.seed ^ 0x75f371)
   const sweeps = new Float32Array(N * size)
   let row = 0
@@ -71,7 +101,8 @@ export function association(p) {
   // Give every member a core even when the budget barely resolves the cluster.
   // Wide gas kernels already overlap heavily. Cap them to avoid excessive
   // overdraw and spend the remaining detail on resolving smaller galaxies.
-  const budget = N - Math.min(cluster ? 256 : 144, Math.round(N * 0.09)) - list.length
+  const stellar = N - Math.min(cluster ? 256 : 144, Math.round(N * 0.09))
+  const budget = Math.max(0, stellar - list.length)
   const cost = list.map((g) => g.flux ** 0.74 * (g.disk ? 1.6 : 1))
   const total = cost.reduce((a, b) => a + b, 0)
   let sum = 0
@@ -125,7 +156,10 @@ export function association(p) {
   }
   // Broad, faint gas. Its scale follows the association, independently of
   // the much smaller light profiles. Offset a portion toward infalling hosts.
-  const gas = N - row
+  // At low budgets the one-core rows have no curves. Place the gas sweeps
+  // after the merged stellar prefix in the final output.
+  row = stellar
+  const gas = N - stellar
   for (let i = 0; i < gas; i++) {
     const host = list[i % Math.min(5, list.length)]
     const local = i % 5 !== 0 && field.rand() < 0.34
@@ -146,5 +180,7 @@ export function association(p) {
     field.put(pos, sigma, (cluster ? 0.047 : 0.009) / gas, [0.16, 0.32, 0.73], axis, 1.34)
     row++
   }
-  return { ...field.finish(), sweeps }
+  const result = field.finish()
+  if (stellar < list.length) result.rows = mergeCores(result.rows, list, stellar)
+  return { ...result, sweeps }
 }

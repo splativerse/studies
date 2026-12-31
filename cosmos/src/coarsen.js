@@ -11,6 +11,12 @@ const entries = [
   [2, 2],
 ]
 export function coarsen(rows, populations, bins) {
+  const result = groupRows(rows, populations, (i) =>
+    [0, 1, 2].map((k) => Math.floor((rows[i * stride + k] * bins) / 2)).join(','),
+  )
+  return { ...result, bins }
+}
+export function groupRows(rows, populations, keyFor) {
   const parents = [],
     parentOf = new Uint32Array(rows.length / stride),
     groups = []
@@ -19,7 +25,7 @@ export function coarsen(rows, populations, bins) {
     const cells = new Map()
     for (let i = pop.start; i < pop.start + pop.count; i++) {
       const j = i * stride
-      const key = [0, 1, 2].map((k) => Math.floor((rows[j + k] * bins) / 2)).join(',')
+      const key = keyFor(i)
       if (!cells.has(key)) {
         cells.set(key, parents.length)
         const row = Array(stride).fill(0)
@@ -51,6 +57,5 @@ export function coarsen(rows, populations, bins) {
     rows: Float64Array.from(parents.flat()),
     populations: groups,
     parentOf: Array.from(parentOf),
-    bins,
   }
 }
