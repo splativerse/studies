@@ -6,7 +6,7 @@ The atlas distinguishes [star clusters](https://science.nasa.gov/universe/stars/
 
 - Globular clusters sample a truncated Plummer sphere. The enclosed fraction is proportional to r³/(r²+a²)³ᐟ². A flattened version supplies the smooth elliptical example.
 - Spiral arms use an idealized [logarithmic spiral](https://ned.ipac.caltech.edu/level5/STRUCTURE/spst.html). For winding coefficient k, the azimuth is k ln(r/r₀) plus phase and scatter. The pitch angle is arctan(1/k). Real pitch can vary along the arm. The bar is schematic. For the interacting pair the spiral defines the starting disk.
-- Galaxy groups and clusters combine compact members with an extended component. Compare the apparent size of a cluster with its scale bar. Brightness represents relative sampling weights.
+- [Galaxy groups and clusters](src/association.js) place three or five major galaxies and distribute companions around them. At Structure 1, the group has 34 members and the cluster has 320. Structure scales the total count. Thickness spreads satellites and diffuse gas. Changing the display budget preserves the member catalogue and total weights. A sum of compact and broad ellipsoids models old stellar light. Resolved disks add an exponential population and curved blue arm segments in local orbital planes. Faint blue gas has its own smoothing scale. Member counts, relative sizes, colours and luminosities are illustrative choices. There is no dynamical binding calculation or calibrated gas emissivity. Older group and cluster recipes render with this updated model.
 
 ## Tidal bridges and tails
 

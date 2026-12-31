@@ -1,7 +1,7 @@
 import { web, bridges } from './web.js'
 import { wrap } from './bezier.js'
 import { galaxy, galaxies } from './galaxy.js'
-import { bandwidth } from '../../atlas/bandwidth.js'
+import { association } from './association.js'
 import { cloud, add, scale } from '../../atlas/field.js'
 import { blend } from '../../atlas/paint.js'
 export const catalog = {
@@ -131,38 +131,24 @@ const gold = [1, 0.67, 0.34],
   white = [0.88, 0.92, 1]
 export function generate(p) {
   if (galaxies.includes(p.id)) return galaxy(p)
+  if (p.id === 'group' || p.id === 'cluster') return association(p)
   const c = cloud(p.seed),
     { rand, scatter, put, ball } = c
-  const { id, spread: s, structure: k, count: N } = p
+  const { id, spread: s, count: N } = p
   if (id === 'web' || id === 'walls') {
     return web(c, p)
   }
-  const clumps = Array.from(
-    { length: id === 'cluster' ? Math.round(350 * k) : id === 'group' ? 18 : 9 },
-    () => ({ center: scatter(0.34), axis: ball(), w: 0.005 + 0.025 * rand() }),
-  )
+  const clumps = Array.from({ length: 9 }, () => ({
+    center: scatter(0.34),
+    axis: ball(),
+    w: 0.005 + 0.025 * rand(),
+  }))
   if (id === 'supercluster') return bridges(c, p, clumps)
   for (let i = 0; i < N; i++) {
     const hot = rand(),
-      grain = rand(),
-      w = 0.0016 + grain ** 4 * 0.012
+      grain = rand()
     const q = clumps[Math.floor(rand() * clumps.length)]
-    if (id === 'cluster' || id === 'group') {
-      if (rand() < (id === 'cluster' ? 0.27 : 0.12)) {
-        put(scatter(0.34 * s), 0.035, 0.41 / N, [0.2, 0.31, 0.75])
-        continue
-      }
-      const large = rand() < 0.16
-      put(
-        add(large ? [0, 0, 0] : q.center, scatter((large ? 0.048 : q.w) * s)),
-        w,
-        0.82 / N,
-        blend(blue, gold, hot),
-        q.axis,
-        1 + rand() * 2,
-        1,
-      )
-    } else if (id === 'open') {
+    if (id === 'open') {
       const diffuse = rand() < 0.4
       const pos = diffuse ? scatter(0.35) : add(q.center, scatter(0.086 * s))
       put(
@@ -189,11 +175,5 @@ export function generate(p) {
       )
     }
   }
-  const field = c.finish()
-  return wrap(
-    id === 'open' || id === 'globular'
-      ? field
-      : bandwidth(field, p, [id === 'cluster' ? 0.008 : 0.012, 2.7, 0.25]),
-    p,
-  )
+  return wrap(c.finish(), p)
 }

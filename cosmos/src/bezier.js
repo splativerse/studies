@@ -8,7 +8,6 @@ export function wrap(field, p) {
   const rows = field.rows
   const sweeps = new Float32Array((rows.length / stride) * size)
   const spherical = ['elliptical', 'globular', 'open'].includes(p.id)
-  const groups = ['group', 'cluster'].includes(p.id)
   const centers = field.passage?.centersKpc.map((a) => scale(a, 1 / 50))
   let population = 0
   for (let j = 0, i = 0; j < rows.length; j += stride, i++) {
@@ -36,7 +35,7 @@ export function wrap(field, p) {
     const v = (xx + yy + zz - k) / 3,
       sigma = Math.sqrt(v)
     const diffuse = spherical && sigma > (p.id === 'elliptical' ? 0.018 : 0.002)
-    if (k < v * 0.1 && !diffuse && !(groups && rows[j + 13] === 0)) continue
+    if (k < v * 0.1 && !diffuse) continue
     let axis
     if (k > v * 0.1)
       axis = unit(xx >= yy && xx >= zz ? [xx - v, xy, xz] : yy >= zz ? [xy, yy - v, yz] : [xz, yz, zz - v])
