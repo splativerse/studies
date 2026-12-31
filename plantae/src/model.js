@@ -70,7 +70,7 @@ export const genes = {
   ),
   reproduction: choice(
     'Reproduction',
-    { None: 0, Flowers: 1, Berries: 2, Nuts: 3 },
+    { None: 0, Flowers: 1, Berries: 2, Nuts: 3, 'Seed heads': 4 },
     'Visible reproductive organs · compare at fixed seed',
   ),
   pigment: choice('Pigment', pigments, 'Inherited light response and illustrative color'),
@@ -461,7 +461,8 @@ export function season(p) {
 
 export function valueAt(key, t, n) {
   const { items, min, max, log } = fields[key]
-  // Older saved grids interpolate over the original six extensions.
+  // Keep existing grids on their original categories when new options are appended.
+  if (key === 'reproduction' && n <= 4) return items[Math.round(t * 3)]
   if (key === 'extension' && n <= 6) return items[Math.round(t * 5)]
   if (items) return items[Math.round(t * (items.length - 1))]
   const v = log ? min * (max / min) ** t : mix(min, max, t)

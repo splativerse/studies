@@ -1,3 +1,4 @@
+import { scaleGuide } from '../../scale.js'
 import { fitSurface, reconstruct, errors, blend, layout } from './gaussian.js'
 import { fragment, ripples } from './optics.js'
 import * as T from 'three'
@@ -167,6 +168,15 @@ export function viewer(node, orbit, notify = () => {}) {
     if (item && !updating) {
       apply()
       renderer.render(scene, camera)
+      if (controls) {
+        const distance = camera.position.distanceTo(controls.target)
+        scaleGuide(
+          node.parentElement,
+          (2 * distance * camera.aspect) / camera.projectionMatrix.elements[5],
+          'm',
+          { focus: true },
+        )
+      }
     }
   }
   function set(p, seed, n, t) {

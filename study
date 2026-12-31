@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Follow a PATH symlink without changing the caller's working directory.
+entry=${BASH_SOURCE[0]}
+while [[ -L $entry ]]; do
+  dir=$(cd -P -- "$(dirname -- "$entry")" && pwd)
+  entry=$(readlink "$entry")
+  [[ $entry == /* ]] || entry=$dir/$entry
+done
+dir=$(cd -P -- "$(dirname -- "$entry")" && pwd)
+if ! command -v node >/dev/null; then
+  echo 'Study needs Node.js 22 or newer and npm. Install Node.js, then retry.' >&2
+  exit 1
+fi
+exec node "$dir/cli/study.mjs" "$@"

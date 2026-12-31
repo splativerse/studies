@@ -1,6 +1,7 @@
+import { scaleGuide } from '../../scale.js'
 import { continuum, extinction } from '../../atlas/spectral.js'
 import { section } from '../../atlas/section.js'
-import { renderDisc, clamp, noiseField, random, blend } from '../../atlas/paint.js'
+import { discFraction, renderDisc, clamp, noiseField, random, blend } from '../../atlas/paint.js'
 import { color } from './model.js'
 import { zones, variable, wind } from './activity.js'
 
@@ -66,9 +67,11 @@ export function render(canvas, star, s, q, view, seed, spots, fast, nm) {
         (1 - patch + patch * v.cooling * Math.exp(-v.depth * (nm ? dustScale : 0.8 + 0.22 * i))),
     )
   })
+  // The physical radius and the apparent disc both change with phase.
+  scaleGuide(canvas.parentElement, (2 * s.R * v.radius * 695700) / (discFraction * scale), 'km')
   if (!out) return
   const ctx = canvas.getContext('2d'),
-    r = dim * 0.48 * scale
+    r = (dim * discFraction * scale) / 2
   ctx.save()
   ctx.translate(dim / 2, dim / 2)
   ctx.globalCompositeOperation = 'destination-over'

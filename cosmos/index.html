@@ -93,21 +93,12 @@
         #stage .bottom {
           bottom: 16px;
         }
-        #rule {
-          border: solid #ddeafa;
-          border-width: 0 1px 1px;
-          height: 7px;
-          margin-top: 4px;
-        }
         #speed {
           color: #c3daed;
         }
         #message {
           position: absolute;
           inset: 35% 6%;
-          text-align: center;
-        }
-        #meter {
           text-align: center;
         }
         .controls {
@@ -197,10 +188,7 @@
             <canvas id="traces" aria-hidden="true" hidden></canvas>
             <div class="pair top"><span id="title"></span><span id="speed"></span></div>
             <div class="pair bottom">
-              <div id="meter">
-                <span id="scale"></span>
-                <div id="rule"></div>
-              </div>
+              <div></div>
               <span id="count"></span>
             </div>
             <span id="message" hidden></span>

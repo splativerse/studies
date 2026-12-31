@@ -85,7 +85,7 @@
 <label><input type="checkbox" id="internal"> Internal light</label>
 <label id="lampLabel" hidden>Light height <input type="range" min="5" max="95" value="55" id="lamp"></label>
 <span class="subtle" id="fitNote"></span></div></div>
-<div id="sysGrid"><div><canvas id="plan" aria-label="System plan view, click to sample or scroll to zoom"></canvas>
+<div id="sysGrid"><div><div style="position:relative"><canvas id="plan" aria-label="System plan view, click to sample or scroll to zoom"></canvas></div>
 <label id="tiltLabel">Tilt from overhead <output id="tiltOut">0°</output><input id="tilt" type="range" min="0" max="85" value="0" step="5"></label>
 <p class="subtle" id="mapHint">Click to move the section · Scroll to zoom · Arrow shows wind direction</p>
 <div class="line sysTools"><button id="previous" aria-label="Previous cell">‹</button><button id="next" aria-label="Next cell">›</button><button id="zoomCell">Cell volume</button><span id="site"></span></div>

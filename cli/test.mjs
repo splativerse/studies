@@ -54,6 +54,7 @@ test('configuration round trips study settings, material settings and command li
     preset: 'Sandstone slabs',
     parameters: { roundness: 5 },
     seed: 42,
+    scale: false,
     texture: { octaves: 3, lacunarity: 1.8 },
   }
   const { config } = configure(
@@ -63,6 +64,7 @@ test('configuration round trips study settings, material settings and command li
     source,
   )
   assert.equal(config.seed, 0)
+  assert.equal(config.scale, false)
   assert.equal(config.parameters.roundness, 9)
   assert.deepEqual(config.texture, { octaves: 6, lacunarity: 1.8 })
   const read = configure('lithos', { input: 'config.json' }, [], JSON.parse(JSON.stringify(config)))
@@ -118,3 +120,84 @@ test('Kitty packets deliver the original PNG with one placement and a final chun
   })
   assert.deepEqual(Buffer.from(data.join(''), 'base64'), png)
 })
+
+import { mkdtempSync, copyFileSync, symlinkSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { distance, ruler } from '../scale.js'
+
+test('guide uses the projected span and changes units from grains to the cosmic web', () => {
+  assert.equal(distance(0.002, 'm'), '2 mm')
+  assert.equal(distance(0.2, 'm'), '20 cm')
+  assert.equal(distance(0.02, 'km'), '20 m')
+  assert.equal(distance(2000, 'm'), '2 km')
+  assert.equal(distance(1e6, 'km'), '1e6 km')
+  assert.equal(distance(320, 'Mpc'), '320 Mpc ≈ 1.04 Gly')
+  assert.equal(distance(1000, 'Mpc'), '1 Gpc ≈ 3.26 Gly')
+  assert.equal(distance(1e9, 'Gpc'), '1e9 Gpc ≈ 3.26e9 Gly')
+  assert.equal(ruler(1, 0), null)
+  for (const width of [210, 768, 1560]) {
+    for (const span of [0.000003, 0.004, 0.1, 3, 200000, 1e16]) {
+      const guide = ruler(span, width)
+      assert.ok(guide.width <= Math.min(width * 0.28, 135) + 1e-9)
+      assert.ok(Math.abs(guide.width / width - guide.length / span) < 1e-10)
+    }
+  }
+})
+
+test('a clean CLI reports missing dependencies without reading piped input or writing to stdout', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'study setup '))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  for (const name of ['setup.mjs', 'package.json'])
+    copyFileSync(new URL(name, import.meta.url), join(dir, name))
+  const run = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      "import {ensurePackages} from './setup.mjs';await ensurePackages()",
+      '--',
+      '--input',
+      '-',
+    ],
+    { cwd: dir, input: '{}', encoding: 'utf8' },
+  )
+  assert.notEqual(run.status, 0)
+  assert.equal(run.stdout, '')
+  assert.match(run.stderr, /commander, picocolors, playwright-core/)
+  assert.match(run.stderr, /npm ci --prefix cli/)
+  assert.doesNotMatch(run.stderr, /\[y\/N\]/)
+  assert.equal(existsSync(join(dir, 'node_modules')), false)
+})
+
+test('browser detection respects overrides, local installs and the cache', async (t) => {
+  const { browserPath } = await import('./setup.mjs')
+  const value = process.env.STUDY_CHROMIUM
+  t.after(() => {
+    if (value === undefined) delete process.env.STUDY_CHROMIUM
+    else process.env.STUDY_CHROMIUM = value
+  })
+  const absent = { executablePath: () => '/nonexistent/study-browser' }
+  process.env.STUDY_CHROMIUM = absent.executablePath()
+  await assert.rejects(browserPath(absent, [process.execPath]), /STUDY_CHROMIUM/)
+  delete process.env.STUDY_CHROMIUM
+  assert.equal(await browserPath(absent, [process.execPath]), process.execPath)
+  assert.equal(await browserPath({ executablePath: () => process.execPath }, []), process.execPath)
+  if (!process.stdin.isTTY) await assert.rejects(browserPath(absent, []), /install chromium/)
+})
+
+test(
+  'the Bash launcher follows a symlink from another working directory',
+  { skip: process.platform === 'win32' },
+  (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'study link '))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    symlinkSync(fileURLToPath(new URL('../study', import.meta.url)), join(dir, 'study'))
+    const data = execFileSync('./study', ['plantae', '--list', '--no-install'], {
+      cwd: dir,
+      encoding: 'utf8',
+    })
+    assert.ok(JSON.parse(data).parameters.reproduction.includes('Seed heads'))
+  },
+)

@@ -367,6 +367,20 @@ export function grow(seed, p, site = {}) {
       const index = buds[Math.floor(((i + pick()) * buds.length) / count)]
       const { pts } = axes[index]
       const dir = pts.at(-1).clone().sub(pts.at(-2)).normalize().lerp(up, 0.52).normalize()
+      if (p.reproduction === 'Seed heads') {
+        // The first shoot bears a spike. Only some lateral tillers ripen.
+        if (i && pick() > 0.37) continue
+        organs.push({
+          parent: index,
+          node: pts.length - 1,
+          origin: pts.at(-1),
+          dir,
+          size: Math.min(0.32, reach * (0.23 + 0.15 * pick())),
+          turn: pick() * 2 * Math.PI,
+          type: p.reproduction,
+        })
+        continue
+      }
       const limit = p.reproduction === 'Nuts' ? 0.026 : p.reproduction === 'Berries' ? 0.009 : 0.036
       const size = Math.min(limit, reach * (0.044 + 0.11 / Math.sqrt(count))) * (0.8 + 0.4 * pick())
       if (vine && !axes[index].order) {

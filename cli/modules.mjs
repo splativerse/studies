@@ -18,7 +18,7 @@ export const modules = {
 export function controls({ key, value, button, scope }) {
   const root = scope ? document.getElementById(scope) : document
   if (!root) throw Error('No controls in ' + scope)
-  const items = [...root.querySelectorAll('input:not([type=file]),select,button')]
+  const items = [...root.querySelectorAll('input:not([type=file]),select,button:not([data-scale-guide])')]
   const label = (el) => {
     if (el.dataset.parameter) return el.dataset.parameter
     if (el.id === 'sun' && document.querySelector('[data-parameter=sun]')) return 'inspectorSun'

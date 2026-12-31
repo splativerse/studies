@@ -400,6 +400,8 @@ dialog::backdrop {
   gap: 8px;
 }
 .hint {
+  left: auto;
+  right: 16px;
   top: auto;
   bottom: 15px;
   font: 11px var(--mono);

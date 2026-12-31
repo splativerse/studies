@@ -1,3 +1,4 @@
+import { compatible } from '../src/space.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initial, settings, sites, survey, geology } from '../src/model.js'
@@ -175,4 +176,44 @@ test('prairie density fills only available ground and preserves the original sur
   }
   assert.throws(() => survey({ ...initial, grassDensity: 151 }))
   assert.equal(collection(survey(initial))[0].layout.grass, undefined)
+})
+
+test('prairie grasses, seed heads and wildflower colonies share a reproducible plot', () => {
+  const input = {
+    ...initial,
+    from: 'BSk',
+    to: 'Cfb',
+    position: 27,
+    habitat: 'Grassland',
+    seed: 414,
+    grassDensity: 130,
+    flowerDensity: 140,
+  }
+  const result = survey(input)
+  const [bed] = collection(result)
+  const { roots, grass, recruits, rocks, seed } = bed.layout
+  assert.deepEqual(
+    new Set(roots.filter((p) => p.grass).map((p) => p.id)),
+    new Set(['little', 'wheat', 'grama', 'buffalo']),
+  )
+  assert.ok(roots.some((p) => result.plots[p.plot].plant.parameters.reproduction === 'Seed heads'))
+  assert.ok(recruits.length)
+  const { worldAt } = groundMask(bed, seed)
+  const occupied = [...rocks, ...roots, ...grass.map((p) => ({ ...roots[p.source], ...p }))]
+  for (const p of recruits) {
+    const parent = roots[p.source]
+    assert.equal(result.plots[parent.plot].plant.parameters.reproduction, 'Flowers')
+    const spot = { ...parent, ...p }
+    assert.ok(occupied.every((other) => compatible(other, spot)))
+    assert.ok(!['stone', 'gravel'].includes(worldAt(p.x, p.z).kind))
+    occupied.push(spot)
+  }
+  for (const flowerDensity of [0, 50]) {
+    const [sparse] = collection(survey({ ...input, flowerDensity }))
+    assert.deepEqual(sparse.layout.roots, roots)
+    assert.deepEqual(sparse.layout.grass, grass)
+    assert.deepEqual(sparse.layout.recruits, recruits.slice(0, sparse.layout.recruits.length))
+    if (!flowerDensity) assert.equal(sparse.layout.recruits.length, 0)
+  }
+  assert.throws(() => survey({ ...input, flowerDensity: 151 }), /wildflower/)
 })

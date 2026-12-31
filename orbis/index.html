@@ -224,13 +224,14 @@
         #epoch {
           width: 100%;
         }
+        .disc { max-width: 210px; }
         #portrait {
           aspect-ratio: 1;
-          max-width: 210px;
+          max-width: none;
           cursor: ew-resize;
           touch-action: pan-y;
         }
-        #inspect[data-cut] #portrait {
+        #inspect[data-cut] .disc {
           max-width: 340px;
         }
         .views {
@@ -512,7 +513,7 @@
             </div>
             <div class="space">
               <div class="pair"><span id="class"></span><small id="location"></small></div>
-              <canvas id="portrait" class="sphere" aria-label="Selected body, drag to rotate"></canvas>
+              <div class="disc"><canvas id="portrait" class="sphere" aria-label="Selected body, drag to rotate"></canvas></div>
               <h2 id="family"></h2>
               <p id="shell"></p>
             </div>

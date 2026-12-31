@@ -40,12 +40,13 @@ export function configure(name, v, tokens, source) {
   const cfg = native ? { state: data } : data
   if (cfg.module !== undefined && cfg.module !== name)
     throw Error('This configuration belongs to ' + cfg.module)
-  const keys = ['module', 'preset', 'seed', 'parameters', 'texture', 'view', 'actions', 'state']
+  const keys = ['module', 'preset', 'seed', 'parameters', 'texture', 'view', 'scale', 'actions', 'state']
   const flat =
     !native &&
     !['module', 'preset', 'parameters', 'actions', 'state', 'texture'].some((k) => Object.hasOwn(cfg, k))
   if (!flat)
     for (const k of Object.keys(cfg)) if (!keys.includes(k)) throw Error('Unknown configuration key ' + k)
+  if (cfg.scale !== undefined && typeof cfg.scale !== 'boolean') throw Error('Expected a boolean for scale')
   const seed = v.seed ?? cfg.seed
   if (
     seed !== undefined &&
@@ -57,7 +58,7 @@ export function configure(name, v, tokens, source) {
   )
     throw Error('Expected an unsigned 32-bit seed')
   const parameters = flat
-    ? Object.fromEntries(Object.entries(cfg).filter(([k]) => k !== 'seed' && k !== 'view'))
+    ? Object.fromEntries(Object.entries(cfg).filter(([k]) => k !== 'seed' && k !== 'view' && k !== 'scale'))
     : cfg.parameters
   const initial = settings(parameters, 'parameters').map(([k, value]) => ({
     name: 'set',
@@ -76,6 +77,7 @@ export function configure(name, v, tokens, source) {
     seed: seed === undefined ? undefined : +seed,
     state: cfg.state,
     view: v.view ?? cfg.view,
+    ...((v.scale ?? cfg.scale) === false ? { scale: false } : {}),
     texture: typed(Object.entries(texture)),
     ...(events.some((t) => t.name === 'press') ? { actions: events } : { parameters: typed(edits) }),
   }

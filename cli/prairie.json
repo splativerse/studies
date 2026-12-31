@@ -1,0 +1,6 @@
+{
+  "module": "botanist",
+  "preset": "Prairie",
+  "seed": 414,
+  "parameters": { "grassDensity": 130, "flowerDensity": 140 }
+}

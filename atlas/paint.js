@@ -34,12 +34,12 @@ export function noiseField(seed) {
     )
   }
 }
+export const discFraction = 0.96
 export function renderDisc(canvas, size, paint) {
   canvas.width = canvas.height = size
   const context = canvas.getContext('2d'),
     frame = context.createImageData(size, size)
-  const edge = 0.96,
-    r = (size * edge) / 2
+  const r = (size * discFraction) / 2
   for (let j = 0; j < size; j++)
     for (let i = 0; i < size; i++) {
       const x = (i + 0.5 - size / 2) / r,

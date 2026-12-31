@@ -1,5 +1,7 @@
 # Plantae
 
+Choose **Prairie grass**, set **Reproduction** to **Seed heads**, then inspect a mature **Stand**. The terminal spikes share the age and survival of the shoots carrying them. [Render the stand or compare a mixed prairie](../cli/README.md#prairie-in-bloom).
+
 Open **Ground & PBR preview** in a specimen or mixed stand. Drag to orbit, then select a map to inspect the tile.
 
 Try [Open pine](https://splativerse.github.io/studies/plantae/dist/plantae.html#pine) with **Lock view** enabled. Raise gravity to 2 g and compare [height across all presets](height.csv). See the [model assumptions](STUDY.md#how-tall-is-a-mature-plant).

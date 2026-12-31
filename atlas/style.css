@@ -189,6 +189,13 @@ details + .panel {
 .space .kicker {
   color: #90dbcc;
 }
+.disc {
+  position: relative;
+  max-width: 260px;
+  margin: auto;
+  --guide-bottom: 3px;
+  --guide-left: 3px;
+}
 .sphere {
   display: block;
   width: 100%;
@@ -372,6 +379,7 @@ details p {
   margin-top: 20px;
 }
 .field-stage {
+  --guide-bottom: 40px;
   position: relative;
   background: #050711;
   border-radius: 9px;

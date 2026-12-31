@@ -1,3 +1,5 @@
+import { discFraction } from '../../atlas/paint.js'
+import { scaleGuide } from '../../scale.js'
 import { bodyView, settings as fieldSettings } from '../../atlas/body-view.js'
 import { planetField } from './field.js'
 import { preset, validateImpact } from './impact.js'
@@ -251,6 +253,8 @@ function portrait(size = cut ? (clock ? 210 : 540) : 340) {
 }
 function inspect() {
   const { body: b, shell: s, p } = items[index]
+  // Orbis predicts relative layer volumes, not an absolute radius.
+  scaleGuide($('portrait').parentElement, 2 / (discFraction * (s.kind === 'clump' ? 0.83 : 1)), 'R')
   cut = section.refresh(items[index])
   disk.update(items[index], seed(index))
   const key = paintKey(index) + '|' + angle + (cut ? JSON.stringify(cut) : '')

@@ -72,6 +72,29 @@ export function populate(layout, result, at, prairie) {
       occupied.push(spot)
       grass.push({ ...p, r: parent.r, claim: parent.claim })
     }
+    // Disperse forbs near established parents. Give grasses first claim
+    // so changing flower density never rearranges the existing sward.
+    const flowers = (layout.recruits = [])
+    const parents = roots.flatMap((root, source) => (['forb', 'annual'].includes(root.id) ? [source] : []))
+    const disperse = randomStream(seed ^ 0x9b31)
+    for (let i = 0; i < 48 && flowers.length < 48; i++) {
+      for (const source of parents) {
+        const parent = roots[source]
+        const angle = disperse() * Math.PI * 2
+        const distance = parent.claim * 2 + disperse() ** 2 * side * 0.34
+        const x = parent.x + Math.cos(angle) * distance
+        const z = parent.z + Math.sin(angle) * distance
+        if (Math.max(Math.abs(x), Math.abs(z)) + parent.r > side / 2) continue
+        const spot = { ...parent, x, z }
+        if (!free(spot)) continue
+        const patch = at(x, z)
+        if (!suitable(patch, result.plots[parent.plot].plant, false)) continue
+        occupied.push(spot)
+        flowers.push({ source, x, z, turn: disperse() * 2 * Math.PI, patch: patch.label })
+        if (flowers.length === 48) break
+      }
+    }
+    flowers.length = Math.round((flowers.length * result.settings.flowerDensity) / 150)
     return
   }
 

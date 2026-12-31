@@ -230,6 +230,9 @@ export function settings(input) {
   out.density = input.density ?? 100
   if (!Number.isInteger(out.density) || out.density < 0 || out.density > 150)
     throw Error('Invalid stand density')
+  out.flowerDensity = input.flowerDensity ?? 100
+  if (!Number.isInteger(out.flowerDensity) || out.flowerDensity < 0 || out.flowerDensity > 150)
+    throw Error('Invalid wildflower density')
   out.grassDensity = input.grassDensity ?? 100
   if (!Number.isInteger(out.grassDensity) || out.grassDensity < 0 || out.grassDensity > 150)
     throw Error('Invalid grass density')
@@ -395,6 +398,16 @@ function lineage(s, id, env, offset = 0) {
     oxygen: env.oxygenPercent,
     stature: Math.min(100, Math.max(0.025, round(params.stature * (0.86 + 0.28 * rand())))),
     spread: Math.round(100 * clamp((params.spread + 14 * rand() - 7) / 100)),
+  }
+  if (Object.hasOwn(prairie, env.habitat)) {
+    // A late-season snapshot. Some clumps are still vegetative.
+    if (preset === 'Prairie grass' && (id === 'wheat' || rand() < 0.48))
+      parameters.reproduction = 'Seed heads'
+    if (id === 'forb') {
+      const height = { Shortgrass: 0.36, 'Mixed-grass': 0.89, Tallgrass: 1.35 }
+      parameters.stature = round(height[env.habitat] * (0.9 + 0.2 * rand()))
+      parameters.habit = 66
+    }
   }
   if (id === 'mat' && env.habitat === 'Nunatak') {
     // Exposed crust. Keep branching sparse and avoid forest shade.

@@ -1,3 +1,4 @@
+import { scaleGuide } from '../scale.js'
 import { $, save, fmt } from './ui.js'
 import { renderer } from './gaussian.js'
 import { softwareRenderer } from './software.js'
@@ -147,6 +148,7 @@ export function bodyView(study, generate) {
       }
     }
     build()
+    scaleGuide(canvas.parentElement, result.entry[1] / (0.98 * p.zoom), star ? 'km' : 'R', { short: true })
     const height = canvas.clientHeight / Math.min(canvas.clientWidth, canvas.clientHeight)
     $('fieldSize').textContent =
       fmt((result.entry[1] * height) / (0.98 * p.zoom)) + ' ' + result.entry[2] + ' vertically'

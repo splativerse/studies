@@ -1,3 +1,4 @@
+import { scaleGuide } from '../../scale.js'
 import { heightKm, pressureText, soundingStep, decks } from './decks.js'
 import { planeBackground } from './receiver.js'
 import { front, coldFront } from './front.js'
@@ -257,11 +258,7 @@ export function paintMap(canvas, scene, v, section = false) {
       ctx.fill()
       ctx.restore()
     }
-    const km =
-      10 ** Math.floor(Math.log10(v.span / 3)) *
-      (v.span / 10 ** Math.floor(Math.log10(v.span / 3)) >= 10 ? 2 : 1)
-    line(23, h - 30, 23 + (w * km) / v.span, h - 30, 'white', false)
-    label(km + ' km', 23, h - 44)
+    scaleGuide(canvas.parentElement, v.span, 'km')
   }
   line(u, 0, u, h, '#ffce70')
   line(0, y, w, y, '#ffce70')

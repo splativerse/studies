@@ -396,19 +396,11 @@ dialog::backdrop {
   background: var(--ink);
   color: light-dark(white, var(--paper));
 }
-#bar,
 .hint {
   position: absolute;
   bottom: 20px;
   pointer-events: none;
   font: 11px var(--mono);
-}
-#bar {
-  left: 23px;
-  text-align: center;
-  border-bottom: 2px solid var(--ink);
-  padding: 5px 0;
-  white-space: nowrap;
 }
 .hint {
   right: 22px;

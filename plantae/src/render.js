@@ -1,3 +1,4 @@
+import { orthographicGuide } from '../../scale.js'
 import {
   AmbientLight,
   Box3,
@@ -92,7 +93,10 @@ export function thumbnail(canvas, seed, p, scale) {
 export function viewer(stage) {
   const { scene, camera, renderer } = studio()
   const controls = new OrbitControls(camera, renderer.domElement)
-  const draw = () => renderer.render(scene, camera)
+  const draw = () => {
+    renderer.render(scene, camera)
+    orthographicGuide(stage, camera)
+  }
   controls.addEventListener('change', draw)
   stage.append(renderer.domElement)
   let model

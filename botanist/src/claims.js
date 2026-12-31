@@ -8,7 +8,7 @@ export function showClaims(panel, layout, result) {
   panel.hidden = !layout
   if (!layout) return
   const { roots, rocks, side } = layout
-  const extra = layout.grass ?? layout.recruits
+  const extra = [...(layout.grass ?? []), ...(layout.recruits ?? [])]
   const count = roots.length + extra.length
   panel.querySelector('summary').textContent =
     'Space claims · ' + count + (count === 1 ? ' plant' : ' plants')

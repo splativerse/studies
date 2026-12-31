@@ -33,6 +33,8 @@ const repeat = (value, previous = []) => [...previous, value]
 export function command(run) {
   const cli = new Command('study')
     .description('Splativerse studies  ·  Reproduce a sample, render a view or export data.')
+    .option('--install-missing', 'Install missing CLI packages and Chromium without prompting')
+    .option('--no-install', 'Skip installation prompts')
     .option('--no-color', 'Use plain text')
     .configureHelp({
       styleTitle: heading,
@@ -72,6 +74,8 @@ export function command(run) {
       .option('--save-config <file>', 'Write CLI configuration JSON (use - for stdout)')
       .option('--json <file>', 'Export native study JSON')
       .option('--preview <file>', 'Save a rendered PNG')
+      .option('--scale', 'Include the spatial scale bar where available (default)')
+      .option('--no-scale', 'Hide the spatial scale bar in previews')
       .option(
         '--kitty [image]',
         mod.ground ? 'Show the preview or a PBR map in Kitty' : 'Show the preview in Kitty',

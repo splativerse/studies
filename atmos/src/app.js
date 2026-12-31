@@ -1,3 +1,4 @@
+import { scaleGuide } from '../../scale.js'
 import {
   decks,
   deckParams,
@@ -678,11 +679,13 @@ function view(low) {
       dst.height = h
       dst.getContext('2d').drawImage(temp, (w - dx) / 2, (h - dy) / 2, dx, dy)
     }
+    scaleGuide(stage, volume.extent[0] * w / dx, 'm', { short: true })
     $('mae').textContent = (100 * error(a.pixels, b.pixels)).toFixed(2) + '%'
     return
   }
 
   const cam = camera(volume, yaw, pitch, zoom)
+  scaleGuide(stage, 2 * cam.distance * Math.tan(cam.fov / 2), 'm', { short: true, focus: true })
   const size = low ? 190 : 570
   const a = render(volume, refSun, cam, size)
   const b = render(proxy, fitSun, cam, size)

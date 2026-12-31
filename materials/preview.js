@@ -1,3 +1,4 @@
+import { orthographicGuide } from '../scale.js'
 import { channelInfo, channels, displacementPerTile } from './bake.js'
 import { worldTiling } from './tiling.js'
 import {
@@ -47,7 +48,10 @@ export function studio(canvas) {
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
   scene.add(floor)
-  const draw = () => renderer.render(scene, camera)
+  const draw = () => {
+    renderer.render(scene, camera)
+    orthographicGuide(canvas.parentElement, camera)
+  }
   controls.addEventListener('change', draw)
   let model, owned, span
   // Relight is a top-down view of the same material. Separate transforms

@@ -1,3 +1,4 @@
+import { orthographicGuide } from '../../scale.js'
 import {
   Box3,
   Vector3,
@@ -129,7 +130,7 @@ export function thumbnail(canvas, seed, p, scale, level) {
   mini.clear()
 }
 
-export function viewer(stage, bar) {
+export function viewer(stage) {
   const box = lightbox(),
     { camera, renderer } = box
   const controls = new OrbitControls(camera, renderer.domElement)
@@ -137,14 +138,7 @@ export function viewer(stage, bar) {
   let active = false
   function draw() {
     if (!active) return
-    const mPerPx = (camera.right - camera.left) / stage.clientWidth / camera.zoom
-    const wanted = 105 * mPerPx
-    const unit = 10 ** Math.floor(Math.log10(wanted))
-    const length = unit * (wanted / unit >= 5 ? 5 : wanted / unit >= 2 ? 2 : 1)
-    bar.style.width = length / mPerPx + 'px'
-    const [factor, label] =
-      length >= 1 ? [1, 'm'] : length >= 0.01 ? [100, 'cm'] : length >= 0.001 ? [1000, 'mm'] : [1e6, 'µm']
-    bar.textContent = +(length * factor).toPrecision(3) + ' ' + label
+    orthographicGuide(stage, camera)
     box.draw()
   }
   function fit() {

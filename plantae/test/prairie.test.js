@@ -61,3 +61,22 @@ test('buffalograss fills a mixed stand without scaling individual plants', () =>
   }
   dispose(group)
 })
+
+test('mature seed heads attach at shoot tips and repeat with their parent grass', () => {
+  const p = { ...defaults, ...studies['Prairie grass'][0], reproduction: 'Seed heads' }
+  const mature = grow(42, p)
+  assert.equal(grow(42, { ...p, age: 10 }).organs.length, 0)
+  assert.ok(mature.organs.length > 1 && mature.organs.length < mature.axes.length)
+  assert.deepEqual(mature.organs, grow(42, p).organs)
+  for (const head of mature.organs) {
+    assert.equal(head.type, 'Seed heads')
+    assert.deepEqual(head.origin, mature.axes[head.parent].pts.at(-1))
+    assert.ok(head.size > 0 && head.size <= 0.32)
+  }
+  const group = new Group()
+  addGrass(group, [mature], [{ source: 0, x: 0, z: 0, turn: 0 }])
+  const spikes = group.getObjectByName('Reproductive organs')
+  assert.ok(spikes.isInstancedMesh && spikes.geometry.index.count > 0)
+  assert.ok(spikes.geometry.attributes.position.array.every(Number.isFinite))
+  dispose(group)
+})

@@ -6,6 +6,8 @@ Open a [woodland](https://splativerse.github.io/studies/botanist/dist/botanist.h
 
 [Inspect nunatak lichens](https://splativerse.github.io/studies/botanist/dist/botanist.html#nunatak). Slide **Rock cover** to zero to compare with continuous ice at the same temperature. The EF reference profile lists rock lichen under `conditionalForms`.
 
+[Prairie in bloom](https://splativerse.github.io/studies/botanist/dist/botanist.html#prairie-bloom) puts four grasses and flowering herbs on the same plot. Wildflower density controls recruitment near the original plants. Grasses keep their claims as you vary the flowers. The spikes represent a generic mature grass head. [Reproduce both prairie examples with the CLI](../cli/README.md#prairie-in-bloom).
+
 [See a shortgrass plot](https://splativerse.github.io/studies/botanist/dist/botanist.html#shortgrass). **Grass density** fills the space between sampled plants with nearby grass clumps. At zero you see only the original placements. Select a buffalograss portrait and choose **Mixed** in Plantae to inspect a stand of its own.
 
 [Explore prairie](https://splativerse.github.io/studies/botanist/dist/botanist.html#prairie) from shortgrass through mixed-grass to tallgrass. Hold position and seed steady, then change **Plant community** to see other forms in the same climate. See the [tree scale audit](TREE_SCALE.md) for measurements.

@@ -558,6 +558,7 @@ a {
   color: white;
 }
 #stage {
+  --guide-bottom: 56px;
   flex: 1;
   touch-action: none;
   cursor: grab;

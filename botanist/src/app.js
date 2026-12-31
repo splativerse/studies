@@ -61,21 +61,25 @@ let state = { ...initial },
   timer
 for (const name of geology) $('geology').append(new Option(name, name))
 let replant
-for (const k of ['density', 'grassDensity'])
+for (const [k, output] of Object.entries({
+  density: 'densityValue',
+  grassDensity: 'grassValue',
+  flowerDensity: 'flowerValue',
+})) {
+  $(k).oninput = () => ($(output).textContent = $(k).value + '%')
   $(k).onchange = () => {
     state[k] = +$(k).value
-    $(k === 'density' ? 'densityValue' : 'grassValue').textContent = state[k] + '%'
+    $(output).textContent = state[k] + '%'
     result.settings[k] = state[k]
     if ($('pbr').open) replant()
   }
+}
 for (const k of ['geology', 'stones'])
   $(k).onchange = () => {
     state[k] = k === 'geology' ? $(k).value : +$(k).value
     refresh()
     if ($('pbr').open) openGround()
   }
-$('density').oninput = () => ($('densityValue').textContent = $('density').value + '%')
-$('grassDensity').oninput = () => ($('grassValue').textContent = $('grassDensity').value + '%')
 $('stones').oninput = () => ($('stonesValue').textContent = $('stones').value + ' / 100')
 for (const h of habitats) $('habitat').append(new Option(h, h))
 $('habitat').onchange = () => {
@@ -314,6 +318,11 @@ function refresh(defer = false) {
   result = survey(state)
   const geo = cover(result)
   $('grassControl').hidden = state.habitat !== 'Grassland' || !/grass/i.test(result.environment.habitat)
+  $('flowerControl').hidden =
+    $('grassControl').hidden ||
+    !result.plots.slice(0, 25).some(({ plant }) => ['forb', 'annual'].includes(plant?.id))
+  $('flowerDensity').value = result.settings.flowerDensity
+  $('flowerValue').textContent = result.settings.flowerDensity + '%'
   $('densityControl').hidden = !$('grassControl').hidden || result.bare === 1
   $('density').value = result.settings.density
   $('densityValue').textContent = result.settings.density + '%'
@@ -416,6 +425,23 @@ function openGround() {
   )
 }
 $('textures').onclick = openGround
+$('bloom').onclick = () => {
+  Object.assign(state, {
+    ...settings(initial),
+    from: 'BSk',
+    to: 'Cfb',
+    position: 27,
+    habitat: 'Grassland',
+    seed: 414,
+    geology: 'Site estimate',
+    stones: 50,
+    grassDensity: 130,
+    flowerDensity: 140,
+  })
+  refresh()
+  openGround()
+}
+if (location.hash === '#prairie-bloom') $('bloom').click()
 $('beach').onclick = () => {
   Object.assign(state, {
     from: 'Af',

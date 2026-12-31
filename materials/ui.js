@@ -1,3 +1,4 @@
+import { scaleGuide } from '../scale.js'
 import { zipSync } from 'three/addons/libs/fflate.module.js'
 import { plateStyles } from './plates.js'
 import { litterStyles } from './litter.js'
@@ -76,8 +77,8 @@ const html = `
 <div class="p-row"><h2>Seamless materials</h2><button id="p-close" aria-label="Close materials">Close</button></div>
 <div class="p-grid"><div>
 <div class="p-row"><select id="p-kind" aria-label="Material"></select><button id="p-world" aria-pressed="true" title="Compare world-space patch blending with a repeating grid">World blend</button><button id="p-repeat" aria-pressed="false">2×2</button></div>
-<canvas id="p-scene" hidden aria-label="Orbit the sample with its ground material"></canvas>
-<canvas id="p-view" width="512" height="512" aria-label="Material preview"></canvas>
+<div style="position:relative"><canvas id="p-scene" hidden aria-label="Orbit the sample with its ground material"></canvas>
+<canvas id="p-view" width="512" height="512" aria-label="Material preview"></canvas></div>
 <div id="p-tabs">${channels.map((c) => '<button data-map="' + c + '"><canvas width="90" height="90"></canvas>' + channelInfo[c].label + '</button>').join('')}</div>
 <div class="p-row"><button id="p-arrange" aria-pressed="false">3D sample</button><button id="p-lit" aria-pressed="true">Relight</button><small id="p-info">Drag on the tile to move the light.</small></div>
 </div><div id="p-tools">
@@ -276,6 +277,7 @@ export function materials(workerURL = '../materials/worker.js') {
   }
   function paint() {
     if (!preview) return
+    scaleGuide(view.parentElement, (active.tileMeters ?? 0) * (repeat ? 2 : 1))
     if (!map) {
       const lit = world.relight(preview, active, seed, light, repeat ? 2 : 1)
       ctx.drawImage(lit, 0, 0, 512, 512)

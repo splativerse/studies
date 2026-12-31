@@ -25,13 +25,52 @@ export function revolve(surface, origin, axis, profile, sides, color) {
     last = ring
   }
 }
+// A bare stalk lifts the head above its flag leaf. Narrow spikelets
+// alternate along the upper axis and taper into fine awns.
+function seedHead(surface, origin, dir, s, turn, preview) {
+  const straw = new Color(0xcba151).lerp(new Color(0xffe6a0), 0.4 + 0.35 * Math.cos(turn))
+  revolve(
+    surface,
+    origin,
+    dir,
+    [
+      [0, 0.006 * s, 0.52],
+      [0.52 * s, 0.005 * s, 0.86],
+      [s, 0, 1.2],
+    ],
+    4,
+    straw,
+  )
+  const count = preview ? 9 : 18
+  for (let i = 0; i < count; i++) {
+    const t = i / count
+    const radial = basis(dir).applyAxisAngle(dir, turn + i * 2.75)
+    const base = origin.clone().addScaledVector(dir, s * (0.48 + 0.5 * t))
+    const axis = dir
+      .clone()
+      .addScaledVector(radial, 0.39 - 0.28 * t)
+      .normalize()
+    const length = s * (0.135 - 0.06 * t)
+    const w = (preview ? 0.019 : 0.014) * s * (1 - 0.5 * t)
+    const profile = [
+      [0, 0, 0.58],
+      [0.45 * length, w, 1.02],
+    ]
+    if (!preview) profile.push([length, w * 0.15, 1.28])
+    profile.push([length * 1.65, 0, 1.44])
+    revolve(surface, base, axis, profile, preview ? 3 : 4, straw)
+  }
+}
+
 export function reproductive(surface, plant, preview) {
   const colors = [0xe34749, 0xffb51b, 0xfff1c8, 0xa352bf, 0xf45b90]
   const petal = new Color(colors[plant.seed % colors.length])
   const gold = new Color(0xf09a0c)
   for (const { type, origin, dir, size: s, turn } of plant.organs || []) {
     const sides = preview ? 6 : 12
-    if (type === 'Flowers') {
+    if (type === 'Seed heads') {
+      seedHead(surface, origin, dir, s, turn, preview)
+    } else if (type === 'Flowers') {
       const count = 5 + (plant.seed % 5)
       for (let i = 0; i < count; i++) {
         const out = basis(dir).applyAxisAngle(dir, turn + (i * 2 * Math.PI) / count)

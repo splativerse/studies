@@ -97,6 +97,7 @@ export function camera(v, yaw = 0.18, pitch = 0.21, zoom = 1, commonSpan = 0) {
     up,
     back,
     eye,
+    distance,
     fov: 2 * Math.atan(Math.tan(fov / 2) / zoom),
     matrix: [0, 1, 2].map((i) => [right[i], up[i], back[i], eye[i]]).concat([[0, 0, 0, 1]]),
   }

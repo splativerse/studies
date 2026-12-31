@@ -298,7 +298,7 @@ function inspect(p, id, settings = {}) {
   $('modal').showModal()
   $('modal').scrollTop = 0
   $('modal').querySelector('section').scrollTop = 0
-  ui ??= viewer($('stage'), $('bar'))
+  ui ??= viewer($('stage'))
   update()
 }
 function update(keep = false) {

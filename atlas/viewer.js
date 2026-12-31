@@ -1,3 +1,4 @@
+import { distance, parsecs, scaleGuide } from '../scale.js'
 import { wavelength } from './wavelength.js'
 import { selectBand, bandDefaults, validateBand } from './spectral.js'
 import { softwareRenderer } from './software.js'
@@ -5,7 +6,7 @@ import { $, fmt, button, save, setup } from './ui.js'
 import { stride } from './field.js'
 import { renderer } from './gaussian.js'
 import { ply, packet } from './export.js'
-const pc = { km: 1 / 3.08567758e13, AU: 1 / 206264.806, pc: 1, kpc: 1000, Mpc: 1e6 }
+const pc = { km: 1 / 3.08567758e13, AU: 1 / 206264.806, ...parsecs }
 export function viewer(study, catalog, generate, anatomy = null, instrument = null) {
   let subset
   const el = $('view')
@@ -145,10 +146,7 @@ export function viewer(study, catalog, generate, anatomy = null, instrument = nu
       $(k + 'Value').textContent =
         k === 'slice' ? (p.slice === 2 ? 'Full' : fmt(width * p.slice) + ' ' + unit) : fmt(p[k]) + '×'
     }
-    const units = width / (Math.min(el.clientWidth, el.clientHeight) * 0.98 * p.zoom)
-    const range = units * Math.min(135, el.clientWidth * 0.28)
-    const factor = 10 ** Math.floor(Math.log10(range))
-    const ruler = factor * [5, 2, 1].find((n) => factor * n <= range)
+    scaleGuide($('stage'), width / (0.98 * p.zoom), unit, { short: true })
     if (p.id === 'web' || p.id === 'walls')
       $('structureValue').textContent = Math.round(12 + 24 * p.structure)
     if (p.id === 'cluster') $('structureValue').textContent = Math.round(350 * p.structure)
@@ -159,8 +157,6 @@ export function viewer(study, catalog, generate, anatomy = null, instrument = nu
     if (['spiral', 'barred', 'flocculent', 'pair'].includes(p.id))
       $('structureValue').textContent = fmt((Math.atan(1 / (2.7 * p.structure)) * 180) / Math.PI) + '°'
     $('detailValue').textContent = Math.round(p.detail * 100) + '%'
-    $('scale').textContent = fmt(ruler) + ' ' + unit
-    $('rule').style.width = ruler / units + 'px'
   }
   const gl = el.getContext('webgl2')
   const ext = gl?.getExtension('WEBGL_debug_renderer_info')
@@ -244,7 +240,7 @@ export function viewer(study, catalog, generate, anatomy = null, instrument = nu
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', p.id === keys[i]))
     $('name').textContent = name
     $('title').textContent = name + '  /  ' + study.toUpperCase()
-    $('size').textContent = fmt(width) + ' ' + units + ' across'
+    $('size').textContent = distance(width, units) + ' across'
     $('caption').textContent = text
     $('material').textContent = material
     const t0 = performance.now()

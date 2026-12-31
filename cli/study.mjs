@@ -1,13 +1,20 @@
 #!/usr/bin/env node
 import { display } from './kitty.mjs'
 import { json as readJSON } from 'node:stream/consumers'
-import { command, showList, log } from './terminal.mjs'
+import { ensurePackages, browserPath } from './setup.mjs'
 import { configure } from './config.mjs'
-import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { modules, controls } from './modules.mjs'
 import { options, sample } from './ground.mjs'
+
+try {
+  await ensurePackages()
+} catch (error) {
+  console.error(error.message)
+  process.exit(1)
+}
+const { command, showList, log } = await import('./terminal.mjs')
 
 async function main(name, v, tokens) {
   const mod = modules[name]
@@ -47,17 +54,8 @@ async function main(name, v, tokens) {
   )
     return showList(name, list, v.format)
   const data = mod.sample ? sample(name, preset, seed, edits, state) : state
-  const { chromium } = await import('playwright-core').catch(() => {
-    throw Error('Run npm ci --prefix cli first')
-  })
-  const executablePath =
-    process.env.STUDY_CHROMIUM ||
-    [
-      '/usr/bin/chromium',
-      '/usr/bin/chromium-browser',
-      '/usr/bin/google-chrome',
-      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    ].find((p) => existsSync(p))
+  const { chromium } = await import('playwright-core')
+  const executablePath = await browserPath(chromium)
   const browser = await chromium.launch({
     executablePath,
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -198,6 +196,8 @@ async function main(name, v, tokens) {
         else await press('inspect')
       }
       if (!/^[a-zA-Z][\w-]*$/.test(id)) throw Error('Expected a view ID')
+      if (config.scale === false)
+        await page.addStyleTag({ content: '[data-scale-guide]{display:none!important}' })
       const view = page.locator('#' + id)
       await view.waitFor({ state: 'visible', timeout: 10000 })
       await view.scrollIntoViewIfNeeded()

@@ -2,6 +2,7 @@ import { conditionDefaults, fields, keys, valueAt, validate } from './model.js'
 
 export function resolutions(axes) {
   if (axes.length === 2 && axes.includes('extension')) return [2, 3, 4, 6, 8, 10]
+  if (axes.length <= 3 && axes.includes('reproduction')) return [2, 3, 4, 5]
   if (axes.length === 2 && axes.includes('fate')) return [2, 3, 4, 5]
   if (axes.length === 2) return axes.some((k) => fields[k].items) ? [2, 3, 4] : [2, 3, 4, 6, 8]
   if (axes.length === 8) return [2]

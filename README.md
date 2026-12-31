@@ -34,13 +34,13 @@ Use the top row to switch studies or select **Studies** to return to the launche
 
 ## Command line
 
-The [CLI guide](cli/README.md) covers all eleven modules, [editable JSON](cli/README.md#json-round-trips) and [inline Kitty previews](cli/README.md#kitty-images). The CLI runs the standalone studies in headless Chromium. Plantae, Botanist and Lithos can also bake a five-map PBR material.
+The [CLI guide](cli/README.md) covers all eleven modules, [editable JSON](cli/README.md#json-round-trips) and [inline Kitty previews](cli/README.md#kitty-images). Try [Prairie in bloom](cli/README.md#prairie-in-bloom) for a mixed stand with flowers and seed heads. The Bash launcher uses Node.js 22+ and offers to install missing npm packages and Chromium. Plantae, Botanist and Lithos can also bake a five-map PBR material.
 
 ```sh
-npm ci --prefix cli
-node cli/study.mjs --help
-node cli/study.mjs atmos --config cli/cloud.json --preview cloud.png
-node cli/study.mjs lithos --preset "Sandstone ledges" --seed 42 --preview ledges.png --pbr ledges.zip
+./study --help
+./study botanist --config cli/prairie.json --preview prairie.png
+./study atmos --config cli/cloud.json --preview cloud.png
+./study lithos --preset "Sandstone ledges" --seed 42 --preview ledges.png --pbr ledges.zip
 ```
 
 ## Run offline

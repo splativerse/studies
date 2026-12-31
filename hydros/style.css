@@ -168,6 +168,7 @@ section {
   border-radius: 0 6px 6px 0;
 }
 #view {
+  --guide-bottom: 54px;
   height: clamp(390px, 54vh, 820px);
   background: radial-gradient(ellipse at center, light-dark(#f6faf7, #23414b), light-dark(#d7e7e6, #172c35));
   position: relative;
