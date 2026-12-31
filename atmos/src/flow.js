@@ -31,7 +31,9 @@ export const climate = { seed: 1729, humidity: 74, temperature: 21, pressure: 10
 // multiplies latitude frequency, with 1 reproducing the Atmos experiment.
 export const jets = {
   classic: 'Broad currents',
+  trades: 'Trades and westerlies',
   alternating: 'Counter-flowing jets',
+  rings: 'Latitude rings',
   single: 'One reverse band',
 }
 export const systems = {
@@ -44,6 +46,10 @@ export const circulation = {
   jets: 'classic',
   systems: 'classic',
   exchange: 1,
+  counterflow: 1,
+  ringExchange: 0.25,
+  ovalChance: 0,
+  ovalRate: 5,
   polar: 0,
   lobes: 0,
   crown: 0,
@@ -51,12 +57,17 @@ export const circulation = {
   bands: 1,
   jet: 1,
   eddies: 14,
+  vortexCore: 1,
   spin: 1,
   drift: 1,
   inflow: 1,
 }
 export const circulationLimits = {
   exchange: [0, 1],
+  counterflow: [0, 1.5],
+  ringExchange: [0, 1],
+  ovalChance: [0, 100],
+  ovalRate: [-12, 12],
   polar: [0, 2],
   lobes: [0, 8],
   crown: [0, 8],
@@ -64,6 +75,7 @@ export const circulationLimits = {
   bands: [0.25, 6],
   jet: [-3, 3],
   eddies: [0, 24],
+  vortexCore: [0.3, 1],
   spin: [-2, 2],
   drift: [-3, 3],
   inflow: [0, 2],
@@ -91,6 +103,8 @@ function validate(p) {
   }
   if (!Object.hasOwn(jets, p.jets) || !Object.hasOwn(systems, p.systems)) throw Error('Invalid circulation')
   if (!Number.isInteger(p.crown) || !Number.isInteger(p.lobes)) throw Error('Invalid polar count')
+  if (p.dayHours !== undefined && (!Number.isFinite(p.dayHours) || p.dayHours < 2 || p.dayHours > 1000))
+    throw Error('Invalid rotation period')
   if (!Number.isInteger(p.eddies)) throw Error('Invalid eddies')
   if (!Number.isInteger(p.seed) || (p.pressure && p.pressure < 500)) throw Error('Invalid seed or pressure')
 }
@@ -125,6 +139,52 @@ export function sample(field, x, y, z, out = new Float64Array(stride)) {
   return out
 }
 
+// Follow a snapshot of the lower wind with a midpoint step. The caller
+// provides the tangent sample at (x,y,z) in scratch. Negative h traces upwind.
+// h converts metres per second to radii travelled during the step.
+export function windStep(field, x, y, z, h, scratch) {
+  sample(field, x + 0.5 * h * scratch[0], y + 0.5 * h * scratch[1], z + 0.5 * h * scratch[2], scratch)
+  x += h * scratch[0]
+  y += h * scratch[1]
+  z += h * scratch[2]
+  const inv = 1 / sqrt(x * x + y * y + z * z)
+  scratch[0] = x * inv
+  scratch[1] = y * inv
+  scratch[2] = z * inv
+}
+
+// Distort spacing monotonically so each interval wraps the planet, with
+// no cuts in longitude. Adjacent jets can also run in the same direction.
+// Indices -12..12 cover the allowed band frequency including polar margins.
+export function ringLayout(p) {
+  const rng = stream(p.seed ^ 0x7d35ca4)
+  const offset = tau * rng()
+  let sign = 1
+  const rates = Array.from({ length: 25 }, () => {
+    if (rng() < 0.85) sign = -sign
+    return 0.042 * p.jet * sign * (0.46 + 0.89 * rng())
+  })
+  function phase(y) {
+    const a = 5.6 * p.bands * y
+    return a + 0.63 * sin(0.58 * a + offset) + 0.19 * sin(1.2 * a - offset)
+  }
+  function sample(y, out) {
+    const q = phase(y) / PI + 12
+    const j = Math.floor(q)
+    const t = clamp((q - j - 0.5) / (0.44 + 0.38 * p.ringExchange) + 0.5)
+    out.left = rates[j]
+    out.right = rates[j + 1]
+    out.blend = t * t * (3 - 2 * t)
+    return out
+  }
+  return { phase, sample }
+}
+
+// Earth-calibrated artistic width. A longer day widens the tropical belt.
+// The forcing is a near-surface wind pattern, not a three-cell heat solver.
+export function tradeEdge(p) {
+  return clamp(30 * sqrt(((p.dayHours ?? 24) / 24) * (6371 / p.radiusKm)), 16, 55)
+}
 function sources(p) {
   const rng = stream(p.seed)
   const phase = rng() * tau
@@ -161,22 +221,106 @@ function sources(p) {
         low: 1,
       })
     }
-  return { phase, storms, p, reverse: 0.24 * sin(phase) }
+  // A separate lottery keeps transient tracks and ring speeds unchanged.
+  const draw = stream(p.seed ^ 0xbe10)
+  if (draw() < p.ovalChance / 100) {
+    const sign = draw() < 0.5 ? -1 : 1
+    for (let n = 1; n <= 2; n++) {
+      const y = sign * (n === 1 ? 1 : -1) * (0.23 + 0.29 * draw())
+      const lon = tau * draw()
+      const scale = 0.145 + 0.07 * draw()
+      const aspect = 1.38 + 0.53 * draw()
+      const r = sqrt(1 - y * y)
+      storms.push({
+        oval: n,
+        r,
+        y,
+        lon,
+        scale,
+        aspect,
+        stretch: (1 - 1 / (aspect * aspect)) / (r * r),
+        drift: (draw() - 0.5) * 0.009,
+        // Signed angular rate in the stretched east/north coordinates.
+        spin: Math.sign(y) * p.ovalRate * (PI / 180) * (seconds / 3600),
+        low: p.ovalRate < 0 ? 1 : -1,
+      })
+      if (draw() > 0.25) break
+    }
+  }
+  // The original tangential speed r(1-r²)² peaks at r = 1/√5
+  // in units of storm radius. A rational falloff moves that peak to
+  // q/√5 at the same speed. Keep the peak at least 1.5 grid steps out.
+  for (const e of storms) {
+    if (e.oval) continue
+    const q = Math.min(1, Math.max(p.vortexCore, (1.5 * step * sqrt(5)) / e.scale))
+    const q2 = q * q
+    const falloff = (5 * (1 - q2)) / (1 + 0.6 * q2)
+    e.core =
+      q < 1
+        ? {
+            q2,
+            falloff,
+            amplitude: q * (1 + falloff / 5) * (0.8 / (1 - q2 / 5)) ** 2,
+            eye: e.low > 0 ? ((1 - q) / 0.7) * Math.min(1, Math.abs(p.spin)) : 0,
+          }
+        : null
+  }
+  const edge = tradeEdge(p)
+  const trades =
+    p.jets === 'trades'
+      ? { tropical: sin((edge * PI) / 180), polar: sin(((45 + edge / 2) * PI) / 180) }
+      : null
+  return {
+    phase,
+    storms,
+    p,
+    trades,
+    reverse: 0.24 * sin(phase),
+    rings: p.jets === 'rings' ? ringLayout(p) : null,
+  }
 }
 
-// A smooth moving equilibrium shared by both models. Local pressure systems
-// supply rotation and inward flow. A latitude jet crosses the air-mass boundary.
-function forcing({ phase, storms, p, reverse }, tick, a) {
-  tick *= p.drift
-  const angle = phase + tick * 0.011,
-    c = cos(angle),
-    s = sin(angle)
+function position(storms, tick) {
   for (const v of storms) {
     const theta = v.lon + tick * v.drift
     v.x = cos(theta) * v.r
     v.z = sin(theta) * v.r
-    v.strength = 0.8 + 0.2 * sin(v.phase + 0.048 * tick)
+    v.strength = v.oval ? 1 : 0.8 + 0.2 * sin(v.phase + 0.048 * tick)
   }
+}
+
+// Re-evaluate the prescribed tracks at absolute (including fractional) time.
+// Slots are independent of visibility, grid resolution and the current frame.
+export function stormTracks(settings, tick) {
+  if (!settings.pressure) return []
+  const { storms } = sources(settings)
+  position(storms, tick * settings.drift)
+  return storms.map((e, i) => {
+    const polar = i >= settings.eddies
+    const slot = e.oval ?? (polar ? ((i - settings.eddies) % settings.crown) + 1 : i + 1)
+    const family = e.oval ? 'P' : polar ? (e.y > 0 ? 'N' : 'S') : 'V'
+    return {
+      id: 'ventus1/' + settings.seed + '/' + family + slot,
+      slot: family + slot,
+      ...(e.oval && { persistent: true, aspect: e.aspect, stretch: e.stretch }),
+      xyz: [e.x, e.y, e.z],
+      kind: e.low > 0 ? 'low' : 'high',
+      scale: e.scale,
+      strength: e.strength,
+      spin: e.oval ? e.spin : e.spin * settings.spin,
+    }
+  })
+}
+
+// A smooth moving equilibrium shared by both models. Local pressure systems
+// supply rotation and inward flow. A latitude jet crosses the air-mass boundary.
+function forcing({ phase, storms, p, trades, reverse, rings }, tick, a) {
+  tick *= p.drift
+  const angle = phase + tick * 0.011,
+    c = cos(angle),
+    s = sin(angle)
+  position(storms, tick)
+  const strip = {}
   for (let i = 0; i < count; i++) {
     const x = points[3 * i],
       y = points[3 * i + 1],
@@ -186,7 +330,20 @@ function forcing({ phase, storms, p, reverse }, tick, a) {
     const latitude = y * p.bands
     let jet = p.jet * (0.009 - 0.027 * cos(5.6 * latitude) + 0.012 * sin(11 * latitude + 4 * u))
     let edge = 0
-    if (p.jets !== 'classic') {
+    let barrier = 0
+    if (rings) {
+      const { left, right, blend: f } = rings.sample(y, strip)
+      jet = left + f * (right - left)
+      barrier = 4 * f * (1 - f)
+      edge = (barrier * Math.abs(right - left)) / 0.084
+    } else if (trades) {
+      const lat = Math.abs(y) + 0.02 * sin(6 * u + 5 * v + tick * 0.034)
+      const low = Math.tanh(14 * (lat - trades.tropical))
+      const high = Math.tanh(20 * (trades.polar - lat))
+      const sign = Math.min(low, high)
+      jet = 0.032 * p.jet * (sign >= 0 ? sign : sign * p.counterflow)
+      edge = (1 - sign * sign) * Math.abs(p.jet) * 0.42
+    } else if (p.jets !== 'classic') {
       // A steep sign change gives adjoining streams opposite velocities.
       // Seeded meanders along the interface feed small cross-stream eddies.
       const lat = y + 0.014 * sin(8 * u + 5 * v + tick * 0.026)
@@ -227,15 +384,52 @@ function forcing({ phase, storms, p, reverse }, tick, a) {
     }
     for (const e of storms) {
       const d = x * e.x + y * e.y + z * e.z
-      const w = 1 - (2 * (1 - d)) / (e.scale * e.scale)
+      if (e.oval) {
+        // Flatten the chord metric east-west. Turn along its contours and
+        // displace the background jet, leaving a moist rim around a dry core.
+        const east = e.x * z - e.z * x
+        const t = (2 * (1 - d) - e.stretch * east * east) / (e.scale * e.scale)
+        if (t >= 4) continue
+        const dx = e.x - e.stretch * east * e.z,
+          dz = e.z + e.stretch * east * e.x
+        const gain = Math.max(0, 1 - t) ** 2
+        // Couple tangential velocity into the jets beyond the cloud rim.
+        // The aspect factor converts the metric gradient to angular rate.
+        // Smoothly taper the exterior circulation to zero at two radii.
+        const spin = (e.spin * e.aspect * (1 - t / 4) ** 2) / (1 + 2 * t)
+        const keep = 1 - gain * (1 + 2 * t)
+        vx = keep * vx + spin * (e.y * z - dz * y)
+        vy = keep * vy + spin * (dz * x - dx * z)
+        vz = keep * vz + spin * (dx * y - e.y * x)
+        wet = keep * wet + e.low * gain * (1.6 - 9 * t)
+        continue
+      }
+      const radius2 = (2 * (1 - d)) / (e.scale * e.scale)
+      const w = 1 - radius2
       if (w <= 0) continue
-      const gain = w * w * e.strength,
-        spin = gain * e.spin * p.spin,
-        pull = 0.067 * gain * p.inflow * e.low
+      const gain = w * w * e.strength
+      let turn = gain,
+        eye = 0
+      if (e.core) {
+        const core = e.core
+        turn *= core.amplitude / (core.q2 + core.falloff * radius2)
+        // Reduce moisture and reverse convergence inside a tight low.
+        // Keep rising air just outside the eye and leave highs divergent.
+        eye = core.eye * Math.max(0, 1 - (7 * radius2) / core.q2) ** 2
+      }
+      const spin = turn * e.spin * p.spin,
+        pull = 0.067 * turn * p.inflow * e.low * (1 - 2 * eye)
       vx += spin * (e.y * z - e.z * y) + pull * (e.x - d * x)
       vy += spin * (e.z * x - e.x * z) + pull * (e.y - d * y)
       vz += spin * (e.x * y - e.y * x) + pull * (e.z - d * z)
-      wet += gain * e.low
+      wet += gain * (e.low - 1.7 * eye)
+    }
+    // Limit cross-jet transport at interfaces without damping the zonal wind.
+    if (barrier && Math.abs(y) < 1) {
+      const delta = vy * barrier * (1 - p.ringExchange)
+      vx += (delta * y * x) / (1 - y * y)
+      vz += (delta * y * z) / (1 - y * y)
+      vy -= delta
     }
     if (p.exchange < 1 && Math.abs(y) < 0.28) {
       // Suppress only the northward component, leaving the eastward jet.
@@ -262,7 +456,7 @@ function forcing({ phase, storms, p, reverse }, tick, a) {
 // Forced, damped surface Burgers flow. Advect velocity by itself, project
 // into the new tangent plane, and replenish heat and moisture continuously.
 // No pressure projection: local compression is a useful lift signal.
-function advance(state, target) {
+function advance(state, target, viscosity) {
   const old = state.current,
     next = state.scratch,
     tmp = new Float64Array(5)
@@ -272,6 +466,12 @@ function advance(state, target) {
       y = points[3 * i + 1],
       z = points[3 * i + 2]
     read(old, 5, x - old[k], y - old[k + 1], z - old[k + 2], tmp)
+    // Explicit meridional diffusion across the latitude strips. A convex
+    // stencil keeps each channel bounded. Reproject velocity after mixing.
+    if (viscosity && i >= width && i < count - width) {
+      const row = 5 * width
+      for (let c = 0; c < 5; c++) tmp[c] += viscosity * (old[k - row + c] + old[k + row + c] - 2 * tmp[c])
+    }
     const d = x * tmp[0] + y * tmp[1] + z * tmp[2]
     next[k] = 0.54 * (tmp[0] - x * d) + 0.46 * target[k]
     next[k + 1] = 0.54 * (tmp[1] - y * d) + 0.46 * target[k + 1]
@@ -361,7 +561,7 @@ export function createFlow(settings = {}) {
           forcingTick = state.tick + 1
           forcing(src, forcingTick, target)
         }
-        advance(state, target)
+        advance(state, target, src.rings ? 0.12 * p.ringExchange : 0)
         field.steps++
       }
       return state.current

@@ -1,5 +1,6 @@
 import { width, height, seconds, channels as wind } from '../../atmos/src/flow.js'
 import { channels as ground, upperChannels } from './ventus.js'
+import { pressureChannels } from './storms.js'
 import { waveChannels } from './waves.js'
 import { zipSync, strToU8 } from 'three/addons/libs/fflate.module.js'
 
@@ -19,8 +20,11 @@ export function packet(params, pair, source) {
   const sides = pair.map(({ field, sites }, i) => {
     const side = i ? 'right' : 'left'
     const waves = params.layer === 'waves' && field.waves
+    const map = (params.layer === 'pressure' || params.cyclone) && field.stormMap
     return {
       side,
+      pressure: map ? add(side + '-pressure', pressureChannels, map.data) : undefined,
+      pressureModel: map ? { baselineHpa: map.baseline, events: map.events } : undefined,
       waves: waves ? add(side + '-waves', waveChannels, waves.data) : undefined,
       waveModel: waves
         ? {

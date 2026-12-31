@@ -1,3 +1,4 @@
+import { overhead } from '../../atmos/src/volume.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { unzipSync, strFromU8 } from 'three/addons/libs/fflate.module.js'
@@ -37,4 +38,19 @@ test('the selected parcel downloads as volume.comp input with no baked illuminat
   assert.equal(input.byteLength, 4 * (24 + 10 * parcel.count))
   assert.equal(new DataView(input.buffer, input.byteOffset).getFloat32(4, true), 96)
   assert.ok(parcel.transmissionMAE < 0.02)
+})
+
+test('a faint ice giant keeps the same openings below the upper veil at every band contrast', () => {
+  const p = { ...preset('Fast jets'), layer: 'deck' }
+  function volumes(bandContrast) {
+    const q = { ...p, bandContrast }
+    return flightVolumes(experiment(q).frame()[1], q, 64)
+  }
+  const reference = volumes(p.bandContrast)
+  assert.deepEqual(volumes(0), reference)
+  assert.deepEqual(volumes(100), reference)
+  const upper = overhead(reference.upper),
+    middle = overhead(reference.middle)
+  assert.ok(middle.some((tau, i) => tau < 0.1 && upper[i] > 0.1))
+  assert.ok(middle.some((tau) => tau > 1))
 })

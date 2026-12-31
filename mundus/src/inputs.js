@@ -18,9 +18,24 @@ export function geography(seed, coverage, peakKm) {
 }
 
 // Independent Hydros columns, with identical initial air and wind per species.
-export function reservoir(fluid) {
+export function liquidBoundary(fluid, reference) {
+  // Transfer departures from the nominal Atmos column. Keep the original
+  // Hydros reference values (101.3 kPa for water, 1.352 m/s² for methane).
+  const cold = fluid === 'methane'
+  return {
+    gravity: cold ? 1.352 * ((reference?.gravity ?? 1.35) / 1.35) : (reference?.gravity ?? 9.81),
+    pressure: cold ? (reference?.pressure ?? 1470) / 10 : 101.3 * ((reference?.pressure ?? 1000) / 1000),
+  }
+}
+export function reservoir(fluid, reference) {
   const temps = fluid === 'methane' ? [99, 92, 90.69] : [301, 279, 273.15]
-  const base = { ...preset('Wind fetch'), ...liquidProps(fluid), ...climate(fluid), humidity: 30 }
+  const base = {
+    ...preset('Wind fetch'),
+    ...liquidProps(fluid),
+    ...climate(fluid),
+    ...liquidBoundary(fluid, reference),
+    humidity: 30,
+  }
   const result = {}
   for (const [i, name] of ['warm', 'cold', 'ice'].entries()) {
     const e = environment({ ...base, startT: temps[i], initialIce: i === 2 ? 100 : 0 })

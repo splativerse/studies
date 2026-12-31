@@ -1,8 +1,10 @@
 import { climate, circulation, createFlow } from '../../atmos/src/flow.js'
 import { weather } from '../../atmos/src/weather.js'
-import { defaults, titan } from '../../atmos/src/model.js'
+import { defaults, titan, controlsFor } from '../../atmos/src/model.js'
 import { deckParams, decks } from '../../atmos/src/decks.js'
 import { clamp, stream } from '../../atmos/src/volume.js'
+import { belts } from './belts.js'
+import { storms, stormDefaults } from './storms.js'
 import { waveField, history, waveDefaults } from './waves.js'
 import { geography, reservoir } from './inputs.js'
 import { surface, outflow, shapeCloud } from './ventus.js'
@@ -49,7 +51,7 @@ export const worlds = {
     medium: 'jovian',
     crown: 8,
     polar: 0.55,
-    jets: 'alternating',
+    jets: 'rings',
     systems: 'paired',
     exchange: 0.1,
     radiusKm: 69911,
@@ -102,6 +104,31 @@ export const worlds = {
     humidity: 78,
   },
 }
+const days = { water: 24, methane: 383, jovian: 10, saturn: 11, uranus: 17, neptune: 16, none: 24 }
+function columnFor(medium) {
+  return Object.hasOwn(decks, medium)
+    ? { ...defaults, ...deckParams(medium) }
+    : medium === 'methane'
+      ? { ...defaults, ...titan }
+      : defaults
+}
+export function planetDefaults(medium) {
+  const { pressure, gravity } = columnFor(medium)
+  return {
+    ovalChance: Object.hasOwn(decks, medium) ? 35 : 0,
+    chemistrySeed: 2,
+    mixing: 1,
+    bandContrast: { saturn: 68, uranus: 18, neptune: 9 }[medium] ?? 100,
+    cloudTint: 72,
+    gravity,
+    launchHpa: medium === 'none' ? 0 : pressure,
+    dayHours: days[medium],
+  }
+}
+export function planetLimits(medium) {
+  const { gravity, pressure } = controlsFor(columnFor(medium))
+  return { gravity, launchHpa: medium === 'none' ? { min: 0, max: 0, step: 1 } : pressure }
+}
 export function preset(name) {
   if (!Object.hasOwn(worlds, name)) throw Error('Unknown world')
   const { pressure, ...air } = climate
@@ -109,6 +136,8 @@ export function preset(name) {
     ...air,
     ...circulation,
     ...waveDefaults,
+    ...stormDefaults,
+    ...planetDefaults(worlds[name].medium ?? 'water'),
     world: name,
     latitude: 0,
     linked: true,
@@ -188,19 +217,85 @@ export function vary(p, seed) {
   const gas = Object.hasOwn(decks, p.medium)
   const single = rng() < 0.05
   const polygon = gas && rng() < 0.24
-  return {
+  const storm = stream(seed ^ 0x89dc3b)
+  const rings = gas && (p.radiusKm / p.dayHours > 3000 ? storm() < 0.85 : storm() < 0.45)
+  const trades = !gas && p.medium !== 'none' && storm() < clamp(p.radiusKm / (p.dayHours * 330), 0.1, 0.9)
+  const systems = rng() < 0.75 ? 'paired' : rng() < 0.5 ? 'cyclones' : 'highs'
+  const next = {
     ...p,
     seed,
-    jets: gas ? (single ? 'single' : 'alternating') : 'classic',
-    systems: rng() < 0.75 ? 'paired' : rng() < 0.5 ? 'cyclones' : 'highs',
+    jets: gas ? (single ? 'single' : rings ? 'rings' : 'alternating') : trades ? 'trades' : 'classic',
+    counterflow: (8 + Math.floor(storm() * 22)) / 20,
+    systems: p.cyclone && systems === 'highs' ? 'paired' : systems,
+    ringExchange: (2 + Math.floor(storm() * 17)) / 20,
+    ovalRate: ((storm() < 0.18 ? -1 : 1) * (4 + Math.floor(storm() * 13))) / 2,
+    spin: ((gas ? 10 : 40) + Math.floor(storm() * 26)) / 100,
+    drift: (5 + Math.floor(storm() * 21)) / 20,
+    inflow: ((gas ? 3 : 9) + Math.floor(storm() * 17)) / 20,
+    eyePct: (5 + Math.floor(storm() * 12)) / 20,
+    wallPct: (10 + Math.floor(storm() * 13)) / 20,
+    dropPct: (25 + Math.floor(storm() * 76)) / 10,
+    arms: storm() < 0.85 ? 0 : 1 + Math.floor(storm() * 6),
     exchange: Math.round(rng() * (gas ? 6 : 20)) / 20,
     bands: gas ? 2 + Math.floor(17 * rng()) / 4 : 0.75 + Math.floor(6 * rng()) / 4,
     eddies: 4 + Math.floor(rng() * 20),
-    jet: (rng() < 0.2 ? -1 : 1) * (0.5 + Math.floor(15 * rng()) / 10),
+    jet: (rng() < 0.2 ? -1 : 1) * ((5 + Math.floor(15 * rng())) / 10),
     polar: Math.round((gas ? 0.4 : 0) * 10 + 10 * rng()) / 10,
     lobes: polygon ? 4 + Math.floor(5 * rng()) : 0,
     crown: gas && !polygon && rng() < 0.4 ? 4 + Math.floor(5 * rng()) : 0,
+    vortexCore: rng() < 0.4 ? (6 + Math.floor(10 * rng())) / 20 : 1,
   }
+  // Intensifying an individual low is opt-in. Keep the chosen slot a low.
+  if (p.cyclone) {
+    next.eddies = Math.max(p.cyclone, next.eddies)
+    if ((p.cyclone - 1) % 4 >= 2) next.systems = 'cyclones'
+  }
+  return next
+}
+
+// Draw around family defaults, never around the previous random result.
+// Preserve the comparison, camera, time and surface masks selected by the user.
+export function varyPlanet(p, seed) {
+  const rng = stream(seed ^ 0x6c0037)
+  const integer = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1))
+  const { medium } = p
+  const base = planetDefaults(medium)
+  const limits = planetLimits(medium)
+  function column(key) {
+    const { min, max, step } = limits[key]
+    const target = base[key] * (0.72 + 0.56 * rng())
+    return +clamp(min + Math.round((target - min) / step) * step, min, max).toFixed(2)
+  }
+  const size = {
+    water: 6371,
+    methane: 2575,
+    none: 1737,
+    jovian: 69911,
+    saturn: 58232,
+    uranus: 25362,
+    neptune: 24622,
+  }[medium]
+  const planet = { ...p, seed, radiusKm: Math.round(size * (0.65 + 0.8 * rng())) }
+  if (!Object.hasOwn(decks, medium)) {
+    planet.landSeed = integer(0, 0xffffffff)
+    planet.peakKm = integer(12, 92) / 10
+  }
+  if (medium === 'none') return planet
+  planet.gravity = column('gravity')
+  planet.launchHpa = column('launchHpa')
+  planet.dayHours = Math.round(base.dayHours * (0.6 + 1.2 * rng()))
+  if (Object.hasOwn(decks, medium)) {
+    planet.chemistrySeed = integer(0, 0xffffffff)
+    planet.bandContrast = integer(
+      Math.ceil(base.bandContrast * 0.48),
+      Math.min(100, Math.ceil(base.bandContrast * 1.9)),
+    )
+    planet.cloudTint = integer(38, 95)
+    planet.mixing = integer(9, 29) / 20
+    planet.ovalChance = integer(15, 65)
+    planet.gaps = integer(30, 86)
+  }
+  return vary(planet, seed)
 }
 
 export function experiment(p, inputs = {}) {
@@ -218,6 +313,25 @@ export function experiment(p, inputs = {}) {
   if (!Number.isInteger(p.layers) || !Number.isInteger(p.landSeed))
     throw Error('Expected integer layers and terrain seed')
   const { medium } = p
+  p = { ...planetDefaults(medium), ...stormDefaults, ...p }
+  const ranges = planetLimits(medium)
+  if (!Number.isInteger(p.chemistrySeed) || p.chemistrySeed < 0 || p.chemistrySeed > 0xffffffff)
+    throw Error('Invalid chemistry seed')
+  if (!Number.isInteger(p.arms) || p.arms < 0 || p.arms > 6) throw Error('Invalid rainband count')
+  if (!Number.isInteger(p.cyclone)) throw Error('Expected an integer cyclone slot')
+  for (const [key, lo, hi] of [
+    ['gravity', ranges.gravity.min, ranges.gravity.max],
+    ['launchHpa', ranges.launchHpa.min, ranges.launchHpa.max],
+    ['dayHours', 2, 1000],
+    ['mixing', 0, 1.5],
+    ['bandContrast', 0, 100],
+    ['cloudTint', 0, 100],
+    ['eyePct', 0.1, 0.9],
+    ['wallPct', 0.5, 1.5],
+    ['dropPct', 0, 12],
+    ['cyclone', 0, 24],
+  ])
+    if (!Number.isFinite(p[key]) || p[key] < lo || p[key] > hi) throw Error('Invalid ' + key)
   for (const [key, min, max] of [
     ['waveDepth', 1, 100],
     ['shelf', 0, 98],
@@ -230,15 +344,21 @@ export function experiment(p, inputs = {}) {
   }
   if (!Object.hasOwn(media, medium)) throw Error('Unknown atmosphere')
   const giant = Object.hasOwn(decks, medium)
-  const base = giant ? deckParams(medium) : medium === 'methane' ? titan : null
+  const reference = { ...columnFor(medium), pressure: p.launchHpa, gravity: p.gravity }
+  const base = giant || medium === 'methane' ? reference : null
   if (giant) base.planet = { ...base.planet, radiusKm: p.radiusKm }
-  const settings = Object.fromEntries(Object.keys({ ...climate, ...circulation }).map((k) => [k, p[k]]))
-  settings.pressure = medium === 'none' ? 0 : 1000
+  const settings = Object.fromEntries(
+    Object.keys({ ...climate, ...circulation }).map((k) => [k, p[k] === undefined ? circulation[k] : p[k]]),
+  )
+  settings.dayHours = p.dayHours
+  if (!giant) settings.ovalChance = 0
+  settings.pressure = medium === 'none' ? 0 : medium === 'water' ? p.launchHpa : 1000
   const flow = createFlow(settings)
+  const bands = giant ? belts(p, reference) : undefined
   const terrain = giant
     ? null
     : (inputs.terrain ?? geography(p.landSeed, medium === 'none' ? 0 : p.coverage, p.peakKm))
-  const source = giant || medium === 'none' ? null : (inputs.source ?? reservoir(medium))
+  const source = giant || medium === 'none' ? null : (inputs.source ?? reservoir(medium, reference))
   // Two adjacent weather snapshots, plus two preceding daily wind samples.
   // Cache by absolute tick so seeking, stepping and interpolation agree.
   function interpolate(mode, interval) {
@@ -262,7 +382,13 @@ export function experiment(p, inputs = {}) {
   let past
   function side(raw, mask, driving, winds, shelter = 0) {
     const ground = giant ? { adjust() {} } : surface(raw, mask, terrain, source, driving, p.currentPct)
-    const field = { ...raw, medium, terrain, boundary: atmosphere(base, ground) }
+    const field = { ...raw, belts: bands, medium, terrain, reference, boundary: atmosphere(base, ground) }
+    if (settings.pressure) {
+      let map
+      Object.defineProperty(field, 'stormMap', { get: () => (map ??= storms(field, reference, p)) })
+      if (giant && p.ovalChance) field.ovals = field.stormMap.events.filter((e) => e.persistent)
+      if (p.cyclone) field.stormAdjust = field.stormMap.adjust
+    }
     if (winds && mask !== 'dry' && terrain.wet.some(Boolean)) {
       let waves
       Object.defineProperty(field, 'waves', {

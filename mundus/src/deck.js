@@ -2,13 +2,18 @@ import { bulk } from '../../atmos/src/bulk.js'
 import { defaults } from '../../atmos/src/model.js'
 import { deckParams } from '../../atmos/src/decks.js'
 import { clamp, noiseField, mix } from '../../atlas/paint.js'
-import { palettes } from './render.js'
 
 // h is km above the middle reference level. The bulk gas scale height
 // comes from the local Atmos column. The opacity and diffuse attenuation
 // are preview controls, independent of display exposure and transient light.
 export function lightColumn(site, medium, p, nightFlux) {
-  const params = site.recipe?.params ?? { ...defaults, ...deckParams(medium) }
+  const deck = deckParams(medium)
+  const params = site.recipe?.params ?? {
+    ...defaults,
+    ...deck,
+    gravity: p.gravity ?? deck.gravity,
+    pressure: p.launchHpa ?? deck.pressure,
+  }
   const H = bulk(params).height / 1000
   const mu = Math.sin((p.elevation * Math.PI) / 180)
   const tau = (h) => p.opacity * Math.exp(-h / H)
@@ -102,8 +107,9 @@ export function vista(planet, p, width) {
   const heading = (p.heading * Math.PI) / 180,
     ch = Math.cos(heading),
     sh = Math.sin(heading)
-  const [low, high] = palettes[field.medium]
-  const color = high.map((q, i) => mix(low[i], q, 0.73) / 255)
+  const { high, color: channel, tint } = field.belts
+  const color = high.map((q, i) => mix(channel(site.local, i), q, 0.25) / 255)
+  const iceColor = color.map((q) => 0.84 * mix(1, q, tint(site.local)))
   const haze = color.map((q, i) => mix(q, [0.51, 0.69, 0.95][i], 0.37))
   const pulse =
     p.lightning === 'on'
@@ -194,11 +200,10 @@ export function vista(planet, p, width) {
         const ice = wisps(offsetX + dx * distance, offsetZ + dz * distance) * Math.exp(-distance * 0.018)
         const solar = dot ** 1400 * 1.7 + dot ** 13 * 0.38
         const glow = T * observer
-        const band = ice * 0.84 + solar
         const skyline = 0.105 + 0.48 * Math.exp(-dy * 8)
-        r += glow * (haze[0] * skyline + band)
-        g += glow * (haze[1] * skyline + band * 0.98)
-        b += glow * (haze[2] * (skyline + 0.11) + band * 0.94)
+        r += glow * (haze[0] * skyline + solar + ice * iceColor[0])
+        g += glow * (haze[1] * skyline + solar * 0.98 + ice * iceColor[1])
+        b += glow * (haze[2] * (skyline + 0.11) + solar * 0.94 + ice * iceColor[2])
       }
       // Near the travel limit the deep atmosphere fills the field of
       // view. Fade to a local diffuse estimate instead of exposing a

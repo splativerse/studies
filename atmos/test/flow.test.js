@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createFlow, sample, width, height, stride } from '../src/flow.js'
+import { createFlow, tradeEdge, sample, width, height, stride } from '../src/flow.js'
 import { weather, siteCount } from '../src/weather.js'
 import { restore } from '../src/atlas.js'
 import { cloud } from '../src/volume.js'
@@ -103,4 +103,69 @@ test('field budgets and controls are bounded', () => {
   const run = createFlow()
   for (const tick of [-1, 1.5, Infinity, 2 ** 32]) assert.throws(() => run('fluid', tick))
   assert.throws(() => run('unknown', 1))
+})
+
+test('tighter cores move the fast wind inward in an isolated stationary vortex', () => {
+  // First centre at seed 1729 with no drift. Measure along its southern radius.
+  const lon = 3.3052047792512926,
+    lat = 0.5421718304774119
+  const peak = (mode, vortexCore) => {
+    const f = createFlow({ seed: 1729, jet: 0, eddies: 1, inflow: 0, drift: 0, vortexCore })(mode, 64)
+    let speed = 0,
+      radius
+    for (let degrees = 0; degrees < 40; degrees += 0.25) {
+      const b = lat - (degrees * Math.PI) / 180
+      const [vx, vy, vz] = sample(f, Math.cos(lon) * Math.cos(b), Math.sin(b), Math.sin(lon) * Math.cos(b))
+      const v = Math.hypot(vx, vy, vz)
+      if (v > speed) {
+        speed = v
+        radius = degrees
+      }
+    }
+    return { speed, radius }
+  }
+  for (const mode of ['analytic', 'fluid']) {
+    const broad = peak(mode, 1),
+      tight = peak(mode, 0.35)
+    assert.ok(tight.radius > 3 && tight.radius < broad.radius / 2)
+    assert.ok(tight.speed > broad.speed * 0.75 && tight.speed < broad.speed * 1.1)
+  }
+  for (const vortexCore of [0, 1.1, NaN]) assert.throws(() => createFlow({ vortexCore }))
+})
+
+test('latitude rings can oppose or overtake each other and exchange momentum on a bounded seek', () => {
+  const p = { jets: 'rings', seed: 1729, eddies: 0, bands: 5, radiusKm: 70000 }
+  const run = createFlow({ ...p, ringExchange: 0 })
+  const a = run('fluid', 64)
+  const speeds = []
+  for (let row = 8; row < height - 8; row++) speeds.push(a.data[row * width * stride + 2])
+  assert.ok(Math.max(...speeds) > 100 && Math.min(...speeds) < -100)
+  assert.notDeepEqual(a.data, createFlow({ ...p, ringExchange: 1 })('fluid', 64).data)
+  for (const tick of [1000001, 0xffffffff]) {
+    const far = run('fluid', tick)
+    assert.ok(far.steps <= 70 && far.data.every(Number.isFinite))
+  }
+  assert.deepEqual(run('fluid', 64).data, a.data)
+  assert.throws(() => createFlow({ ...p, ringExchange: 1.1 }))
+})
+
+test('surface trades oppose the westerlies and widen as rotation slows', () => {
+  const p = { jets: 'trades', eddies: 0, dayHours: 24, radiusKm: 6371 }
+  assert.equal(tradeEdge(p), 30)
+  assert.ok(tradeEdge({ ...p, dayHours: 48 }) > 30)
+  assert.ok(tradeEdge({ ...p, radiusKm: 12000 }) < 30)
+  const east = (field, degrees) => {
+    const a = (degrees * Math.PI) / 180
+    return sample(field, Math.cos(a), Math.sin(a), 0)[2]
+  }
+  for (const mode of ['analytic', 'fluid']) {
+    const f = createFlow(p)(mode, 64)
+    for (const sign of [-1, 1]) {
+      assert.ok(east(f, sign * 15) < 0)
+      assert.ok(east(f, sign * 45) > 0)
+      assert.ok(east(f, sign * 75) < 0)
+    }
+    assert.ok(east(createFlow({ ...p, dayHours: 56 })(mode, 64), 36) < 0)
+    assert.ok(Math.abs(east(createFlow({ ...p, counterflow: 0 })(mode, 64), 12)) < 0.01)
+  }
 })

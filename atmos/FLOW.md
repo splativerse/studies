@@ -51,7 +51,9 @@ The fluid model uses damped, forced Burgers advection on the sphere. Each step t
 
 [Weather](src/weather.js) couples convergence, frontal gradients and moist warm air to lift. The model diagnoses shear from wind and frontal strength. Warmth and shear affect the lapse rate, inversion height and width. Four bands of seeded 3D noise modulate local moisture and ascent before saturation is evaluated. This restores small-scale variation lost to coarse advection. Local relative humidity below 35% is outside the Atmos water control range and is treated as clear. The remaining sites use the regular parcel solver and cloud generator.
 
-**Limits.** This is an illustrative forced system with replenished tracers, prescribed pressure systems and a simplified shear response. It has no mass or energy conservation guarantee, pressure solve, precipitation feedback, ocean or land interaction, or measured skill against observations. The fine detail is procedural. The experiment follows one Earth-sized water atmosphere. Individual cloud lifetimes and persistent moving storm identities are outside this version.
+**Limits.** This is an illustrative forced system with replenished tracers, prescribed pressure systems and a simplified shear response. It has no mass or energy conservation guarantee, pressure solve, precipitation feedback, ocean or land interaction, or measured skill against observations. The fine detail is procedural. The experiment follows one Earth-sized water atmosphere. Individual cloud lifetimes are outside this version.
+
+[Mundus](../mundus/STUDY.md#wind-belts-and-persistent-storms) also uses this solver for trade winds, variable-speed latitude rings and persistent ovals. The default Atmos run retains its original forcing. Lowering `vortexCore` from 1 moves the peak wind inward subject to a grid resolution limit. Curved departure paths use four midpoint steps. `stormTracks(field.settings, tick)` evaluates the same centres directly at integer or fractional time. A persistent oval changes the wind outside its visible rim. The finer hurricane profile is applied separately in Mundus at the parcel scale.
 
 ## Time, cost and stability
 

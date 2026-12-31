@@ -43,24 +43,24 @@
       0
     ],
     "Narrow jets": [
-      352,
-      355,
-      230
+      364,
+      373,
+      201
     ],
     "Wide belts": [
-      384,
-      372,
-      197
+      377,
+      387,
+      180
     ],
     "Retrograde": [
-      264,
-      245,
-      144
+      269,
+      250,
+      179
     ],
     "Fast jets": [
-      389,
-      363,
-      216
+      376,
+      362,
+      196
     ]
   },
   "volumes": [
@@ -91,26 +91,26 @@
     {
       "mode": "analytic",
       "layers": 1,
-      "fieldPairMS": 52.07,
-      "two210pxGlobesMS": 74.63
+      "fieldPairMS": 52.35,
+      "two210pxGlobesMS": 81.01
     },
     {
       "mode": "analytic",
       "layers": 2,
-      "fieldPairMS": 69.08,
-      "two210pxGlobesMS": 79.62
+      "fieldPairMS": 68.2,
+      "two210pxGlobesMS": 83.64
     },
     {
       "mode": "fluid",
       "layers": 1,
-      "fieldPairMS": 49.66,
-      "two210pxGlobesMS": 75.57
+      "fieldPairMS": 53.7,
+      "two210pxGlobesMS": 83.57
     },
     {
       "mode": "fluid",
       "layers": 2,
-      "fieldPairMS": 67.49,
-      "two210pxGlobesMS": 83
+      "fieldPairMS": 71.59,
+      "two210pxGlobesMS": 87.68
     }
   ]
 }

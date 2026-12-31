@@ -4,6 +4,7 @@ import { gridPoint, width, height, stride, seconds, sampleGrid } from '../../atm
 import { climate, environment } from '../../hydros/src/climate.js'
 import { preset, liquidProps, derive, clamp, tau } from '../../hydros/src/model.js'
 import { groupSpeed } from '../../hydros/src/transport.js'
+import { liquidBoundary } from './inputs.js'
 import { channels as surface } from './ventus.js'
 
 export const waveChannels = [
@@ -66,7 +67,7 @@ export function waveField(field, past, controls) {
     ...liquidProps(fluid),
     ...climate(fluid),
     hours: 0,
-    gravity: cold ? 1.352 : 9.81,
+    ...liquidBoundary(fluid, field.reference),
     depth: waveDepth,
     shelf,
     span: 250,

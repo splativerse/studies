@@ -1,13 +1,16 @@
+import { markers, inspector } from './storm-view.js'
+import { stormDefaults } from './storms.js'
 import { waveDefaults } from './waves.js'
 import { arrows, seaProfiles } from './sea-view.js'
 import { view, rotate, project } from './view.js'
-import { experiment, worlds, preset, media, vary } from './model.js'
+import { experiment, worlds, preset, media, vary, varyPlanet, planetLimits, planetDefaults } from './model.js'
 import { masks, trail } from './ventus.js'
 import { vista, display } from './deck.js'
 import { render } from './render.js'
 import { splatPacket } from './splats.js'
 import { packet } from './packet.js'
-import { circulationLimits, jets, systems } from '../../atmos/src/flow.js'
+import { circulationLimits, jets, systems, tradeEdge } from '../../atmos/src/flow.js'
+import { direction } from '../../atmos/src/weather.js'
 import { cloud } from '../../atmos/src/volume.js'
 import { decks } from '../../atmos/src/decks.js'
 
@@ -16,6 +19,7 @@ const views = {
   cloud: 'Weather',
   deck: 'Between decks',
   wind: 'Wind trails',
+  pressure: 'Pressure and storms',
   current: 'Liquid currents',
   waves: 'Wind sea and swell',
   front: 'Fronts',
@@ -24,6 +28,8 @@ const views = {
   upper: 'Upper veil',
 }
 const notes = {
+  pressure:
+    'A shows estimated pressure anomalies. Blue marks lows and amber marks highs. B shows pressure gradient, brightest where pressure changes fastest. Pick a marker to follow its track.',
   waves:
     'Amber shows local wind waves, turquoise incoming swell. Brighter seas have greater significant wave height (Hs). Arrows follow net swell power. Ice is pale and land is grey.',
   cloud: 'Estimated cover above the surface. Counts come from 512 Atmos parcels across the entire sphere.',
@@ -65,7 +71,25 @@ control('world', 'latitude', 'Tilt', [-180, 180], 1, '°')
 control('world', 'latitudeB', 'B · tilt', [-180, 180], 1, '°')
 control('world', 'longitudeB', 'B · longitude', [-180, 180], 1, '°')
 control('world', 'medium', 'Atmosphere', media)
-control('world', 'radiusKm', 'Radius (km)', circulationLimits.radiusKm)
+control('world', 'radiusKm', 'Radius (km)', circulationLimits.radiusKm, 1)
+control('world', 'gravity', 'Gravity (m/s²)', [1, 35], 0.01)
+control('world', 'launchHpa', 'Pressure (hPa)', [0, 30000], 1)
+control('world', 'ovalChance', 'Persistent storms', [0, 100], 1, '%')
+control('world', 'ovalRate', 'Oval spin', circulationLimits.ovalRate, 0.5, '°/h')
+$('ovalRate').title = 'Positive for anticyclones, negative for cyclones. Zero stops the forced turn.'
+control('world', 'chemistrySeed', 'Chemistry seed', uint)
+control('world', 'mixing', 'Band mixing', [0, 1.5], 0.05, '×')
+control('world', 'bandContrast', 'Band contrast', [0, 100], 1, '%')
+control('world', 'cloudTint', 'Cloud tint', [0, 100], 1, '%')
+control('world', 'dayHours', 'Rotation (h)', [2, 1000], 1)
+function bounds(el, range) {
+  if (range) for (const key of ['min', 'max', 'step']) el[key] = range[key]
+}
+control('stormControls', 'cyclone', 'Forced low #', [0, 24], 1)
+control('stormControls', 'arms', 'Spiral arms', [0, 6], 1)
+control('stormControls', 'dropPct', 'Pressure drop', [0, 12], 0.1, '%')
+control('stormControls', 'eyePct', 'Eye diameter', [0.1, 0.9], 0.05, '%')
+control('stormControls', 'wallPct', 'Wind radius', [0.5, 1.5], 0.05, '%')
 control('world', 'landSeed', 'Terrain seed', uint)
 control('world', 'coverage', 'Basin area', [0, 100], 1, '%')
 control('world', 'peakKm', 'Peak relief', [0, 10], 0.1, ' km')
@@ -80,12 +104,15 @@ control('waveControls', 'shelf', 'Shelf depth loss', [0, 98], 1, '%')
 control('lower', 'mode', 'Flow model', { fluid: 'Forced fluid', analytic: 'Analytic' })
 control('lower', 'seed', 'Weather seed', uint)
 control('lower', 'jets', 'Jets', jets)
+control('lower', 'counterflow', 'Counterflow', circulationLimits.counterflow, 0.05, '×')
+control('lower', 'ringExchange', 'Ring exchange', [0, 1], 0.05, '×')
 control('lower', 'systems', 'Storms', systems)
 for (const [id, label] of Object.entries({
   bands: 'Band frequency',
   jet: 'Zonal wind',
   eddies: 'Vortices',
-  spin: 'Rotation',
+  vortexCore: 'Vortex core',
+  spin: 'Vortex spin',
   inflow: 'Inflow',
   drift: 'System drift',
 })) {
@@ -124,6 +151,8 @@ const flightControls = [
 for (const args of flightControls) control('flightControls', ...args)
 const flightKeys = flightControls.map((a) => a[0])
 const names = ['left', 'right']
+// Denser tracers reveal tight cores without changing physical site IDs.
+const tracers = Array.from({ length: 1536 }, (_, i) => ({ xyz: direction(i, 1536) }))
 for (const id of names) {
   $('pair').insertAdjacentHTML(
     'beforeend',
@@ -146,15 +175,24 @@ const number = (id) => $(id).tagName === 'INPUT'
 function sync() {
   const gas = Object.hasOwn(decks, p.medium),
     bare = p.medium === 'none'
+  const limits = planetLimits(p.medium)
   for (const id of controls) {
     const el = $(id)
+    bounds(el, limits[id])
     el.value = p[id]
     el.disabled =
+      (id === 'counterflow' && p.jets !== 'trades') ||
+      (id === 'bands' && p.jets === 'trades' && !gas) ||
+      (id === 'ringExchange' && p.jets !== 'rings') ||
+      (!gas &&
+        ['ovalChance', 'ovalRate', 'chemistrySeed', 'mixing', 'bandContrast', 'cloudTint'].includes(id)) ||
       (gas && ['mode', 'landSeed', 'coverage', 'peakKm', 'currentPct', 'left', 'right'].includes(id)) ||
-      (bare && ['coverage', 'currentPct', 'left', 'right'].includes(id)) ||
+      (bare &&
+        ['coverage', 'currentPct', 'left', 'right', 'launchHpa', 'dayHours', 'gravity'].includes(id)) ||
       (p.layers === 1 && ['coupling', 'upperMS'].includes(id))
     if (el.dataset.unit !== undefined) el.nextElementSibling.value = p[id] + el.dataset.unit
   }
+  if (!p.arms) $('arms').nextElementSibling.value = 'Auto'
   const base = decks[p.medium]?.params.temp ?? (p.medium === 'methane' ? 94 : 21)
   const cold = ['methane', 'uranus', 'neptune'].includes(p.medium)
   $('temperature').parentNode.firstChild.nodeValue = 'Reference air'
@@ -166,9 +204,17 @@ function sync() {
   $('layer').querySelector('[value=current]').disabled = gas || bare
   $('layer').querySelector('[value=supply]').disabled = gas || bare
   $('layer').querySelector('[value=upper]').disabled = bare || p.layers === 1
-  for (const id of ['front', 'wind']) $('layer').querySelector('[value=' + id + ']').disabled = bare
+  for (const id of ['front', 'wind', 'pressure'])
+    $('layer').querySelector('[value=' + id + ']').disabled = bare
   if ($('layer').selectedOptions[0]?.disabled) $('layer').value = p.layer = 'cloud'
   const flying = p.layer === 'deck'
+  const pressure = p.layer === 'pressure'
+  $('stormControls').hidden = !pressure
+  $('values').hidden = $('inspector').parentNode.hidden = pressure
+  $('stormView').hidden = !pressure
+  $('cameras').firstChild.textContent = pressure
+    ? 'Drag to rotate · Tap a system'
+    : 'Drag to rotate · Tap to inspect'
   $('waveControls').hidden = p.layer !== 'waves'
   $('shelterTest').disabled = bare || gas || p.right === 'dry' || !p.coverage
   $('inspector').textContent =
@@ -219,6 +265,51 @@ function flight(quick = false, redisplay = false) {
     p.flight.toFixed(1) +
     ' s'
 }
+let selectedSlot
+function showPressure(dragging) {
+  const field = pair[1].field
+  const { events, active } = field.stormMap
+  const slot =
+    events.find((e) => e.slot === selectedSlot) ??
+    active ??
+    events.find((e) => e.persistent) ??
+    events.find((e) => e.slot === 'V2') ??
+    events[0]
+  selectedSlot = slot?.slot
+  if (!dragging) {
+    const select = $('stormPick')
+    select.replaceChildren()
+    for (const e of events)
+      select.add(new Option(e.slot + ' · ' + (e.persistent ? 'persistent ' : '') + e.kind, e.slot))
+    select.value = selectedSlot
+    inspector(field, slot, !!timer)
+  }
+  $('summary').textContent =
+    events.length +
+    ' systems · ' +
+    p.launchHpa +
+    ' hPa reference · ' +
+    (active ? active.slot + ' intensified' : p.cyclone ? 'Selected low inactive on B' : 'Regional forcing')
+  $('message').textContent =
+    'Illustrative pressure field. Field ZIP includes the tracks and pressure gradients.'
+}
+$('stormPick').onchange = () => {
+  selectedSlot = $('stormPick').value
+  choose(p)
+}
+$('stormDemo').onclick = () => {
+  selectedSlot = 'V2'
+  choose({
+    ...preset('Open ocean'),
+    layer: 'pressure',
+    left: 'warm',
+    systems: 'paired',
+    cyclone: 2,
+    vortexCore: 0.35,
+    longitude: 29,
+    latitude: -24,
+  })
+}
 function draw(fraction = 0, dragging = null) {
   sync()
   const { longitude, latitude, longitudeB, latitudeB, linked, layer, tick, site, ...settings } = p
@@ -245,6 +336,19 @@ function draw(fraction = 0, dragging = null) {
         ' · ' +
         changed +
         ' sites changed type')
+  if (!bare && p.jets === 'trades')
+    $('summary').textContent += ' · Trade belt to ±' + tradeEdge(p).toFixed(1) + '°'
+  if (gas) {
+    const angle = pair[1].field.belts.angle
+    $('summary').textContent +=
+      ' · Mixing scale ' +
+      Math.round(p.radiusKm * angle).toLocaleString('en-US') +
+      ' km (' +
+      ((angle * 180) / Math.PI).toFixed(1) +
+      '°)'
+    const ovals = pair[1].field.ovals
+    if (ovals?.length) $('summary').textContent += ' · Persistent ' + ovals.map((e) => e.slot).join(', ')
+  }
   if (layer === 'waves')
     $('summary').textContent =
       media[p.medium] + ' · ' + p.radiusKm.toLocaleString('en-US') + ' km radius · up to 48 h swell history'
@@ -252,7 +356,8 @@ function draw(fraction = 0, dragging = null) {
   $('splats').disabled = layer !== 'deck' && !pair[1].sites[site].recipe
   $('splats').textContent = layer === 'deck' ? 'Deck splats ZIP' : 'B · cloud splats ZIP'
   const drawSea = !dragging && layer === 'waves' && seaProfiles(pair, site)
-  if (!dragging && layer !== 'waves') sections(pair.map((side) => side.sites[site].recipe))
+  if (!dragging && layer !== 'waves' && layer !== 'pressure')
+    sections(pair.map((side) => side.sites[site].recipe))
   if (layer === 'deck') flight()
   $('message').textContent =
     layer === 'deck'
@@ -260,6 +365,7 @@ function draw(fraction = 0, dragging = null) {
       : 'Drag to rotate. Click or tap to inspect the same parcel on both planets.'
   if (layer === 'waves')
     $('message').textContent = 'Select liquid on either globe. Open Hydros JSON in the Swell lab.'
+  if (layer === 'pressure') showPressure(dragging)
   pair.forEach(({ field, sites, count }, index) => {
     const id = names[index],
       canvas = $(id + 'Disc'),
@@ -268,11 +374,29 @@ function draw(fraction = 0, dragging = null) {
     const camera = view(p, id)
     if (layer !== 'deck') {
       const n = dragging ? 144 : timer ? 210 : 480,
-        ctx = paint(canvas, field, n, camera.longitude, layer, camera.latitude)
+        ctx = paint(
+          canvas,
+          field,
+          n,
+          camera.longitude,
+          layer === 'pressure' && index ? 'gradient' : layer,
+          camera.latitude,
+        )
       ctx.scale(n, n)
+      if (layer === 'pressure') {
+        markers(ctx, field.stormMap, camera, selectedSlot)
+        const title = index ? 'B · Pressure gradient' : 'A · Pressure anomaly'
+        box.querySelector('strong').textContent = title
+        box.querySelector('small').textContent = index
+          ? 'Gradient magnitude · hPa per 100 km'
+          : 'Contour spacing · ' + (field.stormMap.baseline / 400).toFixed(2) + ' hPa'
+        canvas.setAttribute('aria-label', title)
+        return
+      }
       if (layer === 'waves') arrows(ctx, field.waves, sites, camera)
       if (layer === 'wind' || layer === 'upper' || layer === 'current') {
-        for (const cell of sites) {
+        const dense = layer === 'wind' && !dragging && !timer
+        for (const cell of dense ? tracers : sites) {
           let prev
           for (const [i, v] of trail(field, cell.xyz, layer).entries()) {
             const point = project(v, camera)
@@ -281,7 +405,7 @@ function draw(fraction = 0, dragging = null) {
               ctx.moveTo(...prev)
               ctx.lineTo(...point)
               ctx.strokeStyle = 'rgba(255,255,255,' + (0.12 + 0.06 * i) + ')'
-              ctx.lineWidth = 0.0027
+              ctx.lineWidth = dense ? 0.0019 : 0.0027
               ctx.stroke()
             }
             prev = point
@@ -429,6 +553,8 @@ for (const id of controls) {
       flight(true, id === 'exposure')
       return
     }
+    if (id === 'medium') Object.assign(next, planetDefaults(next.medium), { chemistrySeed: p.chemistrySeed })
+    if (id === 'cyclone') selectedSlot = 'V' + next.cyclone
     if (id === 'medium' && next.medium !== 'none' && p.medium === 'none') next.humidity = 74
     choose(next)
   }
@@ -485,6 +611,18 @@ for (const id of names) {
     if (Math.hypot(x - 0.5, y - 0.5) > 0.47) return
     let distance = Infinity,
       site
+    if (p.layer === 'pressure') {
+      for (const e of pair[1].field.stormMap.events) {
+        const a = project(e.xyz, camera)
+        if (!a) continue
+        const d = Math.hypot(a[0] - x, a[1] - y)
+        if (d < distance) {
+          distance = d
+          selectedSlot = e.slot
+        }
+      }
+      return choose(p)
+    }
     for (const cell of pair[0].sites) {
       const a = project(cell.xyz, camera)
       if (!a) continue
@@ -508,7 +646,13 @@ function advance() {
   else p.tick++
   draw()
 }
-$('vary').onclick = () => choose(vary(p, (p.seed + 1) >>> 0))
+for (const randomize of [vary, varyPlanet]) {
+  const button = randomize === vary ? 'vary' : 'varyPlanet'
+  $(button).onclick = () => {
+    selectedSlot = undefined
+    choose(randomize(p, (p.seed + 1) >>> 0))
+  }
+}
 $('north').onclick = () => choose({ ...p, latitude: p.latitude === 90 ? 0 : 90 })
 $('next').onclick = () => {
   stop()
@@ -577,15 +721,24 @@ $('file').onchange = async (e) => {
   try {
     const { tool, version, params } = JSON.parse(await e.target.files[0].text())
     if (tool !== 'Mundus' || version !== 1) throw Error('Expected a Mundus planet')
-    const next = preset(params.world)
+    const next = { ...preset(params.world), ...planetDefaults(params.medium) }
+    // Saves from before persistent storms keep the original forcing.
+    if (params.ovalChance === undefined) next.ovalChance = 0
+    const limits = planetLimits(params.medium)
     if (params.linked !== undefined) {
       if (typeof params.linked !== 'boolean') throw Error('Invalid camera link')
       next.linked = params.linked
     }
     for (const id of controls) {
       if (
-        (Object.hasOwn(waveDefaults, id) ||
+        (Object.hasOwn(stormDefaults, id) ||
+          Object.hasOwn(planetDefaults(params.medium), id) ||
+          Object.hasOwn(waveDefaults, id) ||
           flightKeys.includes(id) ||
+          id === 'vortexCore' ||
+          id === 'ringExchange' ||
+          id === 'counterflow' ||
+          id === 'ovalRate' ||
           id === 'latitudeB' ||
           id === 'longitudeB') &&
         params[id] === undefined
@@ -593,11 +746,13 @@ $('file').onchange = async (e) => {
         continue
       const el = $(id).cloneNode(true)
       el.disabled = false
+      bounds(el, limits[id])
       el.value = params[id]
       if (!el.validity.valid || (number(id) ? el.valueAsNumber : el.value) !== params[id])
         throw Error('Invalid ' + id)
       next[id] = params[id]
     }
+    selectedSlot = undefined
     choose(next)
     $('message').textContent = 'Loaded ' + next.world
   } catch (err) {
@@ -615,7 +770,13 @@ for (const name in worlds) {
   b.onclick = () => choose(preset(name))
   $('worlds').append(b)
 }
-choose(preset('Mixed coast'))
+if (location.hash === '#hurricane') $('stormDemo').click()
+else if (location.hash === '#rings') choose({ ...preset('Narrow jets'), jets: 'rings', layer: 'wind' })
+else if (location.hash === '#trades')
+  choose({ ...preset('Mixed coast'), jets: 'trades', layer: 'wind', spin: 0.13, eddies: 5, inflow: 0.2 })
+else if (location.hash === '#ice') choose(preset('Fast jets'))
+else if (location.hash === '#belts') choose(preset('Narrow jets'))
+else choose(preset('Mixed coast'))
 // Yield between thumbnails so the first experiment is immediately usable.
 const buttons = Array.from($('worlds').children)
 function thumbnail() {

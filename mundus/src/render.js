@@ -1,35 +1,23 @@
 // A single orthographic projection for catalogue, inspector and headless PNGs.
 // The display texture stays in body coordinates as the air moves over it.
+import { sample, stride } from '../../atmos/src/flow.js'
 import { weather } from '../../atmos/src/weather.js'
 import { noiseField, clamp, mix } from '../../atlas/paint.js'
-
-export const palettes = {
-  jovian: [
-    [100, 48, 29],
-    [246, 211, 166],
-  ],
-  saturn: [
-    [149, 102, 65],
-    [254, 230, 181],
-  ],
-  uranus: [
-    [31, 107, 135],
-    [151, 220, 213],
-  ],
-  neptune: [
-    [13, 32, 93],
-    [50, 125, 210],
-  ],
-}
 
 export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0) {
   const { settings, medium, boundary, terrain } = field
   const { at } = weather(field)
+  // Wind trails only need the tangent velocity. Skip moisture detail and
+  // parcel thresholds unless a local profile overrides the wind.
+  const wind = layer === 'wind' && !field.stormAdjust ? new Float64Array(stride) : null
   const waves = layer === 'waves' && field.waves
   const w = {},
     air = !!settings.pressure,
-    gas = palettes[medium],
+    gas = field.belts,
     methane = medium === 'methane'
+  // Unresolved clouds blend into a common haze at low orbital contrast.
+  // The upper layer inspector still shows the full sampled veil.
+  const contrast = gas && layer === 'cloud' ? gas.contrast : 1
   const lon = (longitude * Math.PI) / 180,
     c = Math.cos(lon),
     s = Math.sin(lon)
@@ -48,7 +36,8 @@ export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0) {
         r = u * u + up * up
       if (r > 1) {
         if (air && r < 1.1) {
-          pixels.set([96, 169, 229, 92 * Math.exp(-55 * (r - 1))], p)
+          const rim = gas ? gas.high : [96, 169, 229]
+          pixels.set([rim[0], rim[1], rim[2], 92 * Math.exp(-55 * (r - 1))], p)
         }
         continue
       }
@@ -57,6 +46,22 @@ export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0) {
         y = ct * up + st * d,
         x = c * forward - s * u,
         z = c * u + s * forward
+      if (layer === 'pressure' || layer === 'gradient') {
+        const map = field.stormMap
+        map.at(x, y, z, w)
+        const a = w.anomalyHpa / map.baseline
+        const slope = (w.gradient * settings.radiusKm) / (100 * map.baseline)
+        const light = 0.55 + 0.45 * d
+        const bands = clamp(1 - Math.abs(a * 400 - Math.round(a * 400)) * 16) * clamp(slope * 27)
+        const warm = a > 0
+        const t = layer === 'gradient' ? 1 - Math.exp(-15 * slope) : 1 - Math.exp(-125 * Math.abs(a))
+        const red = layer === 'gradient' ? 16 + 231 * t * t : mix(24, warm ? 255 : 45, t)
+        const green = layer === 'gradient' ? 32 + 193 * t : mix(38, warm ? 155 : 173, t)
+        const blue = layer === 'gradient' ? 56 + 130 * Math.sin(t * Math.PI) : mix(58, warm ? 60 : 252, t)
+        const line = layer === 'gradient' ? 0 : bands * 54
+        pixels.set([red * light + line, green * light + line, blue * light + line, 255], p)
+        continue
+      }
       if (layer === 'waves') {
         const sea = waves && waves.sample(x, y, z, w)
         const light = 0.55 + 0.45 * d
@@ -79,9 +84,12 @@ export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0) {
         }
         continue
       }
-      at(x, y, z, w)
+      if (wind) sample(field, x, y, z, wind)
+      else at(x, y, z, w)
       if (!air) boundary.sample(x, y, z, w)
-      const sun = 0.12 + 0.9 * Math.pow(clamp(-0.65 * u + 0.37 * up + 0.68 * d), 0.72)
+      const sun = gas
+        ? 0.16 + 0.87 * Math.sqrt(clamp(-0.47 * u + 0.26 * up + 0.88 * d))
+        : 0.12 + 0.9 * Math.pow(clamp(-0.65 * u + 0.37 * up + 0.68 * d), 0.72)
       const limb = air ? (1 - d) ** 3 : 0
       let red, green, blue
       if (layer === 'front') {
@@ -89,7 +97,9 @@ export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0) {
         green = 36 + 190 * clamp(w.lift / (gas ? 35 : 3))
         blue = 52 + (145 * w.rh) / 100
       } else if (layer === 'wind') {
-        const east = Math.cos((w.bearing * Math.PI) / 180) * w.wind
+        const east = wind
+          ? (x * wind[2] - z * wind[0]) / (Math.hypot(x, z) || 1)
+          : Math.cos((w.bearing * Math.PI) / 180) * w.wind
         const scale = clamp((Math.abs(east) * 10800) / (settings.radiusKm * 60))
         red = 23 + (east > 0 ? 221 : 4) * scale
         green = 41 + 119 * scale
@@ -105,22 +115,9 @@ export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0) {
         blue = 62 + 238 * w.fetch
       } else {
         if (gas) {
-          // Latitudinal shear, perturbed by the same local displacement as the cells.
-          const v =
-            y - (0.7 * Math.sin((w.bearing * Math.PI) / 180) * w.wind * 10800) / (settings.radiusKm * 1000)
-          const phase = 5.6 * settings.bands * v + 0.27 * w.detail
-          const east = Math.cos((w.bearing * Math.PI) / 180) * w.wind
-          const belt = Math.tanh((east * 10800) / (settings.radiusKm * 27))
-          const f = clamp(
-            0.48 +
-              0.29 * belt +
-              0.08 * Math.sin(phase * 2.5) +
-              0.1 * w.detail +
-              0.08 * noise(7 * x, 143 * v, 7 * z),
-          )
-          red = mix(gas[0][0], gas[1][0], f)
-          green = mix(gas[0][1], gas[1][1], f)
-          blue = mix(gas[0][2], gas[1][2], f)
+          red = gas.color(w, 0)
+          green = gas.color(w, 1)
+          blue = gas.color(w, 2)
         } else {
           const pt = terrain.sample(x, y, z)
           const grain =
@@ -155,23 +152,25 @@ export function render(field, n, longitude = 0, layer = 'cloud', latitude = 0) {
         }
         if (layer === 'cloud' || layer === 'upper') {
           const low =
-            layer === 'upper' ? 0 : w.cover * clamp(0.69 + 0.2 * w.tower + 0.36 * w.detail) * (gas ? 0.61 : 1)
+            layer === 'upper' ? 0 : w.cover * clamp(0.69 + 0.2 * w.tower + 0.36 * w.detail) * (gas ? 0.48 : 1)
           const high = (field.upper?.sample(x, y, z) ?? 0) * clamp(0.72 + 0.28 * w.detail)
-          const a = (opacity[k] = low + (1 - low) * high)
+          const a = (opacity[k] = contrast * (low + (1 - low) * high * (gas ? 0.69 : 1)))
           const relief = a - (opacity[k - n - 1] || 0)
-          const cloudLight = (0.56 + 0.44 * sun) * (0.96 + 0.36 * relief)
-          const shadow = 1 - 0.46 * (opacity[k - 2 * n - 2] || 0)
-          red = mix(red * shadow * sun, 240 * cloudLight, a)
-          green = mix(green * shadow * sun, (methane ? 215 : 246) * cloudLight, a)
-          blue = mix(blue * shadow * sun, (methane ? 175 : 253) * cloudLight, a)
+          const cloudLight =
+            (gas ? 0.09 + 0.91 * sun : 0.56 + 0.44 * sun) * (0.96 + (gas ? 0.14 : 0.36) * relief)
+          const shadow = 1 - (gas ? 0.13 : 0.46) * (opacity[k - 2 * n - 2] || 0)
+          const haze = gas ? gas.tint(w) * (1 - 0.4 * high) : 0
+          red = mix(red * shadow * sun, mix(240, red, haze) * cloudLight, a)
+          green = mix(green * shadow * sun, mix(methane ? 215 : 246, green, haze) * cloudLight, a)
+          blue = mix(blue * shadow * sun, mix(methane ? 175 : 253, blue, haze) * cloudLight, a)
         } else {
           red *= sun
           green *= sun
           blue *= sun
         }
-        red += limb * (methane ? 139 : 63)
-        green += limb * 110
-        blue += limb * (methane ? 56 : 164)
+        red += limb * (gas ? gas.high[0] * 0.16 : methane ? 139 : 63)
+        green += limb * (gas ? gas.high[1] * 0.17 : 110)
+        blue += limb * (gas ? gas.high[2] * 0.19 : methane ? 56 : 164)
       }
       pixels[p] = red
       pixels[p + 1] = green

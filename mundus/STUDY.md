@@ -11,7 +11,7 @@ Keep three decisions separate. A provider describes the planet, a seeded circula
 | Solid body and reservoirs | Orbis relief, basin fraction and shorelines. Hydros temperature, evaporated mass and exposed ice. | Supply independent sampled maps of terrain, liquid inventory and surface phase, including seasonal ice. |
 | Gas and gravity | Air with water, nitrogen with methane, four hydrogen decks, or no atmosphere. Each profile supplies launch pressure, gravity and parcel physics. | Choose the pressure level, species, abundance, gravity and validated phase range for each deck. Keep unknown composition explicit. |
 | Star and orbit | The experiment takes prescribed thermal conditions. The light on the globe is fixed for comparison. | Supply incident flux and direction over time from the star and orbit. Keep orbital inclination separate from spin-axis tilt. Include eccentricity, season, rotation or synchronous illumination, albedo, internal heat and thermal lag. |
-| Rotation and radius | Enter radius and jet settings. Radius converts radii per tick to m/s. | Use the provider's rotation and wind estimate to bound jet spacing. Feed an available spacing in metres through [bandScale](src/model.js) at the stated reference latitude. |
+| Rotation and radius | Enter rotation period, radius and jet settings. Radius converts radii per tick to m/s. | Use the provider's rotation and wind estimate to bound jet spacing. Feed an available spacing in metres through [bandScale](src/model.js) at the stated reference latitude. |
 | Magnetosphere | No direct effect on terrestrial cloud formation in this model. | Keep magnetic axis, stellar wind and activity separate for upper-atmosphere experiments such as aurorae and escape. |
 | Weather | Seeded fronts, circulation, vortex tracks and fixed parcel identities. | Provide a stable per-body weather seed, local position and clock. A time jump can rebuild weather independently of Ray's lighting. |
 
@@ -38,6 +38,26 @@ Splativerse's Bodies `system/kinds.txt` uses queries on physical values, with 13
 The [forcing](../atmos/src/flow.js) uses a signed zonal component, rotating lows with inflow and highs with outflow, and a control on cross-equatorial wind. The original forcing option preserves the earlier Atmos experiment. In the alternating mode a seeded wave perturbs the interface between opposing jets. The single mode has one reversed latitude band. Horizontal shear along these boundaries perturbs moisture and northward flow. Vertical shear controls the tilt of a local cloud. A polar vortex can carry a polygonal north jet or a ring of smaller pressure systems. Zero lobes gives a circular jet. Three to eight give polygons. These are prescribed features maintained by forcing.
 
 The inspirations are [Jupiter's opposing jets](https://science.nasa.gov/photojournal/jets-at-jupiter/), [Juno's polar cyclones](https://science.nasa.gov/jupiter/jupiter-facts/) and [Saturn's north polar jet](https://science.nasa.gov/saturn/facts/). The [seeded variation](src/model.js) gives a single reverse band a 5% probability on giants. This is an artistic choice. The signed wind, vortex count, sense, spin, drift, equatorial exchange and polar structure remain editable.
+
+## Wind belts and persistent storms
+
+**Trades and westerlies** uses the near-surface pattern in [NOAA's circulation overview](https://www.noaa.gov/jetstream/global/global-atmospheric-circulations). For a positive zonal wind setting the tropical trades and polar easterlies travel west, and midlatitude westerlies travel east. The tropical edge starts at 30° times the square root of (day hours / 24) × (6,371 km / radius), limited to 16–55°. The polar edge is halfway from there to the pole. **Counterflow** multiplies the westward portion. Eddies and meanders can still reverse the local wind. This is an Earth-calibrated approximation. A planet's rotation and size alone cannot establish its heating gradients, cell boundaries or high-altitude jets.
+
+**Latitude rings** shares one spherical grid. A seeded, monotone latitude mapping varies the widths. Each ring receives a signed rate, usually reversing the previous one. **Ring exchange** widens the transition, permits more cross-flow and adds bounded north–south diffusion in the fluid run. Zero still allows some numerical mixing. [Cloud detail](src/belts.js) samples each neighboring ring at its own absolute phase before blending. This keeps the interface from winding into arbitrarily fine stripes after a seek. The solver remains forced Burgers advection without pressure projection.
+
+For giant decks the displayed mixing angle uses a [Rhines scaling](https://iopscience.iop.org/article/10.1088/0004-637X/756/2/132) proportional to √(U / (2 Ω R)), limited to 0.035–0.25 radians. U is a fraction of the column thermal speed modulated by jet strength. Rotation, radius and local zonal velocity stretch moisture detail along the belts before condensation. The coefficients and palette are artistic. At tick 64 with seed 1729 the ratio of along-jet to cross-jet cloud cover differences fell from 0.90 at 18,000 km to 0.35 at 70,000 km. The [test](test/planet.test.js) compares equal angular offsets across 41 latitude rows.
+
+**Persistent storms** uses a separate stream from the weather seed. Giant presets start at a 35% chance of one oval, with a 25% conditional chance of a second in the opposite hemisphere. These frequencies are adjustable scenario choices. Once drawn, the system has a prescribed drifting track. Positive **Oval spin** drives an anticyclone and negative spin drives a cyclone. Zero removes the rotational contribution while retaining the pressure feature. The angular rate sets tangential forcing in an elliptical frame. Its influence tapers to zero at two nominal radii. Advection can carry the wake farther. In [the P1 test](test/storms.test.js), 1.25 minor radii south of the centre, eastward wind in B changed from −4.7 m/s at rest to +54.9 m/s at +5°/h and −60.9 m/s at −5°/h. The jets respond to the vortex. They do not determine its lifetime or track.
+
+**Chemistry seed**, **Cloud tint** and **Band contrast** describe illustrative visible colors. They leave the cloud classification and extinction grids intact. In Fast jets, site 152, tick 64, 420 of 4,096 vertical samples in the 48 km flight tile had middle optical depth below 0.1 and upper depth above 0.1. Both 64³ volumes matched exactly at 0%, 9% and 100% contrast. These are local openings in one tile. Connectivity across sites remains untested.
+
+## Pressure and storm handoff
+
+[Pressure](src/storms.js) adds smooth positive and negative anomalies at the forcing centres. The local hurricane experiment adds a [Holland radial pressure and wind profile](https://journals.ametsoc.org/view/journals/mwre/108/8/1520-0493_1980_108_1212_aamotw_2_0_co_2.xml) with B = 1.5, reference gas density, latitude and rotation period. The pressure drop is a fraction of launch pressure, scaled by exposed condensable supply on solid worlds. A giant can draw from its deck. Vacuum, zero lift, zero humidity and dry or predominantly frozen sources prevent intensification. The [example](examples/hurricane.json) has a 38.2 km eye, within [NOAA's typical range](https://www.aoml.noaa.gov/hrd/tcfaq/A11.html?print=yes), and 58.7 m/s at a 35 km wind radius. This is a synthetic gradient wind. Automatic arm count is an artistic response to angular speed. [Rainband dynamics](https://journals.ametsoc.org/view/journals/atsc/60/10/1520-0469_2003_60_1239_sbiash_2.0.co_2.xml) are more complex.
+
+With the pressure view or a forced low, each atmospheric side of **Field ZIP** adds an optional `pressure` grid and `pressureModel` with baseline hPa and event records. The first channel is anomaly in hPa. The next three form a Cartesian tangent gradient in hPa per 100 km. The display scales colors by reference pressure and radius. Use the grid values for comparisons. Scope IDs such as `ventus1/1729/V2` by provider body. V slots are regional systems, N and S are polar companions, P slots are persistent ovals. Keep the seed, resolved parameters, absolute tick and model version.
+
+At Earth radius one equatorial grid interval spans about 313 km. Use `field.stormMap.at(...xyz)` for continuous pressure and `planet.parcelAt(id, xyz)` for the local wind, lift, moisture and cloud response. The narrow hurricane profile leaves the global wind grid, swell history and parcel launch pressure at their background values. Persistent giant ovals modify the actual wind grid. The pressure map is diagnostic. The JavaScript provider still evaluates these features before the Vulkan upper-layer pass.
 
 ## Coupling and limits
 
@@ -66,7 +86,19 @@ The global count hides the terrain effect. For sites with more than 0.2 km of si
 
 At site 152 on the mixed coast, changing the upper offset from −80 to +80 m/s moved the extinction centroid in the top 30% of the 96³ grid from −2.17 to +2.89 km east. The cloud top stayed at 7.27 km above launch and integrated extinction changed by less than 0.1%.
 
-Local Node timings are medians over eleven sequential ticks after three warmups. Computing the fluid pair and its 1,024 site evaluations took about 50 ms for one layer and 67 ms for two. Two 210 px globe projections added 76 and 83 ms respectively. The analytic pair took about 52 and 69 ms before projection. These small differences between solvers are within the range where machine load matters. Timings exclude the inspector, cold seek, browser layout, GPU work and Ray. Run `node mundus/scripts/measure.js` to repeat.
+Local Node timings are medians over eleven sequential ticks after three warmups. Computing the fluid pair and its 1,024 site evaluations took about 54 ms for one layer and 72 ms for two. Two 210 px globe projections added 84 and 88 ms respectively. The analytic pair took about 52 and 68 ms before projection. These small differences between solvers are within the range where machine load matters. Timings exclude the inspector, cold seek, browser layout, GPU work and Ray. Run `node mundus/scripts/measure.js` to repeat.
+
+### Playback and long seeks
+
+Run `node mundus/scripts/timing.js` for paired CPU timings. Each playback column is the median of nine draws at thirds of a tick after three warmups. Seek medians cover ticks 1,000,001, 64 and 4,000,000,000. Projections measure two 210 px globes without trails, inspector or layout. Node 26.14.0, seed 1729, local machine.
+
+| Scenario | Fields and 1,024 sites | Weather projection | Wind projection | Seek, fields only |
+| --- | ---: | ---: | ---: | ---: |
+| Mixed coast with trades | 63 ms | 79 ms | 9 ms | 135 ms |
+| Narrow jets with P1 | 84 ms | 152 ms | 12 ms | 252 ms |
+| Fast jets | 100 ms | 149 ms | 12 ms | 158 ms |
+
+In a separate headless Chromium run, timing ten intervals between completed right-globe pixel uploads after warmup gave 4.9 updates/s on Narrow jets and 4.0 on Fast jets in Weather. Wind trails reached 9.4 on Narrow jets and 11.0 on Mixed coast with trades. The page requests a draw every 90 ms. These approximate rates include both globes and the browser's playback work. They do not measure the Vulkan kernel or Ray.
 
 ## Handoff
 

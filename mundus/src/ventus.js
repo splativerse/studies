@@ -1,4 +1,13 @@
-import { width, height, gridPoint, sampleGrid, stride, seconds } from '../../atmos/src/flow.js'
+import {
+  width,
+  height,
+  gridPoint,
+  sampleGrid,
+  sample,
+  windStep,
+  stride,
+  seconds,
+} from '../../atmos/src/flow.js'
 import { clamp } from '../../atmos/src/volume.js'
 
 export const masks = {
@@ -182,6 +191,15 @@ export function trail(field, start, layer = 'wind') {
     path = [start]
   let [x, y, z] = start
   for (let i = 0; i < 12; i++) {
+    if (layer === 'wind') {
+      sample(field, x, y, z, v)
+      windStep(field, x, y, z, dt, v)
+      x = v[0]
+      y = v[1]
+      z = v[2]
+      path.push([x, y, z])
+      continue
+    }
     sampleGrid(grid, m, x, y, z, v)
     if (liquid) {
       if (v[0] < 0.999 || v[1] > 0.5) break

@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { unzipSync, strFromU8 } from 'three/addons/libs/fflate.module.js'
-import { createFlow, sample, width, height, stride } from '../../atmos/src/flow.js'
+import { createFlow, ringLayout, sample, width, height, stride } from '../../atmos/src/flow.js'
+import { weather } from '../../atmos/src/weather.js'
 import { restore } from '../../atmos/src/atlas.js'
-import { experiment, worlds, preset, vary, bandScale } from '../src/model.js'
+import { experiment, worlds, preset, vary, varyPlanet, bandScale } from '../src/model.js'
 import { reservoir } from '../src/inputs.js'
 import { channels, trail } from '../src/ventus.js'
 import { render } from '../src/render.js'
@@ -170,4 +171,158 @@ test('opposite winds displace the actual crown and spreading preserves integrate
   assert.ok(Math.abs(b.extinction / a.extinction - 1) < 0.03)
   const r = pair[1].sites[152].recipe
   assert.throws(() => cloud(r.seed, { ...r.params, outflow: { eastM: NaN } }, 32))
+})
+
+test('a tighter core changes actual parcels and wave input while retaining IDs and repeatable time', () => {
+  const before = preset('Open ocean')
+  const broad = experiment(before).frame()[1]
+  const run = experiment({ ...before, vortexCore: 0.35 })
+  const tight = run.frame()[1]
+  assert.deepEqual(
+    tight.sites.map((s) => s.seed),
+    broad.sites.map((s) => s.seed),
+  )
+  assert.ok(tight.sites.some((s, i) => s.kind !== broad.sites[i].kind))
+  assert.notDeepEqual(tight.field.waves.data, broad.field.waves.data)
+  run.frame(1000001.5)
+  assert.deepEqual(run.frame()[1].sites, tight.sites)
+  const old = { ...before }
+  delete old.vortexCore
+  assert.deepEqual(experiment(old).frame()[1].sites, broad.sites)
+})
+
+test('giant mixing scales with rotation and radius and replays at fractional time', () => {
+  const q = { ...preset('Narrow jets'), radiusKm: 35000, seed: 391 }
+  const run = experiment(q)
+  const a = run.frame(64.5)[1]
+  const side = (overrides) => experiment({ ...q, ...overrides }).frame(64.5)[1]
+  const large = side({ radiusKm: 70000 }),
+    fast = side({ dayHours: q.dayHours / 2 })
+  const angle = a.field.belts.angle
+  assert.ok(Math.abs(angle / large.field.belts.angle - Math.SQRT2) < 1e-10)
+  assert.equal(large.field.belts.angle, fast.field.belts.angle)
+  assert.notDeepEqual(render(large.field, 64), render(a.field, 64))
+  const quiet = side({ mixing: 0 })
+  assert.deepEqual(a.field.data, quiet.field.data)
+  assert.ok(a.sites.some((s, i) => s.local.rh !== quiet.sites[i].local.rh))
+  run.frame(101001)
+  assert.deepEqual(render(run.frame(64.5)[1].field, 64), render(a.field, 64))
+})
+
+test('chemistry seed and ice tint recolor the preview without changing cloud parcels', () => {
+  const q = preset('Narrow jets')
+  const a = experiment(q).frame()[1]
+  for (const override of [{ chemistrySeed: 5 }, { cloudTint: 0 }, { bandContrast: 0 }]) {
+    const b = experiment({ ...q, ...override }).frame()[1]
+    assert.deepEqual(a.sites, b.sites)
+    assert.deepEqual(a.field.upper.data, b.field.upper.data)
+    assert.notDeepEqual(render(a.field, 64), render(b.field, 64))
+  }
+  assert.equal(vary(q, 37).chemistrySeed, q.chemistrySeed)
+  assert.throws(() => experiment({ ...q, chemistrySeed: -1 }))
+})
+
+test('larger fast rotators smooth cloud cover more along jets than across them', () => {
+  // Average absolute cover difference for equal angular steps in east and
+  // north directions. Sample the whole longitude range, away from polar cells.
+  function contrast(radiusKm) {
+    const { at } = weather(experiment({ ...preset('Narrow jets'), radiusKm }).frame()[1].field)
+    const cover = (x, y) => at(Math.cos(x) * Math.cos(y), Math.sin(y), Math.sin(x) * Math.cos(y)).cover
+    let along = 0,
+      across = 0
+    for (let row = -20; row <= 20; row++)
+      for (let col = 0; col < 160; col++) {
+        const x = (col * Math.PI) / 80,
+          y = row * 0.03,
+          a = cover(x, y)
+        along += Math.abs(cover(x + 0.008 / Math.cos(y), y) - a)
+        across += Math.abs(cover(x, y + 0.008) - a)
+      }
+    return along / across
+  }
+  assert.ok(contrast(70000) < 0.65 * contrast(18000))
+})
+
+test('ring interiors transport fine detail at their own signed speeds', () => {
+  const q = preset('Narrow jets')
+  const rings = ringLayout(q)
+  const { belts } = experiment(q).frame()[1].field
+  const rates = new Set()
+  for (let i = -80; i <= 80; i++) {
+    const y = i / 100,
+      r = Math.sqrt(1 - y * y)
+    const { left, right, blend } = rings.sample(y, {})
+    if (blend > 0 && blend < 1) continue
+    const rate = blend ? right : left
+    rates.add(rate)
+    function detail(lon, tick) {
+      const w = { detail: 0.3, shear: 2, wind: 110, bearing: rate < 0 ? 180 : 0 }
+      belts.at(r * Math.cos(lon), y, r * Math.sin(lon), y, w, tick)
+      return w.detail
+    }
+    assert.ok(Math.abs(detail(rate * 8, 8) - detail(0, 0)) < 1e-10)
+  }
+  assert.ok([...rates].filter((r) => r > 0).length > 2 && [...rates].filter((r) => r < 0).length > 2)
+})
+
+test('ice giant contrast fades orbital differences while preserving the wind diagnostic', () => {
+  const q = preset('Fast jets')
+  const field = (bandContrast) => experiment({ ...q, bandContrast }).frame()[1].field
+  const uniform = field(0),
+    subtle = field(q.bandContrast),
+    vivid = field(100)
+  const base = render(uniform, 72)
+  function difference(f) {
+    return render(f, 72).reduce((total, v, i) => total + Math.abs(v - base[i]), 0)
+  }
+  const ratio = difference(subtle) / difference(vivid)
+  assert.ok(ratio > 0.01 && ratio < 0.2)
+  assert.deepEqual(render(uniform, 72, 0, 'wind'), render(vivid, 72, 0, 'wind'))
+})
+
+test('planet draws replay within every family and circulation draws leave the planet in place', () => {
+  for (const name of Object.keys(worlds)) {
+    const p = preset(name)
+    const q = varyPlanet(p, 1730)
+    assert.deepEqual(varyPlanet(q, 1730), q)
+    assert.equal(q.medium, p.medium)
+    assert.notEqual(q.radiusKm, p.radiusKm)
+    assert.equal(q.coverage, p.coverage)
+    const later = vary(q, 2049)
+    for (const key of [
+      'chemistrySeed',
+      'landSeed',
+      'dayHours',
+      'radiusKm',
+      'gravity',
+      'launchHpa',
+      'cloudTint',
+      'bandContrast',
+      'ovalChance',
+      'mixing',
+    ]) {
+      assert.equal(later[key], q[key])
+    }
+    for (const side of experiment(q).frame()) {
+      assert.ok(side.field.data.every(Number.isFinite))
+      for (const site of side.sites) if (site.recipe) restore(site.recipe)
+    }
+  }
+  const variants = Array.from({ length: 128 }, (_, i) => varyPlanet(preset('Narrow jets'), i))
+  for (const key of [
+    'chemistrySeed',
+    'mixing',
+    'bandContrast',
+    'cloudTint',
+    'ovalRate',
+    'ovalChance',
+    'ringExchange',
+    'vortexCore',
+    'eyePct',
+    'wallPct',
+    'dropPct',
+  ]) {
+    assert.ok(new Set(variants.map((q) => q[key])).size > 3, key)
+  }
+  assert.deepEqual(new Set(variants.map((q) => q.jets)), new Set(['rings', 'single', 'alternating']))
 })
