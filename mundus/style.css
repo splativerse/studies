@@ -181,7 +181,28 @@ footer {
   max-width: 490px;
   display: block;
   margin: auto;
-  cursor: crosshair;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#pair canvas:active {
+  cursor: grabbing;
+}
+#cameras {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#cameras span {
+  margin-right: auto;
+}
+#cameras label {
+  color: var(--ink);
+  cursor: pointer;
 }
 #pair strong {
   font:
@@ -302,6 +323,12 @@ footer span {
   }
   aside {
     display: block;
+  }
+  #cameras span {
+    flex-basis: 100%;
+  }
+  #cameras label {
+    margin-right: auto;
   }
   #pair,
   #values {

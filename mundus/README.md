@@ -4,6 +4,8 @@
 
 Keep the wind fixed and change what lies beneath it. In **Mixed coast**, press **Play** and follow a front inland. Click either globe to inspect the same parcel on both. The white profiles show integrated extinction viewed from the south at a common scale. Open a cloudy site's **Atmos JSON** in [Atmos](../atmos/dist/atmos.html) for the full 96³ volume.
 
+Drag either globe to rotate both. Uncheck **Link views** to turn just one globe over a pole, or use the tilt and longitude sliders for precise angles. Both views share the tick and selected parcel. Recheck **Link views** to align B with A, or use **Reset views** to return both to the equator at 0° longitude. **Save planet** remembers the views.
+
 ![Dry land and a mixed coast under the same wind](examples/coast.jpg)
 
 - **Rain shadow** isolates relief. In **Surface response**, green shows ascent, red descent and blue incoming moisture.
@@ -26,6 +28,7 @@ npm run build --prefix mundus
 ./study atmos --input out/cell.json --preview out/parcel.png
 ./study mundus --input out/world.json --set layers=1 --preview out/lower.png
 ./study mundus --preset "Wide belts" --set latitude=90 --set layer=wind --preview out/pole.png
+./study mundus --preset "Wide belts" --set linked=false --set latitudeB=90 --set layer=wind --preview out/polar-comparison.png
 node mundus/scripts/measure.js
 ```
 

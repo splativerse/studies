@@ -1,3 +1,4 @@
+import { view, rotate, project } from './view.js'
 import { experiment, worlds, preset, media, vary } from './model.js'
 import { masks, trail } from './ventus.js'
 import { vista, display } from './deck.js'
@@ -55,7 +56,9 @@ function control(section, id, title, range, step, unit = '') {
   $(section).append(label)
 }
 const uint = [0, 4294967295]
-control('world', 'latitude', 'View latitude', [-90, 90], 1, '°')
+control('world', 'latitude', 'Tilt', [-180, 180], 1, '°')
+control('world', 'latitudeB', 'B · tilt', [-180, 180], 1, '°')
+control('world', 'longitudeB', 'B · longitude', [-180, 180], 1, '°')
 control('world', 'medium', 'Atmosphere', media)
 control('world', 'radiusKm', 'Radius (km)', circulationLimits.radiusKm)
 control('world', 'landSeed', 'Terrain seed', uint)
@@ -159,6 +162,11 @@ function sync() {
   $('flightView').hidden = $('flightControls').hidden = !flying
   $('longitude').parentNode.hidden = flying
   $('latitude').disabled = flying
+  $('latitudeB').disabled = $('longitudeB').disabled = flying || p.linked
+  $('latitude').parentNode.firstChild.nodeValue = p.linked ? 'Tilt' : 'A · tilt'
+  $('longitude').parentNode.firstChild.nodeValue = p.linked ? 'Longitude' : 'A · longitude'
+  $('cameras').hidden = flying
+  $('linked').checked = p.linked
   $('angle').value = p.longitude + '°'
   for (const b of $('worlds').children) b.setAttribute('aria-pressed', b.textContent === p.world)
 }
@@ -167,16 +175,6 @@ function paint(canvas, field, n, longitude, layer, latitude = 0) {
   const ctx = canvas.getContext('2d')
   ctx.putImageData(new ImageData(render(field, n, longitude, layer, latitude), n, n), 0, 0)
   return ctx
-}
-function project([x, y, z]) {
-  const a = (p.longitude * Math.PI) / 180
-  const tilt = (p.latitude * Math.PI) / 180,
-    f = x * Math.cos(a) + z * Math.sin(a)
-  if (f * Math.cos(tilt) + y * Math.sin(tilt) < 0) return
-  return [
-    0.5 + 0.47 * (z * Math.cos(a) - x * Math.sin(a)),
-    0.5 - 0.47 * (Math.cos(tilt) * y - Math.sin(tilt) * f),
-  ]
 }
 let skyFrame
 function flight(quick = false, redisplay = false) {
@@ -206,9 +204,9 @@ function flight(quick = false, redisplay = false) {
     p.flight.toFixed(1) +
     ' s'
 }
-function draw(fraction = 0) {
+function draw(fraction = 0, dragging = null) {
   sync()
-  const { longitude, latitude, layer, tick, site, ...settings } = p
+  const { longitude, latitude, longitudeB, latitudeB, linked, layer, tick, site, ...settings } = p
   for (const k of flightKeys) delete settings[k]
   const next = JSON.stringify(settings)
   if (next !== key) {
@@ -235,25 +233,27 @@ function draw(fraction = 0) {
   $('legend').textContent = bare ? 'No atmospheric column. Both views show exposed terrain.' : notes[layer]
   $('splats').disabled = layer !== 'deck' && !pair[1].sites[site].recipe
   $('splats').textContent = layer === 'deck' ? 'Deck splats ZIP' : 'B · cloud splats ZIP'
-  sections(pair.map((side) => side.sites[site].recipe))
+  if (!dragging) sections(pair.map((side) => side.sites[site].recipe))
   if (layer === 'deck') flight()
   $('message').textContent =
     layer === 'deck'
       ? 'Preview only. Relative height uses the middle cloud deck as zero. Night level 4 means 0.01% of incident light.'
-      : 'Select a point on either globe to inspect the same site on both.'
+      : 'Drag to rotate. Click or tap to inspect the same parcel on both planets.'
   pair.forEach(({ field, sites, count }, index) => {
     const id = names[index],
       canvas = $(id + 'Disc'),
       box = canvas.parentNode
+    if (dragging && !linked && dragging !== id) return
+    const camera = view(p, id)
     if (layer !== 'deck') {
-      const n = timer ? 210 : 480,
-        ctx = paint(canvas, field, n, longitude, layer, latitude)
+      const n = dragging ? 144 : timer ? 210 : 480,
+        ctx = paint(canvas, field, n, camera.longitude, layer, camera.latitude)
       ctx.scale(n, n)
       if (layer === 'wind' || layer === 'upper' || layer === 'current') {
         for (const cell of sites) {
           let prev
           for (const [i, v] of trail(field, cell.xyz, layer).entries()) {
-            const point = project(v)
+            const point = project(v, camera)
             if (prev && point) {
               ctx.beginPath()
               ctx.moveTo(...prev)
@@ -266,7 +266,7 @@ function draw(fraction = 0) {
           }
         }
       }
-      const point = project(sites[site].xyz)
+      const point = project(sites[site].xyz, camera)
       if (point) {
         ctx.beginPath()
         ctx.arc(...point, 0.013, 0, Math.PI * 2)
@@ -292,7 +292,7 @@ function draw(fraction = 0) {
     }
     const cell = sites[site],
       w = cell.local,
-      point = layer === 'deck' || project(cell.xyz)
+      point = layer === 'deck' || project(cell.xyz, camera)
     const btn = $(id + 'Site')
     btn.disabled = !cell.recipe
     btn.parentNode.querySelector('strong').textContent =
@@ -401,16 +401,59 @@ for (const id of controls) {
     choose(next)
   }
 }
+$('linked').oninput = () =>
+  choose({ ...p, linked: $('linked').checked, latitudeB: p.latitude, longitudeB: p.longitude })
+$('resetView').onclick = () => choose({ ...p, latitude: 0, longitude: 0, latitudeB: 0, longitudeB: 0 })
 for (const id of names) {
-  $(id + 'Disc').onclick = (e) => {
-    const rect = e.target.getBoundingClientRect()
+  const canvas = $(id + 'Disc')
+  let drag, request
+  canvas.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return
+    const rect = canvas.getBoundingClientRect()
+    const x = e.clientX - rect.left,
+      y = e.clientY - rect.top
+    if (Math.hypot(x - rect.width / 2, y - rect.height / 2) > 0.47 * rect.width) return
+    canvas.setPointerCapture(e.pointerId)
+    drag = {
+      pointer: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      start: view(p, id),
+      width: rect.width,
+      moved: false,
+    }
+  }
+  canvas.onpointermove = (e) => {
+    if (e.pointerId !== drag?.pointer) return
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return
+    if (!drag.moved) stop()
+    drag.moved = true
+    p = rotate(p, id, drag.start, dx / drag.width, dy / drag.width)
+    if (!request)
+      request = requestAnimationFrame(() => {
+        request = null
+        draw(0, id)
+      })
+  }
+  function finish(e) {
+    if (e.pointerId !== drag?.pointer) return
+    const { moved } = drag
+    drag = null
+    cancelAnimationFrame(request)
+    request = null
+    if (moved) return draw()
+    if (e.type !== 'pointerup') return
+    const camera = view(p, id)
+    const rect = canvas.getBoundingClientRect()
     const x = (e.clientX - rect.left) / rect.width,
       y = (e.clientY - rect.top) / rect.height
     if (Math.hypot(x - 0.5, y - 0.5) > 0.47) return
     let distance = Infinity,
       site
     for (const cell of pair[0].sites) {
-      const a = project(cell.xyz)
+      const a = project(cell.xyz, camera)
       if (!a) continue
       const d = Math.hypot(a[0] - x, a[1] - y)
       if (d < distance) {
@@ -420,6 +463,7 @@ for (const id of names) {
     }
     choose({ ...p, site })
   }
+  canvas.onpointercancel = canvas.onlostpointercapture = canvas.onpointerup = finish
   $(id + 'Site').onclick = () =>
     save(id + '-site-' + p.site + '.json', pair[names.indexOf(id)].sites[p.site].recipe)
 }
@@ -488,7 +532,8 @@ $('field').onclick = () =>
   save('mundus.zip', new Blob([packet(p, pair, model.source)], { type: 'application/zip' }))
 $('picture').onclick = () => {
   const canvas = document.createElement('canvas')
-  paint(canvas, pair[1].field, 256, p.longitude, 'cloud', p.latitude)
+  const camera = view(p, 'right')
+  paint(canvas, pair[1].field, 256, camera.longitude, 'cloud', camera.latitude)
   canvas.toBlob((blob) => save('planet.png', blob))
 }
 $('load').onclick = () => $('file').click()
@@ -497,8 +542,13 @@ $('file').onchange = async (e) => {
     const { tool, version, params } = JSON.parse(await e.target.files[0].text())
     if (tool !== 'Mundus' || version !== 1) throw Error('Expected a Mundus planet')
     const next = preset(params.world)
+    if (params.linked !== undefined) {
+      if (typeof params.linked !== 'boolean') throw Error('Invalid camera link')
+      next.linked = params.linked
+    }
     for (const id of controls) {
-      if (flightKeys.includes(id) && params[id] === undefined) continue
+      if ((flightKeys.includes(id) || id === 'latitudeB' || id === 'longitudeB') && params[id] === undefined)
+        continue
       const el = $(id).cloneNode(true)
       el.disabled = false
       el.value = params[id]
