@@ -2,6 +2,7 @@
 accelerate==1.16.0
 diffusers==0.36.0
 ema-pytorch==0.8.6
+gguf==0.17.1
 h5py==3.16.0
 infinite-tensor==0.4.0
 matplotlib==3.11.2

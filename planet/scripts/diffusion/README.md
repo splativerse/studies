@@ -1,5 +1,7 @@
 # Terrain Diffusion on the Planet Lab cube
 
+[Generate another planet](#run-locally) · [GGUF and precision tests](MODELS.md) · [Training from DEMs](MODELS.md#training-from-elevation-data)
+
 ## Plates and drainage
 
 Use the [plate reconstruction](../../TILES.md#plates-and-erosion) as the conditioning terrain by passing `plates` to both guide builders below. Keep the outputs in a separate directory. Open `planet.html` and select **Orbis vs plates** for the same terrain seed, target water area, lighting and height palette. **Plates & erosion** pairs the motion field with the resulting erosion and deposition. Drag either globe to follow a belt or basin around the planet.
@@ -75,32 +77,59 @@ On seed 27, independent predictions differed by up to 764.7 m on the sampled bou
 
 ## Run locally
 
-Run from Studies with Planet Lab dependencies installed. The [upstream code](https://github.com/xandergos/terrain-diffusion/blob/e8dcb4b1a834ab2f6b1a6f5256ed7c9f2f3e8230/LICENSE) and [checkpoint](https://huggingface.co/xandergos/terrain-diffusion-90m/tree/2bb1a93141140040091d44f0770d4ba22c8cf145) list MIT. Keep applicable notices with redistributed copies. No weights are bundled in Studies. The Python adapter uses private methods from this revision to supply bounded conditioning without downloading Earth climate rasters.
+The public page carries one [offline coast example](#offline-browser-preview). The local runner can predict new terrain for any saved Planet Lab surface with ground tiles. It uses [Splativerse's fork](https://github.com/splativerse/terrain-diffusion/tree/e8dcb4b1a834ab2f6b1a6f5256ed7c9f2f3e8230) and the [90 m checkpoint](https://huggingface.co/xandergos/terrain-diffusion-90m/tree/2bb1a93141140040091d44f0770d4ba22c8cf145). The fork supplies the Python implementation. Hugging Face supplies the weights. Keep both revisions with your experiment. No weights are bundled in Studies.
 
-Set `G=orbis` for the original sites or `G=plates` for the reconstructed planet. The two variants can share the model directory and Python environment.
+### Set up once
+
+Run from the Studies root on Linux with Git, Node 22+, npm and uv. The [setup script](setup.sh) clones the pinned fork under `out/diffusion/terrain-diffusion`, creates a Python 3.12 CPU environment and packs the three checkpoint networks into a single F32 GGUF. Allow several GB for the environment, downloads and converted files. If the checkpoint is already local, pass its directory as the script's only argument to skip the model download. Setup preserves an existing GGUF.
+
+```sh
+npm ci --prefix planet
+planet/scripts/diffusion/setup.sh
+```
+
+### Generate a new planet
+
+```sh
+D=planet/scripts/diffusion
+node "$D/run.js" --input planet/examples/plates.json --land-seed 73 --out out/plates-73 --site coast
+node "$D/run.js" --input planet/examples/plates.json --land-seed 74 --out out/plates-74
+```
+
+Open `out/plates-73/coast.html` directly. The comparisons use the same planet, site and units. The second command generates and checks only the six coarse faces. Each request needs a new output directory under an existing parent. All inference runs locally with the Hugging Face network disabled. To try another weight set, add `--model path/to/model.gguf` or pass a local checkpoint directory.
+
+- **Choose the ground.** A Planet Lab save contains a world preset and its resolved controls. The runner uses its `landSeed` unless overridden. The weather seed, clock and view are separate. The original save stays intact. The runner sets `detailPct` to zero in its copy so the baked Snow line texture cannot condition a fresh prediction. Gas giants have no ground tiles.
+- **Choose a place.** Open Geologist, centre the tiles on the feature and use **Save planet**. Pass that JSON with `--site saved`. The runner centres a tangent chart on the selected tile window and chooses the subdivision level from the body radius. The local grid always spans 1,024 × 90 m. The named `coast`, `ridge` and `seam` addresses are fixed reference locations. A different seed can put the same address inland or underwater.
+- **Keep the outputs together.** `planet.json` records the normalized inputs. `cube.json` contains the sampled conditioning terrain, and `cube.f32` holds two channels per face. Each requested site adds its own JSON, float32 elevation raster and self-contained HTML. Use the JSON and binary as a pair. A terrain ID catches mismatched guides, but a headerless binary alone cannot identify its planet.
+- **Replay.** Pass the generated `planet.json` as input with the same site, code revisions, weights and Python environment. Compare the two runs with `cmp` on the binary outputs. The guide builders and samplers operate independently of the browser. The local comparison leaves the public example and live weather untouched.
+
+You can also capture a site using the [shared CLI](../../../cli/README.md). The first command saves the normal browser selection. The second runs the model.
+
+```sh
+./study planet --preset "Active crust" --set landSeed=73 --press detail --view geologist --json out/selected.json
+node planet/scripts/diffusion/run.js --input out/selected.json --site saved --out out/selected-90m
+```
+
+### Reproduce the reference globes
+
+After setup use `G=orbis` for the original sites or `G=plates` for the reconstructed planet. These low-level commands also accept a Planet Lab save in place of the geology argument to the guide builders. Use separate directories for different planets.
 
 ```sh
 D=planet/scripts/diffusion
 W=out/diffusion
-mkdir -p "$W"
-git clone https://github.com/xandergos/terrain-diffusion "$W/upstream"
-git -C "$W/upstream" checkout e8dcb4b1a834ab2f6b1a6f5256ed7c9f2f3e8230
-uv venv --python 3.12 "$W/venv"
 P="$W/venv/bin/python"
-uv pip install --python "$P" --index-url https://download.pytorch.org/whl/cpu torch==2.7.1+cpu torchvision==0.22.1+cpu
-uv pip install --python "$P" -r "$D/requirements.txt"
-"$W/venv/bin/hf" download xandergos/terrain-diffusion-90m --revision 2bb1a93141140040091d44f0770d4ba22c8cf145 --local-dir "$W/model"
-export PYTHONPATH="$W/upstream" HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=1
+M="$W/terrain-90m.gguf"
+export HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=1
 G=plates
 O="$W/$G"
 mkdir -p "$O"
 node "$D/cube-guide.js" "$O/cube.json" "$G"
-"$P" "$D/cube.py" "$W/model" "$O/cube.json" "$O/cube.f32"
+"$P" "$D/cube.py" "$M" "$O/cube.json" "$O/cube.f32"
 node "$D/check-cube.js" "$O/cube.json" "$O/cube.f32"
 for site in coast seam
 do
   node "$D/guide.js" "$site" "$O/$site.json" "$G"
-  "$P" "$D/generate.py" "$W/model" "$O/$site.json" "$O/$site.f32"
+  "$P" "$D/generate.py" "$M" "$O/$site.json" "$O/$site.f32"
   node "$D/compare.js" "$O/$site.json" "$O/$site.f32" "$O/cube.json" "$O/cube.f32" "$O/$site.html"
 done
 node "$D/planet.js" "$O/cube.json" "$O/cube.f32" "$O/planet.html" "$O/coast.json" "$O/seam.json"

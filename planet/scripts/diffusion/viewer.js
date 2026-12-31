@@ -1,5 +1,5 @@
 import { cubePatch } from './cube-patch.js'
-import { preset } from '../../src/model.js'
+import { parameters } from './scenario.js'
 import { tileSource } from '../../src/tiles.js'
 import { sites as originalSites, plateSites, windowFor, review } from '../../src/review.js'
 import { paint } from '../../src/relief.js'
@@ -9,8 +9,8 @@ const w = 512,
 const baked = grids.map((s) => new Float32Array(Uint8Array.from(atob(s), (v) => v.charCodeAt(0)).buffer))
 const canvases = [...document.querySelectorAll('canvas')]
 const readings = document.querySelectorAll('output')
-const params = preset('Snow line')
-if (stats.geology) params.geology = stats.geology
+const params = parameters(stats)
+$('planet').textContent = params.world + ' · Land seed ' + params.landSeed
 const sites = ['plates', 'volcanic'].includes(params.geology) ? plateSites : originalSites
 const original = tileSource(params)
 const guided = tileSource(params, cubePatch(stats, baked.pop(), stats.cubeId, original.radiusM))
@@ -51,11 +51,11 @@ function show(k) {
   for (const [i, key] of ['locked', 'raw', 'guided', 'estuaries'].entries())
     $(key).setAttribute('aria-pressed', i + 1 === k)
   let name = stats.site,
-    level = 6,
+    level = stats.level,
     widthKm = stats.widthKm
   if (hybrid) {
     name = place === 'local' ? stats.site : place
-    level = place === 'local' ? 6 : sites[name].level
+    level = place === 'local' ? stats.level : sites[name].level
     const view = windowFor(place === 'local' ? stats.target : sites[name], level)
     const a = review(original, view),
       b = review(guided, view)

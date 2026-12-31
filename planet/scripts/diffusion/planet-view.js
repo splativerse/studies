@@ -1,4 +1,5 @@
 import { groundColor, shelfColor } from '../../src/terrain-color.js'
+document.querySelector('h1').textContent = meta.world
 const byId = (id) => document.getElementById(id)
 const globes = [...document.querySelectorAll('canvas')]
 const width = meta.width,
@@ -255,7 +256,7 @@ function update() {
         : mode === 'process'
           ? 'Orange collision · Cyan rift | Rust erosion · Gold deposition · Blue catchments ≥ 40,000 km²'
           : mode === 'raw'
-            ? 'Model waterline · ~89 km cells at face centres · No climate layers'
+            ? 'Model waterline · ~' + Math.round(meta.radius * Math.PI / 224) + ' km cells at face centres · No climate layers'
             : (plates ? 'Plate coastline · Six faces · ' : 'Orbis coastline · Six faces · ') +
               (clouds ? 'Atmos at tick ' + meta.tick : 'Clouds hidden')
   render()

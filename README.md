@@ -37,7 +37,7 @@ Use the top row to switch studies or select **Studies** to return to the launche
 
 ## Command line
 
-The [CLI guide](cli/README.md) covers all twelve modules, [editable JSON](cli/README.md#json-round-trips) and [inline Kitty previews](cli/README.md#kitty-images). Try [Prairie in bloom](cli/README.md#prairie-in-bloom) for a mixed stand with flowers and seed heads. The Bash launcher uses Node.js 22+ and offers to install missing npm packages and Chromium. Plantae, Botanist and Lithos can also bake a five-map PBR material.
+The [CLI guide](cli/README.md) covers twelve direct commands and Geologist through Planet Lab, [editable JSON](cli/README.md#json-round-trips) and [inline Kitty previews](cli/README.md#kitty-images). Try [Prairie in bloom](cli/README.md#prairie-in-bloom) for a mixed stand with flowers and seed heads. The Bash launcher uses Node.js 22+ and offers to install missing npm packages and Chromium. Plantae, Botanist and Lithos can also bake a five-map PBR material.
 
 ```sh
 ./study --help

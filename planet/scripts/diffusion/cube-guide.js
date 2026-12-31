@@ -1,10 +1,9 @@
 import { writeFileSync } from 'node:fs'
 import { direction } from '../../src/cube.js'
 import { tileSource } from '../../src/tiles.js'
-import { preset } from '../../src/model.js'
+import { input } from './input.js'
 
-const params = preset('Snow line')
-if (process.argv[3]) params.geology = process.argv[3]
+const { params } = input(process.argv[3])
 const source = tileSource(params)
 const values = []
 // 112 interior samples plus 24 of real spherical context on all sides.
@@ -19,5 +18,5 @@ for (let face = 0; face < 6; face++)
     }
 writeFileSync(
   process.argv[2],
-  JSON.stringify({ terrainId: source.terrainId, seed: params.landSeed, geology: params.geology, values }),
+  JSON.stringify({ params, terrainId: source.terrainId, seed: params.landSeed, geology: params.geology, values }),
 )

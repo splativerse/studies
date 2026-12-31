@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
 import { fileURLToPath } from 'node:url'
-import { preset } from '../../src/model.js'
+import { parameters } from './scenario.js'
 import { tileSource } from '../../src/tiles.js'
 import { windowFor, review } from '../../src/review.js'
 import { terrainPatch } from './patch.js'
@@ -20,9 +20,8 @@ if (bytes.length !== 1024 * 1024 * 4) throw Error('Expected a 1024 × 1024 float
 const id = 'diffusion-v1/' + createHash('sha256').update(bytes).update(JSON.stringify(config)).digest('hex')
 const raw = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4)
 const patch = terrainPatch(config, raw, id)
-const view = windowFor(config.target, 6)
-const params = preset('Snow line')
-if (config.geology) params.geology = config.geology
+const view = windowFor(config.target, config.level ?? 6)
+const params = parameters(config)
 const before = review(tileSource(params), view)
 const after = review(tileSource(params, patch), view)
 const { data, w, h } = before.fine
@@ -42,6 +41,8 @@ const changed = (a) => a.reduce((sum, v, i) => sum + (wet(v) !== wet(data[i])), 
 if (changed(after.fine.data) || after.parentError || after.edgeError)
   throw Error('Terrain constraints failed')
 const stats = {
+  params,
+  level: config.level ?? 6,
   site: config.site,
   geology: params.geology,
   target: config.target,
@@ -79,7 +80,7 @@ writeFileSync(
     '<script>const grids=' +
     JSON.stringify(heights) +
     ',stats=' +
-    JSON.stringify(stats) +
+    JSON.stringify(stats).replaceAll('<', '\\u003c') +
     ';' +
     script.outputFiles[0].text +
     '</script>',

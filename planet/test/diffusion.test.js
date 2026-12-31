@@ -87,3 +87,39 @@ test('offline plate coast has stable heights and the drainage adjustment fades w
   assert.equal(result.edgeError, 0)
   assert.equal(result.parentError, 0)
 })
+
+import { parameters, scenario, savedSite, tangentAxes } from '../scripts/diffusion/scenario.js'
+import { pages } from '../src/cube.js'
+
+test('a diffusion request keeps the saved planet and separates terrain from weather and remixed detail', () => {
+  const params = { ...preset('Active crust'), detailPct: 80, seed: 456 }
+  const saved = { tool: 'Mundus', version: 1, params, review: { face: 1, x: 42, z: 55 } }
+  const first = scenario(saved, '0')
+  assert.deepEqual(first.params, { ...params, detailPct: 0, landSeed: 0 })
+  assert.equal(saved.params.detailPct, 80)
+  assert.deepEqual(scenario(first), first)
+  assert.equal(parameters({ ...first, seed: 0 }).world, 'Active crust')
+  assert.throws(() => parameters({ ...first, seed: 1 }), /disagree/)
+  assert.throws(() => scenario(saved, '4294967296'), /seed/)
+  assert.throws(() => scenario(saved, '-1'), /seed/)
+  assert.throws(() => scenario({ ...saved, version: 2 }), /v1/)
+  assert.throws(() => savedSite(), /Geologist/)
+  assert.throws(() => savedSite({ face: 6, x: 0, z: 0 }), /Geologist/)
+  assert.equal(savedSite({ face: 2, x: pages, z: 50, fold: true }).fold, true)
+  const legacy = parameters({ seed: 27, geology: 'plates' })
+  assert.equal(tileSource(legacy).terrainId, coast.terrainId)
+})
+
+test('saved patch axes round-trip body directions on every face and both poles', () => {
+  for (let face = 0; face < 6; face++) {
+    for (const up of [direction(face, 1, 1, 2), direction(face, 5, 12, 23)]) {
+      const axes = tangentAxes(up)
+      const v = direction(4, 38, 25, 64)
+      const body = up.map((_, i) => axes.reduce((sum, a, k) => sum + a[i] * v[k], 0))
+      for (const [i, axis] of axes.entries()) {
+        const local = axis.reduce((s, a, k) => s + a * body[k], 0)
+        assert.ok(Math.abs(v[i] - local) < 1e-12)
+      }
+    }
+  }
+})

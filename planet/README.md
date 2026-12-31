@@ -14,6 +14,8 @@ Scroll over a globe to zoom up to 64×. Select a point and choose **Zoom to sele
 
 The [coast example](https://splativerse.github.io/studies/planet/dist/planet.html#diffusion) opens at 20% shelf influence. Switch **Local relief** to compare the procedural surface, raw prediction, preserved coastline and drainage blend. One [cached Terrain Diffusion prediction](scripts/diffusion/README.md#offline-browser-preview) supplies local heights. Changing the terrain invalidates the patch. **Explore Snow line · 90 m coast** restores the example.
 
+To predict fresh terrain, [run Terrain Diffusion locally](scripts/diffusion/README.md#run-locally) with a saved planet, terrain seed or Geologist location. [Model notes](scripts/diffusion/MODELS.md) cover the Splativerse fork, GGUF formats, precision comparisons and training data.
+
 ## Detail across the catalogue
 
 [Compare windward clouds](https://splativerse.github.io/studies/planet/dist/planet.html#uplift) · [Inspect a mountain coast](https://splativerse.github.io/studies/planet/dist/planet.html#inlets)

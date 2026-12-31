@@ -2,7 +2,7 @@
 
 [Example renders](#example-renders) · [Prairie in bloom](#prairie-in-bloom) · [Scale guides](#scale-guides) · [Kitty images](#kitty-images) · [JSON round trips](#json-round-trips) · [Controls](#choosing-controls) · [Material options](#material-options)
 
-Use one command for [all twelve studies](../README.md). The CLI opens the local standalone build in headless Chromium. It uses the study's own renderer, file loader and download buttons. Rendering works offline after installation.
+The [catalogue](../README.md) has 14 entries. Twelve have direct commands, Geologist runs through `./study planet --press detail --view geologist`, and Small Bodies currently has only a measurement script. The CLI opens the local standalone build in headless Chromium. It uses the study's own renderer, file loader and download buttons. Rendering works offline after installation.
 
 ## First run
 
@@ -58,6 +58,8 @@ The CLI produced these PNGs directly. Choose a sample to see it at full size. Ea
 ./study lithos --config cli/sandstone.json --preview out/sandstone.png
 ./study plantae --preset "Fan palm" --seed 25486 --preview out/palm.png
 ```
+
+For [fresh Terrain Diffusion predictions](../planet/scripts/diffusion/README.md#run-locally), save a Geologist view with `./study planet --press detail --view geologist --json out/selected.json`. After the one-time model setup, run `node planet/scripts/diffusion/run.js --input out/selected.json --site saved --out out/selected-90m`. Browser previews alone reuse the bundled example.
 
 ## Prairie in bloom
 

@@ -15,7 +15,7 @@ article{position:relative}canvas{display:block}i{position:absolute;transform:tra
 [hidden]{display:none} #places{padding-bottom:8px}label{color:#c4d4da}button{cursor:pointer}
 input{accent-color:#80dfcd;vertical-align:middle}#percent{color:#80dfcd;display:inline-block;width:44px}#flow{padding:6px 0 8px}#flow label{color:#d1e4e5}
 </style>
-<header><span>MUNDUS　/　SURFACE REVIEW</span><span id="region"></span></header>
+<header><span>PLANET LAB　/　SURFACE REVIEW</span><span id="region"></span></header>
 <nav><h1>Terrain Diffusion</h1><div><button id="estuaries">Drainage blend</button><button id="raw">Raw 90 m</button><button id="locked">Keep coast</button><button id="guided">Coarse + procedural</button></div></nav>
 <nav id="places" hidden><div><button data-site="local">Local patch</button><button data-site="coast">Region</button><button data-site="ridge">Uplands</button><button data-site="seam">Cube seam</button></div></nav>
 <nav id="flow" hidden>
@@ -28,4 +28,4 @@ input{accent-color:#80dfcd;vertical-align:middle}#percent{color:#80dfcd;display:
 </main>
 <p id="note"></p>
 <footer>Move across either map to compare heights. Both views use the same color and lighting scale.
-<br>Snow line · Land seed 27 · <a href="https://huggingface.co/xandergos/terrain-diffusion-90m">Terrain Diffusion 90 m</a> · Local CPU experiment with fixed climate inputs</footer>
+<br><span id="planet"></span> · <a href="https://huggingface.co/xandergos/terrain-diffusion-90m">Terrain Diffusion 90 m</a> · Local CPU experiment with fixed climate inputs</footer>

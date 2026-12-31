@@ -1,4 +1,4 @@
-"""Local CPU experiment with the upstream 90 m WorldPipeline."""
+"""Local CPU experiment with the Splativerse fork of the 90 m WorldPipeline."""
 
 import json
 import sys
@@ -7,7 +7,13 @@ from pathlib import Path
 
 import numpy as np
 import torch
+
+fork = Path(__file__).resolve().parents[3] / "out/diffusion/terrain-diffusion"
+if not (fork / "terrain_diffusion/inference/world_pipeline.py").is_file():
+    raise RuntimeError("Missing Splativerse fork. Run planet/scripts/diffusion/setup.sh")
+sys.path.insert(0, str(fork))
 from terrain_diffusion.inference.world_pipeline import WorldPipeline
+from weights import load_weights
 
 
 class MundusPipeline(WorldPipeline):
@@ -54,14 +60,18 @@ def main(model, path, output, mode="full"):
     torch.set_num_threads(8)
     torch.manual_seed(config["seed"])
     start = time.perf_counter()
-    world = MundusPipeline.from_pretrained(
-        model,
+    settings, models = load_weights(model, MundusPipeline)
+    world = MundusPipeline(
+        **settings,
         seed=config["seed"],
         latents_batch_size=1,
         torch_compile=False,
         caching_strategy="direct",
         cache_limit=512 * 1024**2,
-    ).to("cpu")
+    )
+    for stage, network in models.items():
+        setattr(world, stage, network)
+    world.to("cpu")
     if world.native_resolution != 90:
         raise ValueError("Expected the 90 m model")
     world.set_cond_snr([0.04, 0.4, 1.0, 0.4, 1.0])

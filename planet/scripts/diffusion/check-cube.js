@@ -2,14 +2,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { direction } from '../../src/cube.js'
-import { preset } from '../../src/model.js'
+import { parameters } from './scenario.js'
 import { tileSource } from '../../src/tiles.js'
 import { sites as originalSites, plateSites, windowFor, review } from '../../src/review.js'
 import { cubePatch } from './cube-patch.js'
 
-const p = preset('Snow line')
 const config = JSON.parse(readFileSync(process.argv[2]))
-if (config.geology) p.geology = config.geology
+const p = parameters(config)
 const sites = ['plates', 'volcanic'].includes(p.geology) ? plateSites : originalSites
 const bytes = readFileSync(process.argv[3])
 const id = 'coarse-v1/' + createHash('sha256').update(bytes).digest('hex')
