@@ -1,6 +1,6 @@
 # Planet Lab
 
-[Open the standalone study](https://splativerse.github.io/studies/planet/dist/planet.html) · [Field notes and handoff](STUDY.md) · [Measurements](examples/measure.json)
+[Open the standalone study](https://splativerse.github.io/studies/planet/dist/planet.html) · [Field notes and handoff](STUDY.md) · [Delivery goals](GOALS.md) · [Measurements](examples/measure.json)
 
 [Build a planet](https://splativerse.github.io/studies/planet/dist/planet.html#lab) · [Inspect a volcanic field](https://splativerse.github.io/studies/planet/dist/planet.html#geologist) · [Try the 90 m coast](https://splativerse.github.io/studies/planet/dist/planet.html#diffusion)
 
@@ -144,6 +144,8 @@ Choose **Plates and volcanoes** to add seeded cones and shields along moving pla
 ![Crater and volcanic apron in the Lithos placement view](examples/volcanic-materials.png)
 
 ## Follow the snow line
+
+Compare [water snow](https://splativerse.github.io/studies/planet/dist/planet.html#snow) and [methane frost](https://splativerse.github.io/studies/planet/dist/planet.html#methane-snow) over the same relief. To sample your own planet, select a point on a globe and choose **Inspect 90 m deposits** under **Snow and ice**. See the [placement method, measurements and export format](SNOW-PLACEMENT.md).
 
 On water worlds, cold exposed land fades from green to stone as latitude and elevation lower the estimated annual temperature. The preview blends these colours between 2 and 12 °C. Warm worlds can keep green polar lowlands. This palette leaves the snow and ice fields unchanged.
 

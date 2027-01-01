@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planet Lab · Snow placement</title>
+<style>
+  *{box-sizing:border-box}
+  body{background:#09161d;color:#eef5f7;margin:24px auto;padding:0 3%;max-width:1480px;font:15px system-ui}
+  small{text-transform:uppercase;letter-spacing:.14em;color:#8ed8d5}
+  h1{font:36px Georgia;margin:.3em 0}
+  p{margin:8px 0 18px;color:#bccdd4}
+  main,footer,header{display:flex;align-items:center;justify-content:space-between;gap:18px}
+  header,footer{flex-wrap:wrap}
+  figure{margin:0;flex:1;min-width:0}
+  figcaption{margin-bottom:8px}
+  canvas{display:block;width:100%;cursor:crosshair}
+  button{font:inherit;padding:8px 12px;background:#163341;border:1px solid #4d7788;color:inherit;border-radius:5px}
+  button[aria-pressed=true]{background:#96d7db;color:#14282d}
+  output{font-size:16px;display:block;padding:12px 0;font-variant-numeric:tabular-nums}
+  footer{color:#b4cad3;font-size:13px}
+  @media(max-width:650px){main{display:block}figure{margin-bottom:12px}}
+</style>
+<header>
+  <div><small>Planet Lab · SNOW_CASE</small><h1>Where the snow settles</h1></div>
+  <div><button aria-pressed="true">Current mass</button> <button aria-pressed="false">Persistent mass</button></div>
+</header>
+<p>The same 92.16 km square at 90 m spacing. Move over either map to compare the regional estimate with the terrain adjustment.</p>
+<main>
+  <figure><figcaption>Regional supply</figcaption><canvas width="1024" height="1024"></canvas></figure>
+  <figure><figcaption id="label">Local placement</figcaption><canvas width="1024" height="1024"></canvas></figure>
+</main>
+<output></output>
+<footer><span>Dark blue · Excluded basin &nbsp; / &nbsp; Brown · Bare ground &nbsp; / &nbsp; White · More solid deposit</span>
+<span id="scale"></span></footer>
+<script>
+const data=new DataView(Uint8Array.from(atob("SNOW_DATA"),c=>c.charCodeAt(0)).buffer)
+const n=1024, h=i=>data.getInt16(8*i,true)/20, mass=(i,c)=>Math.expm1(data.getUint16(8*i+2*c,true)/4000)
+const maps=[...document.querySelectorAll('canvas')], buttons=[...document.querySelectorAll('button')]
+let channel=2, peak=0
+for(let i=0;i<n*n;i++)peak=Math.max(peak,mass(i,1))
+const scale=Math.max(1,peak*.75)
+document.getElementById('scale').textContent='Common shading scale · '+scale.toFixed(1)+' kg/m² at 63% white'
+function paint(canvas,c){
+  const ctx=canvas.getContext('2d'),image=ctx.createImageData(n,n)
+  for(let i=0;i<n*n;i++){
+    const wet=h(i)<=0,land=1-Math.exp(-mass(i,c)/scale)
+    const dx=h(i%n===0?i:i-1)-h(i%n===n-1?i:i+1)
+    const dy=h(i<n?i:i-n)-h(i>=n*n-n?i:i+n)
+    const shade=1+.43*Math.tanh((dx+dy)/95)
+    const depth=Math.exp(h(i)/85)
+    image.data.set(wet?[10+18*depth,32+37*depth,51+33*depth,255]:
+      [(108+135*land)*shade,(89+161*land)*shade,(67+188*land)*shade,255],4*i)
+  }
+  ctx.putImageData(image,0,0)
+}
+function inspect(x,y){
+  const i=y*n+x
+  document.querySelector('output').textContent='Cell '+x+' / '+y+'   ·   '+h(i).toFixed(0)+' m   ·   '+(h(i)<=0?'Excluded basin':
+    'Regional '+mass(i,1).toFixed(1)+'   ·   Placed '+mass(i,2).toFixed(1)+'   ·   Persistent '+mass(i,3).toFixed(1)+' kg/m²')
+}
+for(const [j,b] of buttons.entries()) b.onclick=()=>{
+  channel=j+2
+  buttons.forEach(k=>k.setAttribute('aria-pressed',String(k===b)))
+  document.getElementById('label').textContent=j?'Persistent component of local placement':'Local placement'
+  paint(maps[1],channel)
+}
+for(const canvas of maps) canvas.onpointermove=e=>inspect(...[e.offsetX,e.offsetY].map(v=>Math.max(0,Math.min(n-1,Math.floor(v*n/canvas.clientWidth)))))
+paint(maps[0],1)
+paint(maps[1],2)
+inspect(410,235)
+</script>
+</html>

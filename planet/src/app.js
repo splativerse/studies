@@ -2,6 +2,8 @@ import { planetTool, readPlanet } from './format.js'
 import { unzlibSync } from 'three/addons/libs/fflate.module.js'
 import { labPreset } from './catalogue.js'
 import { lab } from './lab.js'
+import { snowExample } from './snow-chart.js'
+import { snowView } from './snow-view.js'
 import { terrainPoint } from './view.js'
 import { isChannel, layerNames, legend, reading } from './layers.js'
 import { surfaceFamilies, varySurface } from './histories.js'
@@ -38,6 +40,7 @@ const views = {
   cloud: 'Weather',
   precipitation: 'Precipitation',
   deposits: 'Snow and ice',
+  placement: 'Snow and frost · 90 m',
   deck: 'Between decks',
   wind: 'Wind trails',
   pressure: 'Pressure and storms',
@@ -289,7 +292,7 @@ function sync() {
     +(base + (p.temperature - 21) * (cold ? 0.18 : 1)).toFixed(1) + (cold ? ' K' : ' °C')
   $('polarControls').hidden = $('lower').hidden = $('upper').hidden = bare
   $('layer').querySelector('[value=deck]').disabled = !gas
-  for (const key of ['precipitation', 'deposits'])
+  for (const key of ['precipitation', 'deposits', 'placement'])
     $('layer').querySelector('[value=' + key + ']').disabled = gas || bare
   $('layer').querySelector('[value=waves]').disabled = gas || bare
   $('layer').querySelector('[value=current]').disabled = gas || bare
@@ -299,13 +302,19 @@ function sync() {
     $('layer').querySelector('[value=' + id + ']').disabled = bare
   if ($('layer').selectedOptions[0]?.disabled) $('layer').value = p.layer = 'cloud'
   const flying = p.layer === 'deck'
+  const placement = p.layer === 'placement'
+  $('snowView').hidden = $('snowZip').hidden = !placement
+  $('play').disabled = placement
+  $('picture').hidden = placement
+  $('splats').disabled = placement
+  $('snowLocal').hidden = placement
   const pressure = p.layer === 'pressure'
   $('depositControls').hidden = gas || bare
   $('quarter').hidden = gas || bare || p.deposits === 'off'
   $('stormControls').hidden = !pressure
-  $('values').hidden = $('inspector').parentNode.hidden = pressure
+  $('values').hidden = $('inspector').parentNode.hidden = pressure || placement
   $('stormView').hidden = !pressure
-  $('splats').hidden = bare
+  $('splats').hidden = bare || placement
   for (const panel of $('values').children) {
     panel.querySelector('canvas').hidden = bare
     panel.querySelector('button').hidden = bare
@@ -320,14 +329,14 @@ function sync() {
     : p.layer === 'waves'
       ? 'Wave inspector · common height scale'
       : 'Parcel inspector · east → · common scale'
-  $('pair').hidden = flying
+  $('pair').hidden = flying || placement
   $('flightView').hidden = $('flightControls').hidden = !flying
-  $('longitude').parentNode.hidden = flying
+  $('longitude').parentNode.hidden = flying || placement
   $('latitude').disabled = flying
   $('latitudeB').disabled = $('longitudeB').disabled = flying || p.linked
   $('latitude').parentNode.firstChild.nodeValue = p.linked ? 'Tilt' : 'A · tilt'
   $('longitude').parentNode.firstChild.nodeValue = p.linked ? 'Longitude' : 'A · longitude'
-  $('cameras').hidden = flying
+  $('cameras').hidden = flying || placement
   $('linked').checked = p.linked
   $('angle').value = p.longitude + '°'
   for (const b of $('worlds').children) b.setAttribute('aria-pressed', b.textContent === p.world)
@@ -439,6 +448,17 @@ function draw(fraction = 0, dragging = null) {
         ' sites changed type')
   if (pair[1].field.season)
     $('summary').textContent += ' · Day ' + (1 + Math.floor(pair[1].field.season.day)) + ' of ' + p.yearDays
+  if (layer === 'placement') {
+    $('summary').textContent =
+      media[p.medium] +
+      ' · ' +
+      p.gravity +
+      ' m/s² · Tick ' +
+      tick +
+      (pair[1].field.season ? ' · Day ' + (1 + Math.floor(pair[1].field.season.day)) + ' of ' + p.yearDays : '')
+    snow.draw(p, model, pair[1].field)
+    return
+  }
   if (!bare && p.jets === 'trades')
     $('summary').textContent += ' · Trade belt to ±' + tradeEdge(p).toFixed(1) + '°'
   if (gas) {
@@ -725,7 +745,10 @@ const workspace = lab(
 )
 function choose(next, fresh = false) {
   stop()
-  if (fresh) zoom.value = '1'
+  if (fresh) {
+    zoom.value = '1'
+    snow.reset()
+  }
   if (fresh || next.landSeed !== p?.landSeed) workspace.reset(true)
   p = next
   if (!$('geologist').hidden) {
@@ -762,7 +785,8 @@ for (const id of controls) {
           chemistrySeed: p.chemistrySeed,
         },
       )
-    if (id === 'layer' && next.layer === 'deposits' && p.deposits === 'off') next.deposits = 'right'
+    if (id === 'layer' && ['deposits', 'placement'].includes(next.layer) && p.deposits === 'off')
+      next.deposits = 'right'
     if (id === 'cyclone') selectedSlot = 'V' + next.cyclone
     if (id === 'medium' && next.medium !== 'none' && p.medium === 'none') next.humidity = 74
     choose(next)
@@ -772,6 +796,28 @@ for (const id of controls) {
     el.onchange = el.oninput
     el.oninput = () => (el.nextElementSibling.value = el.value + '%')
   }
+}
+const snow = snowView(() => choose(p), save)
+function fixedSnow(name) {
+  workspace.reset(true)
+  snow.reset({ terrain: 'coast' })
+  zoom.value = '1'
+  choose({ ...snowExample(name), layer: 'placement' })
+}
+$('snowWater').onclick = () => fixedSnow('water')
+$('snowMethane').onclick = () => fixedSnow('methane')
+$('snowBack').onclick = () => choose({ ...p, layer: 'deposits' })
+$('snowLocal').onclick = () => {
+  const point = workspace.selected()
+  const next = { ...p, layer: 'placement', deposits: p.deposits === 'off' ? 'right' : p.deposits }
+  if (point) {
+    const [z, y, x] = point
+    const longitude = +((Math.atan2(x, z) * 180) / Math.PI).toFixed(4)
+    const latitude = +((Math.asin(y) * 180) / Math.PI).toFixed(4)
+    Object.assign(next, p.linked ? { latitude, longitude } : { latitudeB: latitude, longitudeB: longitude })
+  }
+  snow.reset()
+  choose(next)
 }
 $('depositTest').onclick = () => choose({ ...p, left: p.right, deposits: 'right', layer: 'deposits' })
 $('quarter').onclick = () => choose({ ...p, tick: Math.min(0xffffffff, p.tick + 2 * p.yearDays) })
@@ -942,6 +988,7 @@ $('save').onclick = () =>
     params: p,
     zoom: +zoom.value === 1 ? undefined : +zoom.value,
     review: workspace.snapshot(),
+    snow: p.layer === 'placement' ? snow.snapshot() : undefined,
   })
 $('splats').onclick = () =>
   save('planet-clouds.zip', new Blob([splatPacket(pair[1], p)], { type: 'application/zip' }))
@@ -956,7 +1003,7 @@ $('picture').onclick = () => {
 $('load').onclick = () => $('file').click()
 $('file').onchange = async (e) => {
   try {
-    const { params, zoom: scale, review } = readPlanet(JSON.parse(await e.target.files[0].text()))
+    const { params, zoom: scale, review, snow: snowState } = readPlanet(JSON.parse(await e.target.files[0].text()))
     const next = { ...preset(params.world), ...planetDefaults(params.medium), detailPct: 0 }
     // Saves from before persistent storms keep the original forcing.
     if (params.ovalChance === undefined) next.ovalChance = 0
@@ -998,6 +1045,7 @@ $('file').onchange = async (e) => {
     selectedSlot = undefined
     stop()
     workspace.reset(true)
+    snow.reset(snowState)
     zoom.value = [2, 4, 8, 16, 32, 64].includes(scale) ? scale : 1
     p = next
     sync()
@@ -1018,7 +1066,9 @@ for (const name in worlds) {
   b.onclick = () => choose(labPreset(name), true)
   $('worlds').append(b)
 }
-if (location.hash === '#uplift') {
+if (location.hash === '#snow' || location.hash === '#methane-snow')
+  fixedSnow(location.hash === '#snow' ? 'water' : 'methane')
+else if (location.hash === '#uplift') {
   zoom.value = '4'
   choose({ ...labPreset('Rain shadow'), tick: 71, site: 163, longitude: 93.77, latitude: 21.18 })
   $('geometry').open = true
@@ -1087,14 +1137,7 @@ function thumbnail() {
     return thumbnail()
   }
   const settings = labPreset(b.textContent)
-  paint(
-    b.firstChild,
-    experiment(settings).frame()[1].field,
-    100,
-    settings.longitude,
-    'cloud',
-    settings.latitude,
-  )
+  paint(b.firstChild, experiment(settings).frame()[1].field, 100, settings.longitude, 'cloud', settings.latitude)
   requestAnimationFrame(thumbnail)
 }
 requestAnimationFrame(thumbnail)

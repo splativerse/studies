@@ -28,6 +28,19 @@
 <div class="bar"><div><h2 id="title"></h2><small id="summary"></small></div><select id="layer" aria-label="Display"></select></div>
 <div id="cameras"><span>Drag to rotate · Tap to inspect</span><label><input id="linked" type="checkbox" checked> Link views</label><label>Zoom <select id="magnification" aria-label="Globe zoom"></select></label><button id="openPoint">Zoom to B centre ↗</button><button id="resetView">Reset views</button></div>
 <div id="pair"></div>
+<section id="snowView" hidden>
+<div class="bar">
+<label>Terrain <select id="snowTerrain"><option value="local">Planet at B</option><option value="coast">Fixed coast</option></select></label>
+<label><input type="checkbox" id="snowPersistent"> Persistent only</label>
+<button id="snowBack">Return to globes</button>
+</div>
+<p id="snowLocation"></p>
+<div class="snowMaps">
+<figure><figcaption>Regional supply</figcaption><div><canvas id="snowSupply" aria-label="Regional deposits"></canvas><i></i></div></figure>
+<figure><figcaption id="snowLabel">Local placement</figcaption><div><canvas id="snowPlaced" aria-labelledby="snowLabel"></canvas><i></i></div></figure>
+</div>
+<output id="snowReadout"></output>
+</section>
 <div id="flightView" hidden>
 <canvas id="sky" aria-label="View from between the cloud decks"></canvas>
 <p id="lightMeter"></p>
@@ -61,7 +74,9 @@
 <details id="geometry"><summary>Geologic processes</summary><section id="process"></section></details>
 <div id="weatherKnobs">
 <section id="depositControls"><h3>Snow and ice</h3>
-<button id="depositTest">Match surfaces · deposits on B</button></section>
+<button id="depositTest">Match surfaces · deposits on B</button>
+<button id="snowLocal">Inspect 90 m deposits</button>
+<div class="bar"><small>Fixed coast</small><button id="snowWater">Water snow</button><button id="snowMethane">Methane frost</button></div></section>
 <section id="stormControls" hidden><h3>Pressure and storms</h3>
 <button id="stormDemo">Open ocean · hurricane example</button>
 <small>0 turns off the local profile. Choose a low by number. Eye diameter and wind radius use a percentage of planet radius.</small></section>
@@ -72,7 +87,7 @@
 <section id="upper"><h3>Vertical exchange</h3></section>
 </div></aside>
 </div>
-<footer id="exports"><span id="message" role="status">Select a point on either globe to inspect the same site on both.</span><a id="tiles" href="tiles.html" target="_blank" rel="noopener">Separate terrain window</a><button id="picture">Small globe PNG</button><button id="splats">Cloud splats ZIP</button><button id="field">Field ZIP</button></footer>
+<footer id="exports"><span id="message" role="status">Select a point on either globe to inspect the same site on both.</span><a id="tiles" href="tiles.html" target="_blank" rel="noopener">Separate terrain window</a><button id="picture">Small globe PNG</button><button id="splats">Cloud splats ZIP</button><button id="field">Field ZIP</button><button id="snowZip" hidden>90 m deposits ZIP</button></footer>
 </main>
 <template id="reviewTemplate"></template>
 <script type="module" src="src/app.js"></script>
