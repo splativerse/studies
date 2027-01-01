@@ -51,5 +51,37 @@ On Cube, the central crops of 48 development GLO-90 charts matched the separate 
 
 [Registered charts](src/registered-grid.js) cover one finite square 90 m survey. Each gives the first sample's integer `east,south` offset, `width,height` and clockwise quarter turns `turn` in 0…3. Flat arrays follow local row order. Incomplete coverage or inconsistent duplicates fail. Independent projections must first be registered on agreed ground.
 
-- [Regional routing](scripts/diffusion/registered.js) accepts unmodified signed `groundM`, the agreed `referenceM`, a fan seed and a displacement function in metres of canonical grid x and y. Assemble the full survey including upstream and downstream charts. Apply displacement once before routing, then rebuild streams and protected fans. Apply one 20% shelf contribution using the 30 m soft limit. Recompute sign and contact. The test uses zero reference. A land exit at the survey perimeter marks its upstream samples unresolved. External inflows and downstream ownership beyond that domain require a wider survey. The [test](test/registered.test.js) includes folds, valleys and deposits, unchanged and displaced controls and reversed charts. It checks numerical agreement on one synthetic guide. Separate generated guides and geological review remain open.
+- [Regional routing](scripts/diffusion/registered.js) accepts unmodified signed `groundM`, the agreed `referenceM`, a fan seed and a displacement function in metres of canonical grid x and y. Assemble the full survey including upstream and downstream charts. Apply displacement once before routing, then rebuild streams and protected fans. Apply one 20% shelf contribution using the 30 m soft limit. Recompute sign and contact. The test uses zero reference. A land exit at the survey perimeter marks its upstream samples unresolved. External inflows and downstream ownership beyond that domain require a wider survey. The [test](test/registered.test.js) includes folds, valleys and deposits, unchanged and displaced controls and reversed charts. It checks numerical agreement on one synthetic guide. The following comparison adds two generated guides. Independent geological review remains open.
 - [Snow placement](SNOW-PLACEMENT.md) consumes final heights and wet masks on that same registered grid. Keep the forcing in common axes. Request rotated pages after the budgets have been shared.
+
+## Regional edits across nine owners
+
+![Two plate coasts before and after three edits, repeated with a 2.88 km displacement](examples/region-edits.png)
+
+Read each row from left to right as **original, interrupted fold, valley, deposit**. The first pair uses seed 704 on a 6,371 km body. The second pair uses seed 9354 on a 4,600 km body. Each second row moves the edit 2.88 km east. North is up. Blue indicates wet samples, with the bed shaded through the water. All panels use the same light and fourfold slope exaggeration.
+
+The [fixture](scripts/check-regions.js) selects the first equatorial coastline east of longitude zero on two separate Snow line plate guides. The sites lie at 38.924783° E and 3.952602° E. Both use 80% procedural detail from the lab's shared cached relief. These are two generated landscapes with one shared detail source. No diffusion weights or new predictions enter the test. With detail disabled the smooth shores exposed a regular comb of islands. Restoring the lab setting broke up the shore, but the simultaneous gaps and evenly spaced ridges are still conspicuous on seed 704. Treat this as a stress test for editing and routing. Stagger the terminations before considering the shape a natural analogue.
+
+Each 257² survey uses signed ground at 90 m pitch in a fixed tangent frame. Nine disjoint cores own the samples. Their input charts overlap by eight samples on each side and alternate orientation by a quarter turn. [Ownership](scripts/diffusion/ownership.js) accounts for every positive-area crossing using the upstream and downstream sample indices in the common frame. Each owner balances local land plus incoming area against outgoing area, ocean drainage and unresolved exits. A river can reenter a core. Crossing totals count every traversal.
+
+Each edit starts from the original ground. A 150 m fold, an 80 m incision and a 35 m deposit are separate cases. Route once across the complete survey and apply one protected 20% shelf blend toward zero. Compare every raw height, receiver, contributing area, spill elevation, mouth, fan weight, stream, final height, wet sign and contact against the same algorithms run directly on a flat array. The outer two rows and columns of the **raw displacement** remain zero. The 13-row interruption is also unchanged. Centred finite differences measure the maximum grade of the displacement alone. Rising zero crossings on a line 1.8 km south of centre recovered the requested fold spacing within 2 m when rounded to metres.
+
+| Seed | Edit at centre | Changed receivers | Changed wet samples | Changed shelf heights at unchanged raw samples | Max grade added |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 704 | Fold, 3.6 km | 14,987 | 5,103 | 4,817 | 0.258 |
+| 704 | Valley | 4,258 | 1,358 | 4,465 | 0.070 |
+| 704 | Deposit | 2,143 | 681 | 4,491 | 0.019 |
+| 9354 | Fold, 5.4 km | 12,616 | 3,538 | 1,103 | 0.168 |
+| 9354 | Valley | 2,631 | 1,672 | 2,288 | 0.070 |
+| 9354 | Deposit | 1,281 | 708 | 793 | 0.019 |
+
+**Cache consequence.** For seed 704 the fold increased incoming area across the centre core's boundary from 19.89 to 43.55 km². Keep the source reusable. Refresh downstream deposits, contact and provider fields even where raw elevations stayed fixed. Agreement is exact inside the supplied survey. The outer land exits still carried 20.95 km² in this case. Unknown inflows from beyond the survey and the final destination of those exits need additional terrain or an external boundary contract. The eight-sample halos alone cannot supply that information.
+
+Run the following from the Studies root with the Planet Lab and Atmos dependencies installed. Each run writes the sheet and a JSON report with the field digest, crossing count and area balance by owner. The Cube runs on Node 26.15.0 replayed byte for byte.
+
+```sh
+node planet/scripts/check-regions.js out/first-region
+node planet/scripts/check-regions.js out/reverse-region --reverse
+diff -r out/first-region out/reverse-region
+node --test --test-isolation=none planet/test/registered.test.js planet/test/ownership.test.js
+```

@@ -43,7 +43,8 @@ The companion terrain-diffusion checkout tracks the detailed experiments in `res
 ### 4. Verify generation and shared boundaries
 
 - [x] Verify numerical agreement for one finite synthetic routing domain with upstream and downstream charts, rotated overlap and reversed requests. Flag unresolved land exits.
-- [ ] Test interrupted folds, valleys and deposits on separate guides with unchanged and displaced controls. Review ridge endings, spacing, slope and nearby edits. Preserve the frozen generator by default.
+- [x] Test interrupted folds, valleys and deposits on [two separate procedural guides](GEOLOGIST.md#regional-edits-across-nine-owners) with unchanged and displaced controls. The interruptions remain visibly regular. Both guides reuse the same relief texture. The frozen generator remains unchanged.
+- [x] Check each crossing and balance incoming and outgoing area across nine cores in a finite survey. Both request orders matched the whole-domain reference. Rebuild downstream deposits even where the edit left raw ground unchanged.
 - [ ] Resolve regional upstream and downstream ownership across the outer chart boundary. Recompute drainage, protection, deposits and one shelf contribution from the original source. Require agreement with the edited single-domain reference. Preserve the final wet mask and protected sites during fine edits.
 - [x] Give overlapping snow charts registered on a finite common grid shared accumulation budgets and terrain halos. Require equal common samples across rotated seams and reversed requests, conservation within 10⁻⁶ relative error, and exact replay after derived-cache loss without new model inference.
 
