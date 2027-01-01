@@ -33,7 +33,11 @@ The fixture key hashes the version, seed, radius, face resolution, phrase, dry f
 
 The nominal diameter stayed 11.09 km. The moderate and fresh reads were 11.96 and 11.19 km. The extreme trial came first and measured 13.89 km because the broad outer shoulder dominated. We reduced wear for the positive example after seeing this failure. This demonstrates replay and a controlled geometric contrast. Independent readers still need held-out terrain, varied hosts and geological labels. The reader cannot infer origin or age.
 
-**Cost.** In a fresh local copy on Node 26.14, setup through the first page took 14.03 ms after module import. Across 96 warm pages after 16 warmups, p50 was 2.72 ms and p95 was 3.97 ms. The two page arrays use 33,800 bytes of temporary storage. Two assembled grids use 528,392 bytes per case. Process RSS at the timing sample was 76,926,976 bytes including Node and libraries. These array counts exclude transient JavaScript objects and model internals. `timings.json` stays separate from deterministic output. A clean replay in Splativerse remains open.
+**Cost.** In a fresh local copy on Node 26.14, setup through the first page took 14.03 ms after module import. Across 96 warm pages after 16 warmups, p50 was 2.72 ms and p95 was 3.97 ms. The two page arrays use 33,800 bytes of temporary storage. Two assembled grids use 528,392 bytes per case. Process RSS at the timing sample was 76,926,976 bytes including Node and libraries. These array counts exclude transient JavaScript objects and model internals. `timings.json` stays separate from deterministic output.
+
+### Independent consumer replay
+
+On 2027-01-01 Splativerse independently ran the [commands above](#change-one-rim) at Studies `ccf47b7` on Node 26.14.0. The forward and reverse runs produced byte-identical terrain, images and evidence excluding timings. Both evidence files matched the committed reference. The worn rim measured 2,798 m wide and the fresh rim 1,158 m. Extreme wear failed the diameter check as expected. All 12 regression tests passed. This verifies the standalone handoff. Engine integration and rendering remain untested.
 
 ## Measure Earth or generated elevations
 
@@ -92,7 +96,9 @@ Use [surveyBoundary](scripts/diffusion/ownership.js) with a complete edited pare
 
 The [boundary test](test/boundary.test.js) rebuilds area on a 129² window using only its own land, its portion of the parent's receiver graph and incoming transfers. A diversion upstream of the window reduces the central contributing area without changing any local raw height. Dropping incoming transfers reduces it again. On both seeds every local accumulation agrees exactly with the 257² reference, including after reversed requests. The sea case changes fan weights. The land case keeps the exit unknown. Missing parent coverage fails the solve.
 
-This contract depends on an agreed parent solve. It cannot infer missing terrain, recover inflow beyond the parent or independently stitch unrelated predictions. Use the same parent revision for routes, protection and a single shelf contribution. Recompute it after a regional edit.
+**Ownership decision, 2027-01-01.** Planet owns inflow and downstream destinations through a shared parent watershed solve. Neighbouring requests must reference one immutable drainage revision keyed by body, contributing terrain revisions, geological edits and routing parameters. Extend the parent when upstream or downstream coverage is incomplete. Until then, report unknown transfers as unresolved. Never assume zero inflow or an ocean exit. Weather and runoff have separate revisions.
+
+Rebuild routes, deposits and protection after regional edits, starting from pre-deposit ground and applying the shelf once. Fine detail comes afterwards and must preserve wet signs, quiet deposits, established channels and protected fans. The finite parent tests above verify the transfer arithmetic. The engine still needs to supply the shared parent and manage its lifetime.
 
 ### Staggered ridge endings
 
