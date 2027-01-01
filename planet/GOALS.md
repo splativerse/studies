@@ -20,6 +20,7 @@ The companion terrain-diffusion checkout tracks the detailed experiments in `res
 ### 1. Recover real catchments
 
 - [x] Compare mean, low filter, fixed-cell native traces and a shifted control twice on Cube. Native tracing gained ten and lost ten, tying the mean at 26/48 with higher median error. Keep the original baseline for development. The per-site table records trace disagreements where observable. Disputed divides require independent maps.
+- [x] Screen [GAGES-II](https://doi.org/10.5066/P96CPHOT) and additional USGS stations on Cube. The national screen retained 24 gauges. The targeted extension found 87 stations across only 12 HUC8 units with 23 overlapping IDs. See terrain fork `c29a9f2` in `RESEARCH.md`. Screen non-US sources next. No scoring or release decision was made from the candidate list.
 - [ ] Freeze separate connected systems, independent receiving basins, reference outlets and published areas before scoring. Withhold the answers during route selection.
 - [ ] Require at least 44 of 48 fresh systems to match the basin, reach the outlet within one reference cell and recover area within 10% **on the same system**. Require zero invented ocean exits for closed controls. Keep all seven dependent recipes pending until this passes.
 
