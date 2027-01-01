@@ -13,14 +13,15 @@ The companion terrain-diffusion checkout tracks the detailed experiments in `res
 
 ## 2027-01-01 checkpoint
 
-[Replay the Geologist fixture and inspect the images](GEOLOGIST.md). The terrain fork at `f771318` records the runs in `research/DELIVERY.md` and per-site, recipe and trait tables in `research/delivery-v1/`. The next independent data priorities are reviewed receiving basins and outlets outside the four-state sample, balanced terrain provinces and dated snow masks.
+[Replay the Geologist fixture and inspect the images](GEOLOGIST.md). The terrain fork at `f771318` records the first runs in `research/DELIVERY.md` and the per-site, recipe and trait tables in `research/delivery-v1/`. See `5b5fe9d` in that fork for the international and snow replays in `research/FIELD-CHECKS.md`. The next independent data priorities are reviewed receiving basins and outlets, balanced terrain provinces and clear winter scenes with labelled bright rock.
 
 ## Six delivery goals, in dependency order
 
 ### 1. Recover real catchments
 
 - [x] Compare mean, low filter, fixed-cell native traces and a shifted control twice on Cube. Native tracing gained ten and lost ten, tying the mean at 26/48 with higher median error. Keep the original baseline for development. The per-site table records trace disagreements where observable. Disputed divides require independent maps.
-- [x] Screen [GAGES-II](https://doi.org/10.5066/P96CPHOT) and additional USGS stations on Cube. The national screen retained 24 gauges. The targeted extension found 87 stations across only 12 HUC8 units with 23 overlapping IDs. See terrain fork `c29a9f2` in `RESEARCH.md`. Screen non-US sources next. No scoring or release decision was made from the candidate list.
+- [x] Screen [GAGES-II](https://doi.org/10.5066/P96CPHOT) and additional USGS stations on Cube. The national screen retained 24 gauges. The targeted extension found 87 stations across only 12 HUC8 units with 23 overlapping IDs. See terrain fork `c29a9f2` in `RESEARCH.md`. No scoring or release decision was made from the candidate list.
+- [x] Screen [GSIM](https://doi.org/10.1594/PANGAEA.887477) beyond the US. Nine sites survived the source-tile exclusions. Keep them unscored for review. On 28 separate development charts sharing source tiles with earlier work, mean and low filters both matched 10 reported areas. The low filter lost two baseline successes. The high filter matched nine and shifted controls matched none. Retain the mean.
 - [ ] Freeze separate connected systems, independent receiving basins, reference outlets and published areas before scoring. Withhold the answers during route selection.
 - [ ] Require at least 44 of 48 fresh systems to match the basin, reach the outlet within one reference cell and recover area within 10% **on the same system**. Require zero invented ocean exits for closed controls. Keep all seven dependent recipes pending until this passes.
 
@@ -28,6 +29,7 @@ The companion terrain-diffusion checkout tracks the detailed experiments in `res
 
 - [x] Audit remaining geography. Of 210 separated candidates only 28 survived the land screen, with one in the low group. The existing gauge snapshots provided zero additional units under the current exclusion rules.
 - [ ] Freeze balanced provinces for the steep-area reader. Keep discovery regions in development. Collect reviewed crest and valley traces, spillways, ordinary valleys, impounded reaches, talus, fan boundaries and matched lookalikes. Record source scale, lineage, uncertainty and exclusions.
+- [x] Run [the first seasonal spatial comparison](SNOW-PLACEMENT.md#seasonal-satellite-check) and replay it on Cube. Full placement failed the spring comparison and too few winter regions were observable. Keep the rule experimental.
 - [ ] For water snow, reserve independent regions and seasons with dated snow masks. Mask clouds and missing observations, retain bright bare rock as a control and compare against elevation alone and unchanged regional supply. Freeze the mass-to-cover conversion on development regions. Require lower mean absolute cover error than both baselines on held-out regions in each season, with uncertainty reported by region. Keep the simpler method if evidence is inconclusive.
 - [x] Isolate methane supply, phase, gravity, aspect, wind reversal and dry controls. [Placement assumptions](SNOW-PLACEMENT.md) remain uncalibrated. Future condensables need separate phase checks. Airless frost needs its own source and loss model.
 

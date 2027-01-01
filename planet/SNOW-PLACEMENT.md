@@ -86,7 +86,22 @@ Only 694 months were in the transition band. The selective reader also failed to
 | Redistribute with cached full weights | 19.14 / 20.17 | 19.28 / 20.63 |
 | Copy both placed fields for one 65² page | 0.015 / 0.035 | 0.008 / 0.019 |
 
-The separate initial setup took 1.15 s for water and 1.13 s for methane, including the Planet Lab frames and projection to the chart. The CLI checks total and persistent mass with a relative tolerance of 10⁻⁶. To evaluate accuracy, compare the same climate input with elevation-only and full placement against independent spatial snow masks across seasons and held-out regions. The current maps demonstrate behavior and conservation only.
+The separate initial setup took 1.15 s for water and 1.13 s for methane, including the Planet Lab frames and projection to the chart. The CLI checks total and persistent mass with a relative tolerance of 10⁻⁶.
+
+## Seasonal satellite check
+
+**Keep the full rule experimental.** On Cube we compared unchanged regional supply, elevation alone and full redistribution against 12 dated scenes. Two regions were for development and four for evaluation. We used the same 45 kg/m² cover scale throughout. Lower mean absolute cover error is better. Each usable evaluation region has equal weight.
+
+| Season in 2025 | Usable regions | Supply | Elevation | Full | Full shifted 5.76 km |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Winter | 2/4 | 38.69 pp | 41.11 pp | 43.02 pp | 37.14 pp |
+| Spring | 4/4 | 32.46 pp | 32.44 pp | 32.69 pp | 33.31 pp |
+
+The spring 95% interval for full minus supply was −0.07 to +0.78 percentage points. Against elevation it was −0.12 to +0.80. Neither supports an improvement. Winter fell short of the three-region minimum. We need new clear winter scenes and an independent bright-rock control before a follow-up.
+
+[NOAA HRRR](https://registry.opendata.aws/noaa-hrrr-pds/) supplied snow mass and winds. This isolates redistribution from Planet Lab's climate generator. In one spring scene the analysis supplied zero across the chart while 10.88% of observed cover was classified as snow or ice. Redistribution alone cannot replace missing mass. The [Sentinel-2 scene classes](https://sentiwiki.copernicus.eu/web/s2-processing) are a proxy for visible cover. They include ice and can miss snow under trees. We excluded cloud, shadow, water and missing observations and required valid cover over at least 25% of a chart. Contains modified Copernicus Sentinel data 2025.
+
+The terrain fork at `5b5fe9d` includes the per-scene coverage, paired region intervals and replay commands in `research/FIELD-CHECKS.md`. The runs reproduced byte for byte. All 60 point checks agreed with the source classes.
 
 ## Methane controls
 
