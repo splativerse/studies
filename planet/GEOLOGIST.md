@@ -85,3 +85,22 @@ node planet/scripts/check-regions.js out/reverse-region --reverse
 diff -r out/first-region out/reverse-region
 node --test --test-isolation=none planet/test/registered.test.js planet/test/ownership.test.js
 ```
+
+### Boundary transfers from a larger survey
+
+Use [surveyBoundary](scripts/diffusion/ownership.js) with a complete edited parent region, its core rectangles and the subset of owner IDs being requested. Every transfer uses the parent raster's indices and contributing area in m². Incoming links supply the local receiver cells. Outgoing links identify the immediate neighbour, terminal sample, terminal owner and whether the downstream destination remains unresolved. Keep every crossing when a path reenters. Internal transfers between requested owners stay local.
+
+The [boundary test](test/boundary.test.js) rebuilds area on a 129² window using only its own land, its portion of the parent's receiver graph and incoming transfers. A diversion upstream of the window reduces the central contributing area without changing any local raw height. Dropping incoming transfers reduces it again. On both seeds every local accumulation agrees exactly with the 257² reference, including after reversed requests. The sea case changes fan weights. The land case keeps the exit unknown. Missing parent coverage fails the solve.
+
+This contract depends on an agreed parent solve. It cannot infer missing terrain, recover inflow beyond the parent or independently stitch unrelated predictions. Use the same parent revision for routes, protection and a single shelf contribution. Recompute it after a regional edit.
+
+### Staggered ridge endings
+
+[Compare the staggered sheet](examples/region-staggered.png) with the original above. The optional fixture varies the gap along strike using the land seed. At 704 the adjacent ridges end at different latitudes, although their parallel sides remain conspicuous. Both displaced controls preserved the outer slope stencil. Measured intervals remained within 2 m of 3.6 and 5.4 km after rounding. Maximum added grade stayed at 0.258 for seed 704 and fell from 0.168 to 0.159 for seed 9354. Reversing request order reproduced the report and sheet byte for byte on Cube. The original fixture remains the default and the browser generator is unchanged.
+
+```sh
+node --test --test-isolation=none planet/test/boundary.test.js
+node planet/scripts/check-regions.js out/staggered --staggered
+node planet/scripts/check-regions.js out/staggered-reverse --staggered --reverse
+diff -r out/staggered out/staggered-reverse
+```

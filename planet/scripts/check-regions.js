@@ -17,6 +17,7 @@ const out = process.argv[2]
 if (!out) throw Error('Supply an output directory')
 mkdirSync(out, { recursive: true })
 const reverse = process.argv.includes('--reverse')
+const staggered = process.argv.includes('--staggered')
 const cores = [], frames = []
 for (const [row, south] of [0, 86, 171].entries())
   for (const [col, east] of [0, 86, 171].entries()) {
@@ -66,12 +67,20 @@ function guide(landSeed, radiusKm) {
   return { groundM, charts, longitude: right, terrain: source.terrainId }
 }
 
-function edit(kind, shift, spacing) {
+// Shift the break smoothly across strike. The envelope stays continuous
+// between ridges and leaves the same unbroken cross-section for measurement.
+function gapCentre(u, spacing, seed) {
+  if (!staggered) return -18
+  const phase = 2.1 * u / spacing + (seed % 17) * 0.37
+  return -26 + 21 * Math.sin(phase) + 7 * Math.sin(phase * 0.53)
+}
+
+function edit(kind, shift, spacing, seed) {
   return (x, y) => {
     const v = y - centre, u = x - centre - shift - 9 * Math.sin(v / 42)
     const taper = Math.max(0, 1 - (v / 120) ** 2) ** 2
     if (kind === 'fold') {
-      const gap = Math.min(1, Math.max(0, (Math.abs(v + 18) - 6) / 18))
+      const gap = Math.min(1, Math.max(0, (Math.abs(v - gapCentre(u, spacing, seed)) - 6) / 18))
       return 150 * Math.cos(2 * Math.PI * u / spacing) * taper *
         Math.max(0, 1 - (u / 84) ** 2) ** 2 * gap ** 2 * (3 - 2 * gap)
     }
@@ -132,7 +141,7 @@ function shade(grid, pixels, row, col) {
 }
 
 const changes = (a, b) => a.reduce((s, v, i) => s + Number(v !== b[i]), 0)
-function review(got, baseline, kind, spacing) {
+function review(got, baseline, kind, spacing, seed, shift) {
   const delta = (i) => got.raw[i] - baseline.raw[i]
   let maxGrade = 0, outsideShelfChanges = 0
   const crossings = []
@@ -145,7 +154,10 @@ function review(got, baseline, kind, spacing) {
       maxGrade = Math.max(maxGrade,
         Math.hypot(delta(i + 1) - delta(i - 1), delta(i + n) - delta(i - n)) / 180)
     if (kind !== 'fold') continue
-    if (Math.abs(y - centre + 18) <= 6 || Math.abs(y - centre) >= 120) assert.equal(delta(i), 0)
+    const v = y - centre
+    const u = x - centre - shift - 9 * Math.sin(v / 42)
+    if (Math.abs(v - gapCentre(u, spacing, seed)) <= 6 || Math.abs(v) >= 120 || Math.abs(u) >= 84)
+      assert.equal(delta(i), 0)
     if (y === centre + 20 && x && delta(i - 1) < 0 && delta(i) >= 0 && delta(i + 1) > 0)
       crossings.push(x - delta(i) / (delta(i) - delta(i - 1)))
   }
@@ -164,10 +176,10 @@ for (const [index, [seed, radiusKm, spacing]] of [[704, 6371, 40], [9354, 4600, 
   let baseline
   for (const shift of [0, 32]) {
     for (const [col, kind] of ['original', 'fold', 'valley', 'deposit'].entries()) {
-      const { got, ...result } = check(ground, seed, edit(kind, shift, spacing))
+      const { got, ...result } = check(ground, seed, edit(kind, shift, spacing, seed))
       baseline ??= got
       if (kind === 'original') assert.deepEqual(got, baseline)
-      const measurements = review(got, baseline, kind, spacing)
+      const measurements = review(got, baseline, kind, spacing, seed, shift)
       const changed = {}
       for (const field of ['raw', 'receiver', 'weight', 'wet', 'contact'])
         changed[field] = changes(got[field], baseline[field])
@@ -179,7 +191,7 @@ for (const [index, [seed, radiusKm, spacing]] of [[704, 6371, 40], [9354, 4600, 
         measurements.maxGrade.toFixed(3), measurements.intervalsM.map(Math.round), measurements.outsideShelfChanges)
     }
   }
-  report.push({ seed, radiusKm, spacingM: spacing * 90, longitude: ground.longitude, terrain: ground.terrain, cases })
+  report.push({ ...(staggered ? { gap: 'staggered-v1' } : {}), seed, radiusKm, spacingM: spacing * 90, longitude: ground.longitude, terrain: ground.terrain, cases })
 }
 writeFileSync(join(out, 'comparison.png'), png(pixels, 4 * n))
 writeFileSync(join(out, 'regions.json'), JSON.stringify(report, null, 2) + '\n')

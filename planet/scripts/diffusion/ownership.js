@@ -44,3 +44,27 @@ export function ownership(n, region, cores) {
       throw Error('Area imbalance at owner ' + b.id)
   return { owner, transfers, totals }
 }
+
+// Extract one survey's boundary from the agreed, edited parent solve. IDs
+// refer to owner cores, indices to the parent raster. Keep re-entry links.
+export function surveyBoundary(n, region, cores, ids) {
+  const { owner, transfers, totals } = ownership(n, region, cores)
+  const inside = new Set(ids)
+  if (!inside.size || totals.filter((b) => inside.has(b.id)).length !== inside.size)
+    throw Error('Unknown or empty survey')
+  const incoming = [], outgoing = []
+  const terminal = new Int32Array(owner.length).fill(-1)
+  for (const link of transfers) {
+    if (inside.has(link.from) === inside.has(link.to)) continue
+    if (inside.has(link.to)) {
+      incoming.push(link)
+      continue
+    }
+    let end = link.next
+    while (terminal[end] < 0 && region.receiver[end] >= 0) end = region.receiver[end]
+    if (terminal[end] >= 0) end = terminal[end]
+    for (let j = link.next; j >= 0 && terminal[j] < 0; j = region.receiver[j]) terminal[j] = end
+    outgoing.push({ ...link, end, endOwner: owner[end], unresolved: Boolean(region.unresolved[end]) })
+  }
+  return { incoming, outgoing }
+}
