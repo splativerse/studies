@@ -11,40 +11,48 @@ The companion terrain-diffusion checkout tracks the detailed experiments in `res
 - [x] Compare station snow readers with a temperature rule across years. Retain the simpler baseline. Bring [90 m water and methane placement](SNOW-PLACEMENT.md) into the lab with seasonal replay, controls and numeric export.
 - [ ] Validate where the material lands. A station-month observation cannot verify a 90 m map.
 
-## Six remaining goals, in dependency order
+## 2027-01-01 checkpoint
+
+[Replay the Geologist fixture and inspect the images](GEOLOGIST.md). The terrain fork at `f771318` records the runs in `research/DELIVERY.md` and per-site, recipe and trait tables in `research/delivery-v1/`. The next independent data priorities are reviewed receiving basins and outlets outside the four-state sample, balanced terrain provinces and dated snow masks.
+
+## Six delivery goals, in dependency order
 
 ### 1. Recover real catchments
 
-**Next Cube run.** Trace native 90 m channel entry and exit through the 360 m routing cells. Start with the three regressions and two new path exits from the low-elevation filter trial. Keep the gauge cross-sections fixed. Compare mean elevation, the previous filter and the new traces on all 48 development systems. Record gains, losses, disputed divides and the first disagreement for each failure. Retain successful controls. The baseline matched 26 areas. The filter reached 33 with regressions. Neither result qualifies the route.
-
+- [x] Compare mean, low filter, fixed-cell native traces and a shifted control twice on Cube. Native tracing gained ten and lost ten, tying the mean at 26/48 with higher median error. Keep the original baseline for development. The per-site table records trace disagreements where observable. Disputed divides require independent maps.
 - [ ] Freeze separate connected systems, independent receiving basins, reference outlets and published areas before scoring. Withhold the answers during route selection.
 - [ ] Require at least 44 of 48 fresh systems to match the basin, reach the outlet within one reference cell and recover area within 10% **on the same system**. Require zero invented ocean exits for closed controls. Keep all seven dependent recipes pending until this passes.
 
 ### 2. Establish independent evidence in parallel
 
+- [x] Audit remaining geography. Of 210 separated candidates only 28 survived the land screen, with one in the low group. The existing gauge snapshots provided zero additional units under the current exclusion rules.
 - [ ] Freeze balanced provinces for the steep-area reader. Keep discovery regions in development. Collect reviewed crest and valley traces, spillways, ordinary valleys, impounded reaches, talus, fan boundaries and matched lookalikes. Record source scale, lineage, uncertainty and exclusions.
 - [ ] For water snow, reserve independent regions and seasons with dated snow masks. Mask clouds and missing observations, retain bright bare rock as a control and compare against elevation alone and unchanged regional supply. Freeze the mass-to-cover conversion on development regions. Require lower mean absolute cover error than both baselines on held-out regions in each season, with uncertainty reported by region. Keep the simpler method if evidence is inconclusive.
-- [ ] For methane and future materials, test supply, phase, gravity, aspect, wind reversal and dry controls separately. Record physical assumptions and leave spatial accuracy unknown without independent observations. Airless frost needs a source and loss model of its own.
+- [x] Isolate methane supply, phase, gravity, aspect, wind reversal and dry controls. [Placement assumptions](SNOW-PLACEMENT.md) remain uncalibrated. Future condensables need separate phase checks. Airless frost needs its own source and loss model.
 
 ### 3. Qualify readers and record every outcome
 
-- [ ] Test the steep-area reader first on fresh provinces, two light directions and rotated grids. Compare with a direct slope calculation. Verify a clean CPU install and measure cold load, warm throughput and memory.
-- [ ] Process the remaining eligible families in the fork's priority order. Finish the inventory with 25 evidence-linked recipe decisions or named blockers and 105 trait records. Include method, scope, units, confidence, evidence and next action. Distinguish measured shape from inferred process. A blocked recipe cannot qualify a reader.
+- [x] Run three spatially blocked development fits on Cube. Two lower-relief groups regressed. Quarter-turn errors reached 18 percentage points. Undoing known rotations recovered the exact features. Keep direct slope measurement. The JS and NumPy measurements agreed on 48 development charts.
+- [x] Replay all 52 discovery views in a clean CPU-only environment. The seven outputs and seed ranges agreed exactly. Startup and first read took 0.995 s, warm median 28.87 ms and p95 29.06 ms per image, peak RSS 356,588 KiB.
+- [ ] Test the steep-area reader on fresh provinces, two light directions and rotated grids. Compare with a direct slope calculation.
+- [x] Process the remaining eligible families in the fork's priority order. Finish the inventory with 25 evidence-linked recipe decisions or named blockers and 105 trait records. Include method, scope, units, confidence, evidence and next action. Distinguish measured shape from inferred process. One shape recipe remains developmental, the guide baseline stays in place and the other 23 are blocked.
 
 ### 4. Verify generation and shared boundaries
 
+- [x] Verify numerical agreement for one finite synthetic routing domain with upstream and downstream charts, rotated overlap and reversed requests. Flag unresolved land exits.
 - [ ] Test interrupted folds, valleys and deposits on separate guides with unchanged and displaced controls. Review ridge endings, spacing, slope and nearby edits. Preserve the frozen generator by default.
 - [ ] Resolve regional upstream and downstream ownership across the outer chart boundary. Recompute drainage, protection, deposits and one shelf contribution from the original source. Require agreement with the edited single-domain reference. Preserve the final wet mask and protected sites during fine edits.
-- [ ] Give overlapping snow charts shared accumulation budgets and terrain halos. Require equal common samples across rotated seams and reversed requests, conservation within 10⁻⁶ relative error, and exact replay after derived-cache loss without new model inference.
+- [x] Give overlapping snow charts registered on a finite common grid shared accumulation budgets and terrain halos. Require equal common samples across rotated seams and reversed requests, conservation within 10⁻⁶ relative error, and exact replay after derived-cache loss without new model inference.
 
 ### 5. Read, describe, edit and read again
 
-- [ ] On a basin crossing a seam, change one phrase from worn to fresh. Require a blind reader to recover a sharper rim at fixed centre and diameter. Keep adjacent terrain outside the blend margin and neighboring IDs unchanged.
-- [ ] Replay unchanged, renamed, dry-world and displaced-material controls after restart and in reverse page order. Save paired images, evidence JSON, request, timings and replay commands. Naming alone must leave terrain and IDs unchanged.
+- [x] On a basin crossing a seam, change one phrase from worn to fresh. Require a blind reader to recover a sharper rim at fixed centre and diameter. Keep adjacent terrain outside the blend margin and neighboring IDs unchanged.
+- [x] Replay unchanged, renamed, dry-world and displaced-material controls after restart and in reverse page order. Save paired images, evidence JSON, request, timings and replay commands. Naming alone must leave terrain and IDs unchanged.
 
 ### 6. Deliver a reproducible Splativerse handoff
 
-- [ ] Package a versioned CLI and fixture with coordinates, units, model and data provenance, revision keys, uncertainty, unknowns and fallbacks. Include Earth, generated, adjacent and unsupported inputs.
-- [ ] Report cold setup, warm 65 × 65 page p50 and p95, resident and scratch bytes. Require a clean replay by the consumer. Keep scheduling, persistence, invalidation, graph identity and Ray rendering with Splativerse.
+- [x] Package a versioned CLI and fixture with coordinates, units, model and data provenance, revision keys, uncertainty, unknowns and fallbacks. Include Earth, generated, adjacent and unsupported inputs.
+- [x] Report cold setup, warm 65 × 65 page p50 and p95, resident and scratch bytes.
+- [ ] Require a clean replay by the consumer. Keep scheduling, persistence, invalidation, graph identity and Ray rendering with Splativerse.
 
 Close delivery only after at least one independently validated reader, the blind edit and the consumer replay pass. A failed experiment can settle a research decision while the associated capability remains unavailable.

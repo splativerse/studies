@@ -1,0 +1,55 @@
+# Geologist replay for Splativerse
+
+The two JavaScript tools below run independently of the engine, GPU and diffusion weights. They measure relief on supplied elevations and test a single editable basin on generated terrain. The learned hillshade reader remains experimental. Only direct geometry is offered here. See the [delivery goals](GOALS.md) for the remaining evidence.
+
+## Change one rim
+
+| Worn | Fresh | Extreme wear |
+| --- | --- | --- |
+| ![Moderately worn rim](examples/rim-v1/worn.png) | ![Fresh narrow rim](examples/rim-v1/fresh.png) | ![Broad apron after heavy wear](examples/rim-v1/extreme.png) |
+| Width 2.80 km | Width 1.16 km | Diameter check failed |
+
+These are hillshades of the actual [fixture](scripts/geologist.js). The PNGs crop the horizontal margins to display both axes at the same scale. Measurements use the raw grids. [Reference evidence and request](examples/rim-v1/evidence.json) include the failed control.
+
+Run from the Studies root on little-endian Node 26. The fixture uses the existing Atmos PNG writer. The direct elevation CLI below needs only Node.
+
+```sh
+npm ci --prefix atmos
+node planet/scripts/geologist.js --out out/first
+node planet/scripts/geologist.js --out out/restarted --reverse
+diff -r -x timings.json out/first out/restarted
+cmp planet/examples/rim-v1/evidence.json out/first/evidence.json
+node planet/scripts/geologist.js --read out/first/fresh.f32 --dx 136.45507690867268 --dy 96.48831020945434
+node --test --test-isolation=none planet/test/geologist.test.js planet/test/registered.test.js planet/test/snow-survey.test.js
+```
+
+**Request.** Import `survey({phrase:'worn rim',seed:1,radiusM:1737400})` from the fixture. Change just the phrase to `fresh rim`. The fixed host is 5,000 m above datum. The [impact generator](src/impacts.js) uses 65% local wear and 32.5% post-impact weathering for worn, zero for fresh. The maximum-wear diagnostic uses 100% for both. Seed 4 and radius 2,100,000 m provide the second scale in tests. This fixture requires one complete isolated event. Unsupported phrases or incompatible footprints throw.
+
+**Coordinates and keys.** Body +Y is north, +Z longitude zero and +X east. The fixture rotates a tangent cube into the event frame. At the centre the cube direction (1,1,0) normalized maps to the event up vector. Across the seam, increasing unfolded x runs from the +Y face to +X along the event's along axis. Increasing y follows cube +Z along the across axis. The frame rows are along, across, up. Each face has 20,000 intervals. The raw grid is 257² float32 metres in row-major order, x fastest. The reader uses the centre pitches in metres as a local approximation. Sixteen 65² pages independently sample 64 intervals per side. Shared elevations and loose-material deltas must match exactly.
+
+The fixture key hashes the version, seed, radius, face resolution, phrase, dry flag and extreme control. Names are presentation only. Catalogue entries contain seed, event ID, centre and support radius. The nominal rim diameter is separate from support. Real deployments also need the base digest, edit content, model and algorithm revisions, footprint and graph owner. Splativerse owns identity, cache validation and eviction, scheduling and placement. Ray owns rendering, lighting and LOD.
+
+**Independent reading.** [The geometric reader](src/rim-reader.js) receives only raster values, size and pitches. It estimates the depression centre from the height deficit, then measures the median crest diameter and width at half crest height along 64 spokes. A flat, open or insufficiently supported basin yields `unknown`. The comparison requires centre drift below one pixel, diameter ratio within 10% of unity and at least 25% narrowing. The tests also check diameter against the original event and require unchanged terrain outside the blend. The displaced loose-material centroid moved from about 1 to 61 pixels away while the height reading stayed fixed. Renaming or switching this high, dry site to an airless surface leaves the heights unchanged.
+
+The nominal diameter stayed 11.09 km. The moderate and fresh reads were 11.96 and 11.19 km. The extreme trial came first and measured 13.89 km because the broad outer shoulder dominated. We reduced wear for the positive example after seeing this failure. This demonstrates replay and a controlled geometric contrast. Independent readers still need held-out terrain, varied hosts and geological labels. The reader cannot infer origin or age.
+
+**Cost.** In a fresh local copy on Node 26.14, setup through the first page took 14.03 ms after module import. Across 96 warm pages after 16 warmups, p50 was 2.72 ms and p95 was 3.97 ms. The two page arrays use 33,800 bytes of temporary storage. Two assembled grids use 528,392 bytes per case. Process RSS at the timing sample was 76,926,976 bytes including Node and libraries. These array counts exclude transient JavaScript objects and model internals. `timings.json` stays separate from deterministic output. A clean replay in Splativerse remains open.
+
+## Measure Earth or generated elevations
+
+```sh
+node planet/scripts/read-ground.mjs chart.f32 adjacent.f32
+```
+
+Supply one or more complete 512 × 512 float32 little-endian grids in metres at 90 m pitch. Rows progress south, columns east. Convert missing samples to NaN. Wrong length or nonfinite samples yield `unknown`. A raw buffer cannot verify its own pitch, datum, missing-value sentinel or provenance. The caller must check those. A rim crop has a different size and pitch.
+
+[Ground geometry v1](scripts/read-ground.mjs) reports the input SHA-256, P95 minus P5 relief and fraction above 12° slope. It first averages each 4 × 4 block to 360 m. Gradients are centred inside and one-sided at the crop perimeter. A 46.08 km window is the support of each statistic. A caller needs shared halos for a continuous slope map. Scratch for the downsampled grid is 131,072 bytes.
+
+On Cube, the central crops of 48 development GLO-90 charts matched the separate NumPy implementation exactly for both quantities. Reproduce with the terrain fork at `6f9744c`, `research/ground_check.py` and the same CLI. The fork's `research/DELIVERY.md` records the input lineage and checks. Numerical agreement gives no estimate of survey accuracy. Never infer a process, water history or snow footprint from these two measurements.
+
+## Registered surveys
+
+[Registered charts](src/registered-grid.js) cover one finite square 90 m survey. Each gives the first sample's integer `east,south` offset, `width,height` and clockwise quarter turns `turn` in 0…3. Flat arrays follow local row order. Incomplete coverage or inconsistent duplicates fail. Independent projections must first be registered on agreed ground.
+
+- [Regional routing](scripts/diffusion/registered.js) accepts unmodified signed `groundM`, the agreed `referenceM`, a fan seed and a displacement function in metres of canonical grid x and y. Assemble the full survey including upstream and downstream charts. Apply displacement once before routing, then rebuild streams and protected fans. Apply one 20% shelf contribution using the 30 m soft limit. Recompute sign and contact. The test uses zero reference. A land exit at the survey perimeter marks its upstream samples unresolved. External inflows and downstream ownership beyond that domain require a wider survey. The [test](test/registered.test.js) includes folds, valleys and deposits, unchanged and displaced controls and reversed charts. It checks numerical agreement on one synthetic guide. Separate generated guides and geological review remain open.
+- [Snow placement](SNOW-PLACEMENT.md) consumes final heights and wet masks on that same registered grid. Keep the forcing in common axes. Request rotated pages after the budgets have been shared.

@@ -62,7 +62,7 @@ const placed = placeSnow({ n, wet, mass, persistent, preference })
 const page = snowPage(placed.snowKgM2, n, 64, 128) // 65 × 65 samples
 ```
 
-Normalize the chart once, then read overlapping pages in any order. The tests check identical shared samples within a chart. Independently normalized charts still need shared budget ownership and halo data across seams. No engine provider or Ray changes are included.
+For overlapping charts registered on the same finite 90 m grid, use [surveySnow(n, charts, forcing)](src/snow-survey.js) with the [common frame](GEOLOGIST.md#registered-surveys). Supply `heightM`, a 0/1 `wet` mask, `mass` and `persistent` in kg/m². It assembles each sample once, computes the common elevation datum and six-sample terrain stencil, then shares the two budgets across the survey. Call `.page(frame)` for either orientation. [Tests](test/snow-survey.test.js) compare both fields to the single-domain result, reverse chart arrival, rotate the seam and check both totals within 10⁻⁶ relative error. Arbitrary projected charts still need registration. The browser continues to use one chart at a time.
 
 ## Two separate performance questions
 
@@ -87,3 +87,9 @@ Only 694 months were in the transition band. The selective reader also failed to
 | Copy both placed fields for one 65² page | 0.015 / 0.035 | 0.008 / 0.019 |
 
 The separate initial setup took 1.15 s for water and 1.13 s for methane, including the Planet Lab frames and projection to the chart. The CLI checks total and persistent mass with a relative tolerance of 10⁻⁶. To evaluate accuracy, compare the same climate input with elevation-only and full placement against independent spatial snow masks across seasons and held-out regions. The current maps demonstrate behavior and conservation only.
+
+## Methane controls
+
+[The survey tests](test/snow-survey.test.js) vary one input at a time. In the precipitation proxy, a fully supplied column at 90 K delivers 8 kg/m²/day as solid. At 90.69 K the proxy splits delivery equally between phases. At 91.2 K all delivery is liquid. These points test the implementation's linear transition and fixed temperature scale. They provide no pressure-dependent phase boundary.
+
+At a fixed supply on a symmetric hill, reversing the wind or the signed illumination reverses the favored slope. Increasing gravity from 1.35 to 9.81 m/s² reduces the lee enhancement under a 14 m/s wind. Halving the input mass halves the deposited field and zero supply leaves it empty. The test covers the regional phase proxy and the shared placement rule separately. It cannot calibrate methane mobility or establish where a real deposit occurs.
