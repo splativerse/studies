@@ -1,4 +1,4 @@
-"""Local CPU experiment with the Splativerse fork of the 90 m WorldPipeline."""
+"""Local inference with the Splativerse fork of the 90 m WorldPipeline."""
 
 import json
 import sys
@@ -45,14 +45,14 @@ def guides(world, x, y, output):
         data = grid[:, i:i + n, j:j + n]
         channels = data[:-1] / data[-1:]
         h = channels[0] if stage == "coarse" else channels[4] * 38.6 - 31.4
-        z = (torch.sign(h) * h.square()).numpy()
+        z = (torch.sign(h) * h.square()).cpu().numpy()
         if not np.isfinite(z).all():
             raise ValueError("Invalid guide")
         z.astype("<f4").tofile(output + "." + stage)
         print(stage, "seconds", time.perf_counter() - start, z.min(), z.max(), flush=True)
 
 
-def main(model, path, output, mode="full"):
+def main(model, path, output, mode="full", device="cpu"):
     if mode not in ("full", "guides"):
         raise ValueError("Choose full or guides")
     config = json.loads(Path(path).read_text())
@@ -71,7 +71,7 @@ def main(model, path, output, mode="full"):
     )
     for stage, network in models.items():
         setattr(world, stage, network)
-    world.to("cpu")
+    world.to(device)
     if world.native_resolution != 90:
         raise ValueError("Expected the 90 m model")
     world.set_cond_snr([0.04, 0.4, 1.0, 0.4, 1.0])
@@ -88,13 +88,13 @@ def main(model, path, output, mode="full"):
         if mode == "guides":
             return guides(world, x, y, output)
         begin = time.perf_counter()
-        z = world.get(y, x, y + 1024, x + 1024, with_climate=False)["elev"].numpy()
+        z = world.get(y, x, y + 1024, x + 1024, with_climate=False)["elev"].cpu().numpy()
         print("Inference seconds", time.perf_counter() - begin, flush=True)
         if z.shape != (1024, 1024) or not np.isfinite(z).all():
             raise ValueError("Invalid output")
         z.astype("<f4").tofile(output)
         check = world.get(y + 128, x + 256, y + 640, x + 768, with_climate=False)
-        error = np.abs(check["elev"].numpy() - z[128:640, 256:768])
+        error = np.abs(check["elev"].cpu().numpy() - z[128:640, 256:768])
         print("Max overlap difference (m)", error.max())
 
 

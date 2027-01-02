@@ -4,7 +4,9 @@ The two JavaScript tools below run independently of the engine, GPU and diffusio
 
 ## Independent evidence review
 
-**Use direct terrain measurements and preserve unknowns.** The terrain fork's `research/ATLAS-REVIEW.md` records the January 2027 checks. No learned result was promoted.
+**Use direct terrain measurements and preserve unknowns.** The terrain fork's [evidence review](https://github.com/splativerse/terrain-diffusion/blob/main/research/ATLAS-REVIEW.md) records the January 2027 checks. Browse the [research figures](https://github.com/splativerse/terrain-diffusion/blob/main/research/FIGURES.md) for the comparisons and controls. No learned result was promoted.
+
+In the [Córdoba follow-up](https://github.com/splativerse/terrain-diffusion/blob/main/research/CORDOBA-DEM.md), both mapped streams crossed lower ground than their displaced copies at 90 and 180 m. The soil outlines and flow directions left fan origins and feeder channels unresolved. Keep that entire area in development.
 
 | Evidence | What Planet Lab can use | Limit |
 | --- | --- | --- |

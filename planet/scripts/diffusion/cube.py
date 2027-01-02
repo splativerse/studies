@@ -12,7 +12,7 @@ from weights import load_weights
 
 
 @torch.no_grad()
-def main(model, path, output):
+def main(model, path, output, device="cpu"):
     guide = json.loads(Path(path).read_text())
     maps = np.asarray(guide["values"], np.float32).reshape(6, 160, 160)
     torch.set_num_threads(2)
@@ -23,7 +23,7 @@ def main(model, path, output):
     results = []
     for face, height in enumerate(maps):
         world = PlanetPipeline(**settings, seed=guide["seed"] + face, caching_strategy="direct")
-        world.coarse_model = models["coarse_model"]
+        world.coarse_model = models["coarse_model"].to(device)
         world.set_cond_snr([0.04, 0.4, 1.0, 0.4, 1.0])
         fields = [height, 12 - 0.006 * np.maximum(0, height), 500, 1100, 40]
         for channel, plane in enumerate(fields):
@@ -36,7 +36,7 @@ def main(model, path, output):
             grid = world.coarse[:, 16:144, 16:144]
             heights = grid[:2] / grid[-1:]
             metres = torch.sign(heights) * heights.square()
-            results.append(metres.numpy())
+            results.append(metres.cpu().numpy())
             print("Face", face, "elapsed seconds", time.perf_counter() - start, flush=True)
     result = np.stack(results)
     if result.shape != (6, 2, 128, 128) or not np.isfinite(result).all():

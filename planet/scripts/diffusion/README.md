@@ -139,7 +139,9 @@ The globe builder only needs the six-face output and the two site descriptions. 
 
 Keep each binary with its corresponding guide JSON. Rebuild the HTML without repeating inference when changing JavaScript. The optional fourth argument `guides` to `generate.py` writes just the two intermediate elevation grids for inspection.
 
-The six-face guide took 69–71 s on a Ryzen 9 9950X3D CPU using two Torch threads. The full coast patch took 147–203 s with eight threads under varying load. Both fixed requests reproduced byte for byte in fresh processes here. Querying a different-sized crop of the coast through the same pipeline changed overlapping heights by up to 2.75 cm. The full seam example took 111 s and its smaller crop differed by up to 0.505 m. Cache a fixed footprint and sample that field for repeatable tiles. Timing excludes environment setup, model download and browser work. There is no GPU performance result.
+The six-face guide took 69–71 s on a Ryzen 9 9950X3D CPU using two Torch threads. The full coast patch took 147–203 s with eight threads under varying load. Both fixed requests reproduced byte for byte in fresh processes here. Querying a different-sized crop of the coast through the same pipeline changed overlapping heights by up to 2.75 cm. The full seam example took 111 s and its smaller crop differed by up to 0.505 m. Cache a fixed footprint and sample that field for repeatable tiles. Timing excludes environment setup, model download and browser work. These figures cover the CPU path.
+
+For GPU inference, use a compatible Torch and torchvision environment with ROCm or CUDA. Append `cuda` to the three arguments of `cube.py`, or `full cuda` to the three arguments of `generate.py`. Both default to CPU. Torch calls both GPU backends `cuda`. GGUF weights are expanded to float32. Keep each backend and runtime in a separate cache and compare whole fixed fields before adopting a new backend. Small numerical differences can change shoreline decisions.
 
 ## Offline browser preview
 

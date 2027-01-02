@@ -16,6 +16,8 @@ The [coast example](https://splativerse.github.io/studies/planet/dist/planet.htm
 
 To predict fresh terrain, [run Terrain Diffusion locally](scripts/diffusion/README.md#run-locally) with a saved planet, terrain seed or Geologist location. [Model notes](scripts/diffusion/MODELS.md) cover the Splativerse fork, GGUF formats, precision comparisons and training data.
 
+The [terrain detail fixture](TERRAIN-DETAIL.md) checks regional folds before drainage and protected local relief after drainage across overlapping tiles and a rotated cube edge.
+
 ## Detail across the catalogue
 
 [Compare windward clouds](https://splativerse.github.io/studies/planet/dist/planet.html#uplift) · [Inspect a mountain coast](https://splativerse.github.io/studies/planet/dist/planet.html#inlets)
