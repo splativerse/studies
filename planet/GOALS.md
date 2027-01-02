@@ -1,11 +1,17 @@
-# Planet Lab and Geologist · remaining work
+# Planet Lab and Geologist · validation review
 
-Take the first task with the inputs it needs. Record the result in the linked evidence, then remove the finished action here. Reopen a settled experiment only when its inputs or hypothesis change. Keep terrain data, training and evaluation on Cube. The terrain fork's `research/ROADMAP.md` owns the detailed research queue.
+**Goal** — Decide which Geologist results Planet Lab can use at 90 m. Finish the five-source review, account for all 23 waiting recipes and decide whether the experimental steep-area reader qualifies. The terrain fork's `research/ROADMAP.md` owns the detailed plan and `research/ATLAS-SOURCES.md` records the starting evidence. Keep the data and experiments on Cube.
 
-## Evidence needed from the terrain fork
+## Review order
 
-- [ ] **Catchments.** Resolve river junctions and verify independent upstream starts and downstream receivers for the six reserved Canadian basins. Each has a nearby directed line, but all six paths encounter uncertain edges. Complete the 48-system set with uninspected coverage using the fork's `research/VALIDATION.md` protocol. Require 44/48 joint basin, outlet and area matches and no false ocean exits before releasing the seven dependent recipes.
-- [ ] **Reader validation.** Reserve fresh terrain across provinces using the terrain fork’s `research/ATLAS-SOURCES.md`. Of seven steep polar windows, only three passed the single-province screen, spanning two province names. Keep prior inspections separate and require four balanced strata, both lights, rotated controls and direct measurements. Keep direct slope available while the learned reader is unqualified.
+- [ ] **Deposits and landforms.** First check Animas survey alignment, independent groups and usable deposit interiors at 90 m. Use 180 m to measure lost detail. Check GNIS nominations against independent summit positions and ridge or valley traces. Record evidence gaps for erosion and blind regional descriptions.
+- [ ] **Drainage.** Trace all six Canadian networks through ambiguous junctions and across survey boundaries. Count independent complete systems. Require 44/48 joint basin, outlet and area matches and no false ocean exits. A basin pass permits sediment testing. Each of the seven dependent recipes still needs its own evidence.
+- [ ] **Steep terrain.** Screen fresh polar stereo coverage against mapped provinces and prior inspections. Require ten contexts and three independent provinces per steepness group across four groups. Check both lighting directions and rotations. Keep direct slope available.
+- [ ] **Handoff.** Reconcile the five sources and 23 recipes, record the basin, sediment and reader decisions and replay the evidence. Update [Geologist](GEOLOGIST.md) with supported fields, scale, uncertainty and fallbacks. For each unresolved case, give the missing observation that would change the decision.
+
+Close the review when every decision has evidence. Insufficient coverage can close a source assessment while keeping the affected capability on hold. Keep the scientific criteria fixed.
+
+## Prior decisions
 
 The [seasonal comparison](SNOW-PLACEMENT.md#2026-follow-up) retained the simpler baseline. The [dry channel and debris check](GEOLOGIST.md#inherited-channels-and-dry-deposits) passed on two seeds.
 
