@@ -4,8 +4,9 @@ Take the first task with the inputs it needs. Record the result in the linked ev
 
 ## Evidence needed from the terrain fork
 
-- [ ] **Catchments.** Design a separate campaign that reserves 48 whole systems before training or terrain scouting. The current exclusions allow at most 10 additional sites from 70° S to below 70° N against a shortfall of at least 37. See the fork's `research/FIELD-CHECKS.md`. Preserve existing splits and the six Canadian reservations. Require 44/48 joint basin, outlet and area matches and no false ocean exits before releasing any of the seven dependent recipes.
-- [ ] **Reader validation.** Define a separate training lineage with balanced provinces reserved before fitting. The current geography cannot support a balanced confirmation. Test both lighting directions and rotated grids against direct geometry and the frozen baselines. Keep direct slope measurement available while the reader is unqualified.
-- [ ] **Snow placement.** Reserve new dates and regions with clear winter coverage and independently labelled bright rock. Require lower cover error than both unchanged supply and elevation alone in each season. Report uncertainty by region and retain the [simpler method](SNOW-PLACEMENT.md#seasonal-satellite-check) on inconclusive evidence.
+- [ ] **Catchments.** Obtain independent upstream starts and receiving-system maps for the six reserved Canadian basins. Their polygons fit, with no overlap. Complete the 48-system set with uninspected coverage using the fork's `research/VALIDATION.md` protocol. Require 44/48 joint basin, outlet and area matches and no false ocean exits before releasing the seven dependent recipes.
+- [ ] **Reader validation.** Obtain independent province boundaries and fresh steep terrain. The 310 polar windows supplied only seven of ten high-steepness cases. Keep prior inspections separate and require four balanced strata, both lights, rotated controls and direct measurements. Keep direct slope available while the learned reader is unqualified.
+
+The [seasonal comparison](SNOW-PLACEMENT.md#2026-follow-up) retained the simpler baseline. The [dry channel and debris check](GEOLOGIST.md#inherited-channels-and-dry-deposits) passed on two seeds.
 
 The [blind edit evidence](examples/rim-v1/evidence.json), [consumer replay](GEOLOGIST.md#independent-consumer-replay) and [drainage ownership decision](GEOLOGIST.md#boundary-transfers-from-a-larger-survey) are recorded. Independent reader validation is still required for delivery. Keep unsupported capabilities gated.

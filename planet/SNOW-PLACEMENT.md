@@ -97,11 +97,24 @@ The separate initial setup took 1.15 s for water and 1.13 s for methane, includi
 | Winter | 2/4 | 38.69 pp | 41.11 pp | 43.02 pp | 37.14 pp |
 | Spring | 4/4 | 32.46 pp | 32.44 pp | 32.69 pp | 33.31 pp |
 
-The spring 95% interval for full minus supply was −0.07 to +0.78 percentage points. Against elevation it was −0.12 to +0.80. Neither supports an improvement. Winter fell short of the three-region minimum. We need new clear winter scenes and an independent bright-rock control before a follow-up.
+The spring 95% interval for full minus supply was −0.07 to +0.78 percentage points. Against elevation it was −0.12 to +0.80. Neither supports an improvement. Winter fell short of the three-region minimum. The follow-up below uses new regions and a separate light-granite control.
 
 [NOAA HRRR](https://registry.opendata.aws/noaa-hrrr-pds/) supplied snow mass and winds. This isolates redistribution from Planet Lab's climate generator. In one spring scene the analysis supplied zero across the chart while 10.88% of observed cover was classified as snow or ice. Redistribution alone cannot replace missing mass. The [Sentinel-2 scene classes](https://sentiwiki.copernicus.eu/web/s2-processing) are a proxy for visible cover. They include ice and can miss snow under trees. We excluded cloud, shadow, water and missing observations and required valid cover over at least 25% of a chart. Contains modified Copernicus Sentinel data 2025.
 
 The terrain fork at `5b5fe9d` includes the per-scene coverage, paired region intervals and replay commands in `research/FIELD-CHECKS.md`. The runs reproduced byte for byte. All 60 point checks agreed with the source classes.
+
+### 2026 follow-up
+
+The same 45 kg/m² conversion and regional uncertainty test on six new regions again failed to establish an improvement. One spring scene had insufficient valid coverage. Errors are percentage points of visible cover.
+
+| Season | Usable | Supply | Elevation | Full | Full minus supply, 95% | Full minus elevation, 95% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Winter | 6/6 | 65.011 | 65.011 | 65.009 | −0.016 to +0.007 | −0.020 to +0.011 |
+| Spring | 5/6 | 11.088 | 11.075 | 11.153 | 0 to +0.196 | 0 to +0.234 |
+
+At Hocking the February HRRR input supplied zero snow across the window. Sentinel classified 69.57% of usable ground as snow or ice. Even perfect placement of the supplied mass cannot resolve that discrepancy. Four bright cells on the [Stone Mountain granite](https://pubs.usgs.gov/of/1998/0245/report.pdf#page=5) showed no false positives on either date. Both dates had zero snow supply, so this control provides little discrimination. The terrain fork at `2ede649` documents selection and limitations in `research/VALIDATION.md`. Contains modified Copernicus Sentinel data 2026.
+
+Keep the simpler baseline for delivery. Revisit redistribution when independent measurements constrain the supply and conversion to visible cover.
 
 ## Methane controls
 

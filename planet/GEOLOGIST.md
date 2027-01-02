@@ -110,3 +110,13 @@ node planet/scripts/check-regions.js out/staggered --staggered
 node planet/scripts/check-regions.js out/staggered-reverse --staggered --reverse
 diff -r out/staggered out/staggered-reverse
 ```
+
+## Inherited channels and dry deposits
+
+The [history fixture](scripts/inherited.js) separates three decisions on one 97 × 97 survey at 90 m. The inherited cut belongs to the ground. Stream delivery changes how far the original rock release travels. Present runoff is an independent input. Run `node --test --test-isolation=none planet/test/inherited.test.js` from the repository root.
+
+For seeds 704 and 9354, a cross-section through the dry chute recovered more than 75 m of relief versus zero without the cut. Switching on 1 mm/day of effective runoff produced flow along the cut and left the heights and feature ID identical. A dry world can still have a potential drainage graph. Its active discharge is zero.
+
+A 10,000 kg dry release stopped by row 72. Stream delivery exported 73 kg through the far edge at row 96. Eight simulated impact passes converted 7,224 and 7,030 kg respectively to fines in place. The zero-release case deposited nothing. Every row's coarse and fine mass together remained unchanged by fragmentation. Two overlapping chart layouts split through the chute and deposit, with both request orders matching the whole survey exactly.
+
+These are prescribed transport and fragmentation rules for testing data flow. The parent owns the path and the mass ledger. This fixture cannot establish a real deposit's origin, infer a past climate or calibrate impact rates.
