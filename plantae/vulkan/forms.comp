@@ -40,7 +40,11 @@ void main() {
     if (i >= count)
         return;
     rng = f.id.x + 0x6d2b79f5u * (1u + i * (form == 7 ? 91u : form == 8 ? 37u : 125u));
-    condition = rng ^ 0x92353u;
+    // The JS condition stream consumes two draws per axis before the
+    // ordered blades. Skip to this fern, cushion shoot or kelp stipe.
+    uint axes = form == 7 ? count + 1 : form == 9 ? count * 2 : count;
+    uint blades = form == 7 ? 30 : form == 8 ? 12 : 31;
+    condition = (f.id.x ^ 0x92353u) + (2 * axes + i * blades) * 0x6d2b79f5u;
     g = progress(i == 0 ? -1.25 : 1. + min(17., (i + 1) * 1.5), 0);
     if (g == 0.)
         return;

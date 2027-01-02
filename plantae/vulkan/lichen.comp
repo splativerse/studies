@@ -111,7 +111,7 @@ void main() {
     if (k / cells >= members())
         return;
     selectPlant(uint(k / cells));
-    phase = f.site.w * TAU / 6.28;
+    phase = f.site.w;
     maturity = sat(age() / 50.);
     damage = max(p.life.z, sat((age() - 57.) / (p.life.x == 1 ? 300. : 40.)));
     radius = .08 + (.25 + .74 * f.genes.w) * (.58 + .42 * f.env.z) * maturity * (1. - .22 * damage) *

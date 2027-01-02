@@ -42,6 +42,10 @@ void main() {
     float rank = rnd(rankStream);
     bool fallen = rank < max(p.life.z, f.cycle.y) ||
                   rank * .94 < max(0., age() - 57.) * (p.life.x == 1 ? .15 : 1.) / 36.;
+    if (!fallen) {
+        len *= leafFlush(rank);
+        if (len == 0.) return;
+    }
     bladeVolume(0, len, len * (coconut ? .14 : .89) * (dry ? .75 : 1.), fallen);
     commitStock();
     if (fallen) {

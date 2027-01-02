@@ -97,6 +97,9 @@
         <div id="life"></div>
         <label>Orbit position <output id="phaseValue"></output><input id="phase" type="range" min="0" max="359" step="1"></label>
         <div class="row"><span>0°</span><span>90°</span><span>180°</span><span>270°</span><span>360°</span></div>
+        <label id="flushRow">Leaf regrowth <output id="flushValue"></output><input id="regrowth" type="range" min="0" max="100"></label>
+        <label id="bloomRow">Flower opening <output id="bloomValue"></output><input id="bloom" type="range" min="0" max="100"></label>
+        <div id="renewal"></div>
       </div>
       <div id="response"></div>
       <details id="floor"><summary>Detritus</summary><label>Accumulation <output id="years"></output><input id="age" type="range" min="0" max="100" value="0"></label><label><input id="decay" type="checkbox" checked> Decomposition</label><label>Wood decay capacity <output id="capacity"></output><input id="woodDecay" type="range" min="0" max="100" value="100"></label><div id="ledger"></div></details>
@@ -124,6 +127,7 @@
   <p>Choose <b>Plant lifecycles</b> for age across columns and retention down rows. In a specimen, jump from sprout to maturity at 50%. <b>Continued growth</b> extends and thickens the plant. <b>Lifespan</b> sheds leaves and limbs, then leaves a snag or a downed plant. Lock view to compare sizes. Age is a relative stage, independent of orbital position and accumulation years.</p>
   <p><b>Snags &amp; windfalls</b> compares end states. Natural uses rigidity, water support and the seed to choose collapse, a snag or a windfall. Seeded windfall varies the break pattern and fall direction. A whole crown keeps the branches still present before age-related decline. At zero accumulation, Show drops draws the shed material itself. Later years show a sample of the patch’s detritus instead.</p>
   <h4>Seasons and dieback</h4>
+  <p>Choose <b>Spring renewal</b> for a flowering plant at maturity. Move across the grid to unfurl the seasonal leaves and down to open the flowers. The inspector sliders set how far each can develop. The orbit can hold both back during dormancy. Dead shoots stay dead.</p>
   <p>Choose <b>Seasons &amp; tilt</b> and open the base specimen. Drag Orbit position from the northward equinox through northern summer (90°), the southward equinox (180°) and northern winter (270°). Change latitude to reverse hemispheres. The model assumes a circular orbit and a 24-hour day. Color and dormancy follow illustrative temperature and daylight cues.</p>
   <p>Deciduousness governs leaf loss while resting. Evergreen plants retain their foliage. In <b>Dieback &amp; retention</b>, compare live crowns carrying bare limbs with standing dead trees. Retention keeps dead branches attached. Fallen material enters the ledger once. Advance accumulation to see a sample on the ground.</p>
   <h4>Neighbors and turnover</h4>

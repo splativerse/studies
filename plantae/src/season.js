@@ -33,7 +33,7 @@ export function applyCondition(plant, rng, fateRng) {
   }
   radius = Math.max(0.05 * env.reach, radius * 0.76)
   plant.crown = { radius, height, fullCount: leaves.length }
-  const { rest, loss, transition, autumn } = env.season
+  const { rest, loss, transition, autumn, flush, bloom } = env.season
   const { age, damage, damageRate } = life
   const standing = [],
     index = [],
@@ -85,26 +85,52 @@ export function applyCondition(plant, rng, fateRng) {
     standing.push(axis)
   }
   const kept = []
+  let pending = 0,
+    leafArea = 0
+  const seasonal = p.deciduous / 100
   const fall = new Color(0xd55d13),
     spring = new Color(0x9fbb3f)
   for (const l of leaves) {
     const rank = rng()
-    const early = rank < loss || (!axes[l.parent].order && rank < p.dieback / 100)
+    const bud = l.juvenile ? 0.5 : (l.seasonRank ?? rank)
+    const early = bud < loss || (!axes[l.parent].order && rank < p.dieback / 100)
     const release = early ? -10 : Math.min(death[l.parent], 57 + (rank * 0.94) / damageRate)
     if (age >= release) {
       shed.leaves.push(dropLeaf(l, release, life, env.reach, rank))
       continue
     }
+    // Reuse the drop rank so the last leaves shed return first. A dormant
+    // bud has no blade yet and adds nothing to the litter ledger.
+    let expansion = 1
+    if (bud < seasonal && flush < 1) {
+      const start = 0.6 * (1 - bud / seasonal)
+      const t = unit((flush - start) / 0.4)
+      if (!t) {
+        pending++
+        continue
+      }
+      expansion = t * t * (3 - 2 * t)
+      l.len *= expansion
+      l.half *= expansion
+    }
+    leafArea += expansion * expansion
     l.parent = index[l.parent]
     const tint = transition * (p.deciduous / 100)
-    if (tint > 0) l.color.lerp(autumn ? fall : spring, tint * (0.47 + 0.5 * rank))
+    if (tint > 0) l.color.lerp(autumn ? fall : spring, tint * (0.47 + 0.5 * bud))
     if (rest > 0) l.color.multiplyScalar(1 - 0.32 * rest)
     if (age > 50) l.color.lerp(fall, 0.82 * unit((age - release + 7) / 7))
     kept.push(l)
   }
   plant.organs = organs
-    .filter((o) => age < death[o.parent] && rest < 0.85)
-    .map((o) => ({ ...o, parent: index[o.parent] }))
+    .filter((o) => age < death[o.parent] && rest < 0.85 && (o.type !== 'Flowers' || bloom > 0))
+    .map((o) => {
+      const organ = { ...o, parent: index[o.parent] }
+      if (o.type === 'Flowers') {
+        organ.open = bloom
+        organ.size *= Math.sqrt(bloom)
+      }
+      return organ
+    })
   for (const piece of pieces) dropWood(piece, life, env.reach)
   // Reconnect each detached piece inside its own parent-indexed graph.
   for (const a of shed.axes) if (a.parent >= 0) a.pts[0] = shed.axes[a.parent].pts[a.node]
@@ -121,7 +147,7 @@ export function applyCondition(plant, rng, fateRng) {
         ? 'Dormant'
         : damage > 0
           ? 'Partial dieback'
-          : transition > 0.4 && p.deciduous > 0
+          : seasonal > 0 && (transition > 0.4 || (flush < 1 && !autumn))
             ? autumn
               ? 'Senescing'
               : 'Leafing out'
@@ -133,7 +159,14 @@ export function applyCondition(plant, rng, fateRng) {
   env.season.activity = (1 - rest) * (1 - damage)
   const ageFactor = p.dieback === 100 ? 0 : (1 - damage) / (1 - p.dieback / 100)
   env.energy *= ageFactor
-  plant.condition = { state, attached, dropped: shed.axes.length, leafFall: shed.leaves.length }
+  plant.condition = {
+    state,
+    attached,
+    dropped: shed.axes.length,
+    leafFall: shed.leaves.length,
+    pending,
+    leafArea,
+  }
   const branches = pieces.filter((piece) => piece.kind === 'branch').length
   plant.life = {
     age,

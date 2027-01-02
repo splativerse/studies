@@ -27,6 +27,7 @@ window.reference = ({ seed, p, s, size, azimuth, elevation, scale, drops, host }
     plants: members.length,
     axes: 0,
     live: 0,
+    pending: 0,
     shed: 0,
     organs: 0,
   }
@@ -38,6 +39,7 @@ window.reference = ({ seed, p, s, size, azimuth, elevation, scale, drops, host }
     group.add(mesh)
     stats.axes += plant.axes.length + plant.shed.axes.length
     stats.live += plant.leaves.length
+    stats.pending += plant.condition.pending ?? 0
     stats.shed += plant.shed.leaves.length
     stats.organs += plant.mat?.discs.length ?? plant.organs.length
     if (!drops || plant.mat) continue

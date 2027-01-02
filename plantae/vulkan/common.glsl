@@ -33,7 +33,11 @@ vec3 across(vec3 v) { return unit(cross(v, abs(v.y) > .95 ? X : Y)); }
 vec3 rotate(vec3 v, vec3 axis, float a) {
     return v * cos(a) + cross(axis, v) * sin(a) + axis * dot(axis, v) * (1. - cos(a));
 }
-vec3 around(vec3 v, float a, float b) { return rotate(v, rotate(across(v), v, b), a); }
+// grow.js measures azimuth along the radial direction of the bend.
+vec3 around(vec3 v, float a, float b) {
+    vec3 side = unit(cross(v, abs(v.y) < .95 ? Y : X));
+    return unit(v * cos(a) + rotate(side, v, b) * sin(a));
+}
 vec3 rgb(uint hex) {
     vec3 x = vec3((uvec3(hex) >> uvec3(16, 8, 0)) & 255u) / 255.;
     return mix(pow((x + .055) / 1.055, vec3(2.4)), x / 12.92, lessThan(x, vec3(.04045)));

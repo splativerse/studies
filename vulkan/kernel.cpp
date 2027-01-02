@@ -233,6 +233,7 @@ int main(int argc, char **argv) try {
         throw runtime_error("Empty plant");
     cout << "{\"kinds\":" << kinds << ",\"checkedVertices\":" << total << ",\"bladeRecords\":" << blades
          << ",\"poseRecords\":" << poseCount << ",\"plants\":" << h.stats.y << ",\"axes\":" << h.stats.z
+         << ",\"pending\":" << h.crown[0].z
          << ",\"organs\":" << h.stats.w << ",\"live\":" << h.leaves.x << ",\"shed\":" << h.leaves.y << "}\n";
 } catch (const exception &e) {
     cerr << e.what() << '\n';

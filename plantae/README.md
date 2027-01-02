@@ -23,6 +23,7 @@ Start with a climate in [Botanist](https://splativerse.github.io/studies/botanis
 Set `age` directly from 0 to 100. A value of 50 preserves the mature form in earlier recipes. With `lifecycle: 'Continued growth'` older plants keep growing. With `lifecycle: 'Lifespan'`, select a `fate` of `Natural`, `Standing snag`, `Seeded windfall`, `Fallen trunk` or `Fallen crown`. See [growth and shedding](STUDY.md#generative-age-and-windfall).
 
 - **Seasons & tilt** compares deciduous and evergreen responses. Open **Inspect base specimen** and drag **Orbit position** through 0°, 90°, 180° and 270°. Change latitude in the sidebar to reverse hemispheres. [Seasonal grid](examples/seasons.png)
+- [Spring renewal](dist/plantae.html#renewal) keeps the same mature branches. Set **Leaf regrowth** to 0% and **Flower opening** to 100% to see blossoms on bare wood. Raise regrowth to watch leaves unfold. Set both to 100% to let the orbit control their return. [Repeat this comparison from the CLI](vulkan/README.md#spring-renewal-from-the-cli).
 - **Dieback & retention** compares the same tree from healthy to standing dead. Move down a column to keep more dead branches attached. [Dieback grid](examples/dieback.png) · [Standing dead tree GLB](examples/snag.glb) · [Recipe](examples/snag.json)
 - **Dormant or dead** shows why a winter silhouette can be misleading. Try 90° and 270° with the same seed. The living crown can leaf out again.
 

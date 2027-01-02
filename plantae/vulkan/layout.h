@@ -30,6 +30,7 @@ struct Input {
     vec4 pigment;      // linear colour and spectral response
     uvec4 run;         // regrow, camera lock, projected center x and y (float bits)
     vec4 profiles[19]; // physical length, width ratio, shoot length, architecture
+                       // Automatic [0].xy holds 1 - regrowth and 1 - bloom (fractions)
     uvec4 counts[19];  // branches, leaves per branch
 };
 struct Plant {
@@ -63,7 +64,8 @@ struct Header {
     uvec4 leaves;              // live, shed, detached axes, dead axes
     ivec4 bounds;              // min x,y, max x,y in camera plane
     ivec4 depth;               // min/max depth and min/max height
-    uvec4 crown[FOUNDERS];     // potential radius, height, leaf count, buds
+    uvec4 crown[FOUNDERS];     // potential radius, height, pilot leaf count, buds
+                               // after pilot reset, crown[0].z counts unopened leaves
     vec4 resources[FOUNDERS];  // transmission and water delta
     uvec4 stock[3 * FOUNDERS]; // input, initial, cumulative length, count
     vec4 pools[3];             // input, initial, surface, buried

@@ -291,6 +291,8 @@ function inspect(params, id) {
   $('cell').textContent = 'Seed ' + state.seed
   $('specimen').textContent = id ? 'Specimen ' + id : 'Base specimen'
   $('phase').value = params.orbit
+  $('regrowth').value = params.regrowth
+  $('bloom').value = params.bloom
   for (const [id, key] of Object.entries({
     plantAge: 'age',
     keepBranches: 'retention',
@@ -481,7 +483,21 @@ function refresh(preserve = false) {
       'A continuous thallus follows the host surface. Raise upright growth to extend the branching tufts. The host exports as a separate mesh.'
     $('stageName').textContent = event.stage + ' · ' + p.age + '%'
   }
-  const { daylight, temp } = focal.env.season
+  const { daylight, temp, flush, bloom } = focal.env.season
+  const showFlush = !focal.mat && p.deciduous > 0 && p.blade > 0
+  const showBloom = !focal.mat && p.reproduction === 'Flowers'
+  $('flushRow').hidden = !showFlush
+  $('bloomRow').hidden = !showBloom
+  $('flushValue').textContent = p.regrowth + '%'
+  $('bloomValue').textContent = p.bloom + '%'
+  $('renewal').innerHTML =
+    (showFlush ? row('Leaf flush', pct(flush) + ' · ' + focal.condition.pending + ' unopened') : '') +
+    (showBloom
+      ? row(
+          'Flowers',
+          focal.organs.length ? focal.organs.length + ' sites · ' + pct(bloom) + ' open' : 'None open',
+        )
+      : '')
   const { state: label, attached, dropped } = focal.condition
   $('phaseValue').textContent = p.orbit + '°'
   $('life').innerHTML =
@@ -629,10 +645,11 @@ for (const b of $('community').children)
   }
 $('grassDensity').oninput = () => ($('grassValue').textContent = $('grassDensity').value + '%')
 for (const id of ['shelter', 'age', 'decay', 'woodDecay', 'grassDensity']) $(id).onchange = refresh
-$('phase').oninput = () => {
-  selected.orbit = +$('phase').value
-  refresh(true)
-}
+for (const [id, key] of Object.entries({ phase: 'orbit', regrowth: 'regrowth', bloom: 'bloom' }))
+  $(id).oninput = () => {
+    selected[key] = +$(id).value
+    refresh(true)
+  }
 $('skeleton').onclick = () => {
   if (hosts.includes(selected.extension)) showHost = !showHost
   else blades = !blades
@@ -701,6 +718,7 @@ $('file').onchange = async (e) => {
 }
 setup()
 const focus = new Map([
+  ['#renewal', 'Spring renewal'],
   ['#prairie', 'Prairie grass'],
   ['#palm', 'Fan palm'],
   ['#pine', 'Open pine'],
