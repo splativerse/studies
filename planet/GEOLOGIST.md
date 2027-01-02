@@ -2,6 +2,17 @@
 
 The two JavaScript tools below run independently of the engine, GPU and diffusion weights. They measure relief on supplied elevations and test a single editable basin on generated terrain. The learned hillshade reader remains experimental. Only direct geometry is offered here. See the [delivery goals](GOALS.md) for the remaining evidence.
 
+## Independent evidence review
+
+**Use direct terrain measurements and preserve unknowns.** The terrain fork's `research/ATLAS-REVIEW.md` records the January 2027 checks. No learned result was promoted.
+
+| Evidence | What Planet Lab can use | Limit |
+| --- | --- | --- |
+| Animas deposit polygons | 90 m as a working scale for larger deposit outlines. Across four grid offsets, 51 fans and 13 talus deposits retained measurable interiors. At 180 m only eight and one remained. | One survey inside the reader exclusion buffer. Keep material, transport and feeder identity unknown without independent records. |
+| GNIS and survey marks | Candidate feature names for review | A point cannot establish a summit, crest or valley trace. |
+| Canadian river network | Use upstream inputs across tile boundaries. A single mapped path grew from 95 to 400 downstream junctions when adjoining maps were included. | All six sites touched uncertain edges. An endpoint alone cannot supply a receiving level or authorize sediment transfer. |
+| Province polygons and polar stereo metadata | Use province overlap to screen candidate geography. Continue measuring slope from elevations and declared sample spacing. | No complete 92.16 km square in the retrieved 2025 strip footprints at 103 candidate sites. Two searches hit the page cap. The broader archive remains untested. |
+
 ## Change one rim
 
 | Worn | Fresh | Extreme wear |

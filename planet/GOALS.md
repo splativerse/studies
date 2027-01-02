@@ -1,15 +1,12 @@
 # Planet Lab and Geologist · validation review
 
-**Goal** — Decide which Geologist results Planet Lab can use at 90 m. Finish the five-source review, account for all 23 waiting recipes and decide whether the experimental steep-area reader qualifies. The terrain fork's `research/ROADMAP.md` owns the detailed plan and `research/ATLAS-SOURCES.md` records the starting evidence. Keep the data and experiments on Cube.
+**Review closed on 1 January 2027.** [Geologist handoff](GEOLOGIST.md#independent-evidence-review) covers the five sources. All 23 recipes remain on hold. The terrain fork's `research/ATLAS-REVIEW.md` records the evidence and `research/atlas-review-v1/recipes.csv` identifies the missing input for each task. Keep data and experiments on Cube.
 
-## Review order
+## What would reopen validation
 
-- [ ] **Deposits and landforms.** First check Animas survey alignment, independent groups and usable deposit interiors at 90 m. Use 180 m to measure lost detail. Check GNIS nominations against independent summit positions and ridge or valley traces. Record evidence gaps for erosion and blind regional descriptions.
-- [ ] **Drainage.** Trace all six Canadian networks through ambiguous junctions and across survey boundaries. Count independent complete systems. Require 44/48 joint basin, outlet and area matches and no false ocean exits. A basin pass permits sediment testing. Each of the seven dependent recipes still needs its own evidence.
-- [ ] **Steep terrain.** Screen fresh polar stereo coverage against mapped provinces and prior inspections. Require ten contexts and three independent provinces per steepness group across four groups. Check both lighting directions and rotations. Keep direct slope available.
-- [ ] **Handoff.** Reconcile the five sources and 23 recipes, record the basin, sediment and reader decisions and replay the evidence. Update [Geologist](GEOLOGIST.md) with supported fields, scale, uncertainty and fallbacks. For each unresolved case, give the missing observation that would change the decision.
-
-Close the review when every decision has evidence. Insufficient coverage can close a source assessment while keeping the affected capability on hold. Keep the scientific criteria fixed.
+- **Deposits and features.** Obtain an independent survey outside the reader buffer with mapped escarpments, feeder channels and matched lookalikes. Verify summit positions and supply actual line traces and two blind regional reviews.
+- **Drainage.** Verify independent upstream starts and receiving waters across 48 whole systems. Require 44/48 joint successes and zero false ocean exits. A basin pass permits sediment testing. Seven dependent recipes still need their own evidence.
+- **Steep terrain.** Obtain complete registered land coverage across years and independent provinces. Require ten disjoint contexts across at least three independent provinces in each of four steepness groups. Keep the lighting and rotation tests.
 
 ## Prior decisions
 
