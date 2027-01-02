@@ -4,8 +4,8 @@ Take the first task with the inputs it needs. Record the result in the linked ev
 
 ## Evidence needed from the terrain fork
 
-- [ ] **Catchments.** Obtain independent upstream starts and receiving-system maps for the six reserved Canadian basins. Their polygons fit, with no overlap. Complete the 48-system set with uninspected coverage using the fork's `research/VALIDATION.md` protocol. Require 44/48 joint basin, outlet and area matches and no false ocean exits before releasing the seven dependent recipes.
-- [ ] **Reader validation.** Obtain independent province boundaries and fresh steep terrain. The 310 polar windows supplied only seven of ten high-steepness cases. Keep prior inspections separate and require four balanced strata, both lights, rotated controls and direct measurements. Keep direct slope available while the learned reader is unqualified.
+- [ ] **Catchments.** Resolve river junctions and verify independent upstream starts and downstream receivers for the six reserved Canadian basins. Each has a nearby directed line, but all six paths encounter uncertain edges. Complete the 48-system set with uninspected coverage using the fork's `research/VALIDATION.md` protocol. Require 44/48 joint basin, outlet and area matches and no false ocean exits before releasing the seven dependent recipes.
+- [ ] **Reader validation.** Reserve fresh terrain across provinces using the terrain fork’s `research/ATLAS-SOURCES.md`. Of seven steep polar windows, only three passed the single-province screen, spanning two province names. Keep prior inspections separate and require four balanced strata, both lights, rotated controls and direct measurements. Keep direct slope available while the learned reader is unqualified.
 
 The [seasonal comparison](SNOW-PLACEMENT.md#2026-follow-up) retained the simpler baseline. The [dry channel and debris check](GEOLOGIST.md#inherited-channels-and-dry-deposits) passed on two seeds.
 
